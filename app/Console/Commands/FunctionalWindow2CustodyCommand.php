@@ -26,6 +26,8 @@ final class FunctionalWindow2CustodyCommand extends Command
     private const SECRET_KEYS_BY_SCENARIO = [
         self::SCENARIO => [
             'machine_native' => 'machine_native',
+            // INT-005 primary owner (U12983), distinct from scenario natives.
+            'native_primary' => 'native_primary',
             'machine_leo' => 'machine_leo',
             'native_membership_regular' => 'scenario:native_membership_regular',
             'native_membership_none' => 'scenario:native_membership_none',
