@@ -43,7 +43,7 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
     $tokenIds = array_merge(array_values($state['token_ids']), array_values($state['scenario_token_ids']));
     expect(count($tokenIds))->toBe(9);
 
-    $aliases = ['machine_native', 'machine_leo', 'native_membership_regular', 'leo_membership_none', 'leo_primary', 'leo_foreign'];
+    $aliases = ['machine_native', 'machine_leo', 'native_membership_regular', 'native_primary', 'leo_membership_none', 'leo_primary', 'leo_foreign'];
     $childEnv = array_filter([
         'APP_ENV' => getenv('APP_ENV') ?: 'testing',
         'APP_KEY' => getenv('APP_KEY') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
@@ -66,6 +66,13 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
     $secrets = json_decode(trim($read->getOutput()), true, 512, JSON_THROW_ON_ERROR);
     expect(array_keys($secrets))->toBe($aliases);
     foreach ($secrets as $secret) expect($secret)->toBeString()->not->toBe('');
+
+    $primary = User::query()->findOrFail($state['user_ids']['primary']);
+    expect((int) $primary->customer->user_id)->toBe((int) $primary->id);
+    $primaryToken = PersonalAccessToken::query()->findOrFail($state['token_ids']['native_primary']);
+    expect($primaryToken->tokenable_id)->toBe($primary->id)
+        ->and($primaryToken->abilities)->toContain('api:operation:api:v1:orders:results')
+        ->and($primaryToken->expires_at)->not->toBeNull();
 
     $ownersOnly = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--private', '--no-ansi'], base_path(), $childEnv);
     $ownersOnly->setInput(json_encode(['action' => 'read', 'aliases' => ['leo_primary', 'leo_foreign']], JSON_THROW_ON_ERROR));
