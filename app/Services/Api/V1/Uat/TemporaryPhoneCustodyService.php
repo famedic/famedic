@@ -24,7 +24,6 @@ final class TemporaryPhoneCustodyService
     public const USER_ID = 12983;
     public const CUSTOMER_ID = 13611;
     public const ORIGINAL_SUFFIX = '0001';
-    public const TEMPORARY_SUFFIX = '2470';
 
     private const STATE_FILE = 'phone-custody-state.json';
     private const LOCK_KEY = 'akubica:qa-phone-custody:'.self::NAMESPACE;
@@ -43,6 +42,7 @@ final class TemporaryPhoneCustodyService
     ): array {
         $this->assertCommonScope($authorizationRef, $release, $sha);
         $temporary = $this->normalize($temporaryPhone);
+        $this->assertConfiguredTemporaryPhone($temporary);
         $user = $this->targetUser();
         $original = $this->identity($user);
         $conflicts = $this->conflicts($temporary, self::USER_ID);
@@ -86,9 +86,7 @@ final class TemporaryPhoneCustodyService
             }
 
             $temporary = $this->normalize($temporaryPhone);
-            if ($this->suffix($temporary->nationalNumber()) !== self::TEMPORARY_SUFFIX) {
-                throw new RuntimeException('TEMPORARY_SUFFIX_MISMATCH');
-            }
+            $this->assertConfiguredTemporaryPhone($temporary);
 
             $user = $this->targetUser();
             $original = $this->identity($user);
@@ -120,7 +118,7 @@ final class TemporaryPhoneCustodyService
                 ],
                 'original_fingerprint' => $this->fingerprint($original, (string) $user->phone_country, $this->verifiedAt($user)),
                 'temporary_fingerprint' => $this->fingerprint($temporary, 'MX', null),
-                'temporary_suffix' => self::TEMPORARY_SUFFIX,
+                'temporary_suffix' => $this->suffix($temporary->nationalNumber()),
                 'events' => [[
                     'action' => 'prepare',
                     'actor' => 'qa-operator',
@@ -157,7 +155,7 @@ final class TemporaryPhoneCustodyService
                 'namespace' => self::NAMESPACE,
                 'user_id' => self::USER_ID,
                 'customer_id' => self::CUSTOMER_ID,
-                'temporary_suffix' => self::TEMPORARY_SUFFIX,
+                'temporary_suffix' => (string) ($state['temporary_suffix'] ?? ''),
                 'phone_verified' => false,
                 'expires_at' => $state['expires_at'],
             ];
@@ -241,6 +239,18 @@ final class TemporaryPhoneCustodyService
     private function normalize(string $phone): \App\Services\Otp\Registration\PhoneIdentity
     {
         return $this->normalizer->normalize($phone, 'MX');
+    }
+
+    private function assertConfiguredTemporaryPhone(\App\Services\Otp\Registration\PhoneIdentity $temporary): void
+    {
+        $configured = trim((string) config('akubica_uat.phone_custody.temporary_phone'));
+        if ($configured === '') throw new RuntimeException('TEMPORARY_PHONE_NOT_CONFIGURED');
+        try {
+            $expected = $this->normalize($configured);
+        } catch (Throwable) {
+            throw new RuntimeException('TEMPORARY_PHONE_CONFIG_INVALID');
+        }
+        if (! $temporary->equals($expected)) throw new RuntimeException('TEMPORARY_PHONE_MISMATCH');
     }
 
     private function identity(User $user): \App\Services\Otp\Registration\PhoneIdentity
@@ -373,7 +383,7 @@ final class TemporaryPhoneCustodyService
                 'authorization_ref' => $state['authorization_ref'] ?? null,
                 'release' => $state['release'] ?? null,
                 'sha' => $state['sha'] ?? null,
-                'temporary_suffix' => self::TEMPORARY_SUFFIX,
+                'temporary_suffix' => (string) ($state['temporary_suffix'] ?? ''),
                 'original_suffix' => self::ORIGINAL_SUFFIX,
             ],
         ]);

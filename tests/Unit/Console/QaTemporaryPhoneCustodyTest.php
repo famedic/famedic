@@ -42,6 +42,7 @@ function phoneCustodyExpected(string $release = '84290049', string $sha = '61ac9
     config()->set('akubica_uat.phone_custody.expected_release', $release);
     config()->set('akubica_uat.phone_custody.expected_sha', $sha);
     config()->set('akubica_uat.phone_custody.release_metadata_path', null);
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511112470');
 }
 
 beforeEach(function () {
@@ -187,6 +188,44 @@ test('uses a new operator-controlled release and SHA without changing the custod
     );
     expect($service->state()['sha'])->toBe('01d6e550236235c72ad437eb1e3464522f0abc23')
         ->and($user->fresh()->phone_verified_at)->toBeNull();
+});
+
+test('preflight and apply use the configured destination and restore the exact original', function () {
+    $user = phoneCustodyTarget();
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511112478');
+    $service = app(TemporaryPhoneCustodyService::class);
+
+    expect($service->preflight(
+        '5511112478', 'LEO-QA-PHONE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    )['can_apply'])->toBeTrue();
+    expect(fn () => $service->preflight(
+        '5511112470', 'LEO-QA-PHONE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    ))->toThrow(RuntimeException::class, 'TEMPORARY_PHONE_MISMATCH');
+
+    $service->apply(
+        '5511112478', 'LEO-QA-PHONE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    expect($user->fresh()->phone_verified_at)->toBeNull();
+
+    $service->restore('LEO-QA-PHONE');
+    expect($user->fresh()->phone->formatNational())->toBe('55 1111 0001')
+        ->and($user->fresh()->phone_verified_at)->not->toBeNull();
+});
+
+test('blocks apply when the configured destination is absent before writing', function () {
+    $user = phoneCustodyTarget();
+    config()->set('akubica_uat.phone_custody.temporary_phone', null);
+    $service = app(TemporaryPhoneCustodyService::class);
+
+    expect(fn () => $service->apply(
+        '5511112478', 'LEO-QA-PHONE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    ))->toThrow(RuntimeException::class, 'TEMPORARY_PHONE_NOT_CONFIGURED');
+    expect($service->state())->toBeNull()
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
 });
 
 test('reads the expected identity from an operator-controlled QA manifest', function () {

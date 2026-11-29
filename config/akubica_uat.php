@@ -22,6 +22,8 @@ return [
         'expected_release' => env('AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_RELEASE'),
         'expected_sha' => env('AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_SHA'),
         'release_metadata_path' => env('AKUBICA_UAT_PHONE_CUSTODY_RELEASE_METADATA_PATH', env('AKUBICA_UAT_RELEASE_METADATA_PATH')),
+        // Secret value supplied only by QA/Forge; never commit or print it.
+        'temporary_phone' => env('AKUBICA_UAT_PHONE_CUSTODY_TEMPORARY_PHONE'),
     ],
     'identities' => [
         'primary' => [
