@@ -17,6 +17,12 @@ return [
     // Optional release metadata file written by the deploy process; never use
     // the runner checkout HEAD as the deployed SHA source.
     'release_metadata_path' => env('AKUBICA_UAT_RELEASE_METADATA_PATH'),
+    'phone_custody' => [
+        // Operator-controlled expected identity. Never derive this from the checkout HEAD.
+        'expected_release' => env('AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_RELEASE'),
+        'expected_sha' => env('AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_SHA'),
+        'release_metadata_path' => env('AKUBICA_UAT_PHONE_CUSTODY_RELEASE_METADATA_PATH', env('AKUBICA_UAT_RELEASE_METADATA_PATH')),
+    ],
     'identities' => [
         'primary' => [
             'email' => env('AKUBICA_UAT_PRIMARY_EMAIL'),

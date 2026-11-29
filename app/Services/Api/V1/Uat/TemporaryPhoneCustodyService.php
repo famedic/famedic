@@ -10,6 +10,7 @@ use App\Services\Api\V1\Audit\AuditEventWriter;
 use App\Services\Otp\Registration\MexicoPhoneNormalizer;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -324,7 +325,38 @@ final class TemporaryPhoneCustodyService
     {
         if (! app()->environment(['staging', 'testing'])) throw new RuntimeException('QA_ONLY');
         if ($authorizationRef === '') throw new RuntimeException('AUTHORIZATION_REF_REQUIRED');
-        if ($release !== '84290049' || $sha !== '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa') throw new RuntimeException('RELEASE_SHA_MISMATCH');
+        $expected = $this->expectedReleaseIdentity();
+        if ($release === '' || $sha === '' || $release !== $expected['release'] || ! hash_equals(strtolower($expected['sha']), strtolower($sha))) {
+            throw new RuntimeException('RELEASE_SHA_MISMATCH');
+        }
+    }
+
+    /** @return array{release:string,sha:string} */
+    private function expectedReleaseIdentity(): array
+    {
+        $configuredRelease = trim((string) config('akubica_uat.phone_custody.expected_release'));
+        $configuredSha = trim((string) config('akubica_uat.phone_custody.expected_sha'));
+        if ($configuredRelease !== '' || $configuredSha !== '') {
+            if ($configuredRelease === '' || ! preg_match('/\A[0-9a-f]{40}\z/i', $configuredSha)) {
+                throw new RuntimeException('RELEASE_SHA_MISMATCH');
+            }
+
+            return ['release' => $configuredRelease, 'sha' => strtolower($configuredSha)];
+        }
+
+        $metadataPath = trim((string) config('akubica_uat.phone_custody.release_metadata_path'));
+        if ($metadataPath === '' || ! File::exists($metadataPath)) {
+            throw new RuntimeException('RELEASE_SHA_MISMATCH');
+        }
+        $decoded = json_decode((string) File::get($metadataPath), true);
+        if (! is_array($decoded)) throw new RuntimeException('RELEASE_SHA_MISMATCH');
+        $release = trim((string) ($decoded['release'] ?? ''));
+        $sha = trim((string) ($decoded['sha'] ?? $decoded['active_sha'] ?? $decoded['commit'] ?? ''));
+        if ($release === '' || ! preg_match('/\A[0-9a-f]{40}\z/i', $sha)) {
+            throw new RuntimeException('RELEASE_SHA_MISMATCH');
+        }
+
+        return ['release' => $release, 'sha' => strtolower($sha)];
     }
 
     /** @param array<string, mixed> $state */

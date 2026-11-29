@@ -11,7 +11,7 @@
 
 ## Implementation
 
-Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with:
+Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with operator-controlled release/SHA configuration (never checkout HEAD) and:
 
 - fail-closed release/SHA, environment, namespace, ownership, and authorization checks;
 - normalized MX uniqueness immediately before the write;
@@ -24,9 +24,9 @@ Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with:
 
 ## Tests
 
-The focused Pest suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, authorization/SHA rejection, and explicit rejection outside staging/testing. It uses synthetic data and no real phone or OTP.
+The focused Pest suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, authorization/SHA rejection, explicit rejection outside staging/testing, a new configured release/SHA, missing/mismatched expected identity before writes, and restore after release rotation. It uses synthetic data and no real phone or OTP.
 
-Local Docker was used only: **8 tests, 21 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files and 630 added lines.
+Local Docker was used only: **12 tests, 35 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files plus configuration updates.
 
 ## Post-deploy revalidation
 

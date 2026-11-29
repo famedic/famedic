@@ -4,6 +4,17 @@
 
 Use the isolated staging command only after confirming the exact release/SHA, namespace, user/customer relationship, free window, and the Leo/QA authorization folio. Provide the full temporary number only through the private terminal prompt. The command prints no full number, token, OTP, cookie, or credential.
 
+The expected identity is operator-controlled and must be supplied by deployment configuration or a QA manifest, never inferred from the checkout HEAD:
+
+```dotenv
+AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_RELEASE=84293643
+AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_SHA=01d6e550236235c72ad437eb1e3464522f0abc23
+# Alternative: JSON manifest with {"release":"...","sha":"..."}
+AKUBICA_UAT_PHONE_CUSTODY_RELEASE_METADATA_PATH=/srv/famedic/qa/phone-custody-release.json
+```
+
+The operator must pass the same declared pair through `--release` and `--sha`. Missing configuration, a different release, or a different SHA returns `RELEASE_SHA_MISMATCH` before the target is read or any ledger/database write occurs.
+
 ## Apply
 
 `qa:phone-custody --apply --authorization-ref=<folio> --ttl=30` reads the number from stdin, verifies normalized uniqueness, snapshots the three original values encrypted, and changes only U12983. The temporary number remains unverified. Do not run concurrently or use an admin verification endpoint.
@@ -15,6 +26,8 @@ The holder completes the normal `Mi cuenta` phone verification and enters the SM
 ## Restore and recovery
 
 `qa:phone-custody --restore --authorization-ref=<folio>` is retryable. It restores only when the current fingerprint is the temporary value or the original value; a later unrelated phone change causes `RESTORE_CONFLICT` and is preserved. A namespaced `preparing` ledger is recoverable after process/session loss. After restore, verify the exact original country and `phone_verified_at`, the ledger/audit result, no residual temporary access, and the UAT baseline.
+
+Restoration does not depend on the currently configured release/SHA. If a pending custody survives a release rotation, QA must use the same authorization folio with `--restore`; the encrypted ledger retains the original snapshot and the release/SHA used for apply.
 
 TTL expiry does not restore automatically. QA must execute the same `--restore` command with the original authorization folio, then verify the restored suffix, country, verification timestamp, revocation, and baseline. If the current fingerprint is no longer the temporary value, stop on `RESTORE_CONFLICT` and escalate without overwriting the later change.
 

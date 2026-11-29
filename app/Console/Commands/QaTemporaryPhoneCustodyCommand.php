@@ -13,8 +13,8 @@ final class QaTemporaryPhoneCustodyCommand extends Command
         {--apply : Save the encrypted snapshot and set the temporary phone pending verification}
         {--restore : Restore the encrypted snapshot idempotently}
         {--authorization-ref= : Leo/QA authorization reference}
-        {--release=84290049 : Expected release}
-        {--sha=61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa : Expected SHA}
+        {--release= : Operator-declared expected release}
+        {--sha= : Operator-declared expected SHA}
         {--ttl=30 : Custody TTL in minutes}';
 
     protected $description = 'Namespaced QA custody for one synthetic user phone';
