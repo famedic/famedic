@@ -103,6 +103,50 @@ test('restore refuses to overwrite a later unrelated phone change', function () 
     expect($user->fresh()->phone->formatNational())->toBe('55 1111 3333');
 });
 
+test('restore succeeds after the approved temporary phone is verified', function () {
+    $user = phoneCustodyTarget();
+    $originalVerifiedAt = User::query()->whereKey(TemporaryPhoneCustodyService::USER_ID)->value('phone_verified_at');
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    $user->forceFill(['phone_verified_at' => now()])->save();
+
+    expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
+        ->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001')
+        ->and(User::query()->whereKey(TemporaryPhoneCustodyService::USER_ID)->value('phone_verified_at'))->toBe($originalVerifiedAt);
+});
+
+test('restore uses the ledger temporary fingerprint after the configured destination changes', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511119999');
+    $user->forceFill(['phone_verified_at' => now()])->save();
+
+    expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
+        ->toBe('restored');
+});
+
+test('restore conflicts when the current phone matches a changed configured destination', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511119999');
+    $user->forceFill(['phone' => '5511119999', 'phone_country' => 'MX', 'phone_verified_at' => null])->save();
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL'))
+        ->toThrow(RuntimeException::class, 'RESTORE_CONFLICT');
+});
+
 test('expired window remains recoverable through the encrypted ledger', function () {
     $user = phoneCustodyTarget();
     app(TemporaryPhoneCustodyService::class)->apply(
@@ -154,6 +198,40 @@ test('rejects a target whose customer relationship is not the approved one', fun
         '5511112470', 'LEO-QA-LOCAL', '84290049',
         '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
     ))->toThrow(RuntimeException::class, 'TARGET_OWNERSHIP_MISMATCH');
+});
+
+test('restore rejects an ownership change after apply and leaves the ledger recoverable', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-OWNERSHIP', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    $other = User::factory()->create();
+    Customer::query()->whereKey(TemporaryPhoneCustodyService::CUSTOMER_ID)->update(['user_id' => $other->id]);
+
+    expect(fn () => $service->restore('LEO-QA-OWNERSHIP'))
+        ->toThrow(RuntimeException::class, 'TARGET_OWNERSHIP_MISMATCH');
+    expect($user->fresh()->phone->formatNational())->toBe('55 1111 2470')
+        ->and($service->state()['status'])->toBe('active');
+});
+
+test('restore is QA-only and can recover a ledger created by an earlier release', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-ROTATE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    phoneCustodyExpected('84293643', '01d6e550236235c72ad437eb1e3464522f0abc23');
+
+    app()->detectEnvironment(fn () => 'local');
+    expect(fn () => $service->restore('LEO-QA-ROTATE'))
+        ->toThrow(RuntimeException::class, 'QA_ONLY');
+    app()->detectEnvironment(fn () => 'testing');
+
+    expect($service->restore('LEO-QA-ROTATE')['status'])->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
 });
 
 test('scope, release, ownership and authorization are fail closed', function () {

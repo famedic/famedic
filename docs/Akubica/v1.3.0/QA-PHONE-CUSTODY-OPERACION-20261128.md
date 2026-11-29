@@ -26,9 +26,9 @@ The holder completes the normal `Mi cuenta` phone verification and enters the SM
 
 ## Restore and recovery
 
-`qa:phone-custody --restore --authorization-ref=<folio>` is retryable. It restores only when the current fingerprint is the temporary value or the original value; a later unrelated phone change causes `RESTORE_CONFLICT` and is preserved. A namespaced `preparing` ledger is recoverable after process/session loss. After restore, verify the exact original country and `phone_verified_at`, the ledger/audit result, no residual temporary access, and the UAT baseline.
+`qa:phone-custody --restore --authorization-ref=<folio>` is retryable. After `lockForUpdate()`, it recomputes the temporary fingerprint from the phone and country recorded in the ledger with `phone_verified_at=null`; it never consults the current configured destination. If the locked row already matches the original snapshot, restore is idempotent. A different phone or country causes `RESTORE_CONFLICT` and is preserved. A namespaced `preparing` ledger is recoverable after process/session loss. After restore, verify the exact original country and `phone_verified_at`, the ledger/audit result, no residual temporary access, and the UAT baseline. The encrypted ISO snapshot is converted to the application timezone before persistence so the original timestamp is recovered exactly.
 
-Restoration does not depend on the currently configured release/SHA. If a pending custody survives a release rotation, QA must use the same authorization folio with `--restore`; the encrypted ledger retains the original snapshot and the release/SHA used for apply.
+Restoration does not depend on the currently configured release/SHA. If a pending custody survives a release rotation, QA must use the same authorization folio with `--restore`; the encrypted ledger retains the original snapshot and the release/SHA used for apply. `--restore` remains QA-only, even when it recovers a ledger created by an earlier release.
 
 TTL expiry does not restore automatically. QA must execute the same `--restore` command with the original authorization folio, then verify the restored suffix, country, verification timestamp, revocation, and baseline. If the current fingerprint is no longer the temporary value, stop on `RESTORE_CONFLICT` and escalate without overwriting the later change.
 
