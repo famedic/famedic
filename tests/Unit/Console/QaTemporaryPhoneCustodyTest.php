@@ -103,6 +103,21 @@ test('restore refuses to overwrite a later unrelated phone change', function () 
     expect($user->fresh()->phone->formatNational())->toBe('55 1111 3333');
 });
 
+test('restore succeeds after the approved temporary phone is verified', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    $user->forceFill(['phone_verified_at' => now()])->save();
+
+    expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
+        ->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001')
+        ->and($user->fresh()->phone_verified_at)->not->toBeNull();
+});
+
 test('expired window remains recoverable through the encrypted ledger', function () {
     $user = phoneCustodyTarget();
     app(TemporaryPhoneCustodyService::class)->apply(

@@ -26,7 +26,7 @@ The holder completes the normal `Mi cuenta` phone verification and enters the SM
 
 ## Restore and recovery
 
-`qa:phone-custody --restore --authorization-ref=<folio>` is retryable. It restores only when the current fingerprint is the temporary value or the original value; a later unrelated phone change causes `RESTORE_CONFLICT` and is preserved. A namespaced `preparing` ledger is recoverable after process/session loss. After restore, verify the exact original country and `phone_verified_at`, the ledger/audit result, no residual temporary access, and the UAT baseline.
+`qa:phone-custody --restore --authorization-ref=<folio>` is retryable. It restores when the current fingerprint is the temporary value, the original value, or the configured temporary phone has only acquired the expected verification timestamp through the normal SMS flow; a later unrelated phone change causes `RESTORE_CONFLICT` and is preserved. A namespaced `preparing` ledger is recoverable after process/session loss. After restore, verify the exact original country and `phone_verified_at`, the ledger/audit result, no residual temporary access, and the UAT baseline.
 
 Restoration does not depend on the currently configured release/SHA. If a pending custody survives a release rotation, QA must use the same authorization folio with `--restore`; the encrypted ledger retains the original snapshot and the release/SHA used for apply.
 
