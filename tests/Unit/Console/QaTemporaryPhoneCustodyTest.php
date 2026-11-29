@@ -4,6 +4,7 @@ use App\Models\Customer;
 use App\Models\User;
 use App\Services\Api\V1\Uat\TemporaryPhoneCustodyService;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Carbon;
 
 uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
@@ -36,10 +37,18 @@ function phoneCustodyClearState(): void
     );
 }
 
+function phoneCustodyExpected(string $release = '84290049', string $sha = '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa'): void
+{
+    config()->set('akubica_uat.phone_custody.expected_release', $release);
+    config()->set('akubica_uat.phone_custody.expected_sha', $sha);
+    config()->set('akubica_uat.phone_custody.release_metadata_path', null);
+}
+
 beforeEach(function () {
     phoneCustodyClearState();
     config()->set('api_v1.audit.enabled', false);
     config()->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
+    phoneCustodyExpected();
 });
 
 afterEach(fn () => phoneCustodyClearState());
@@ -160,4 +169,80 @@ test('rejects every non-staging, non-test environment before reading or writing'
         '5511112470', 'LEO-QA-LOCAL', '84290049',
         '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
     ))->toThrow(RuntimeException::class, 'QA_ONLY');
+});
+
+test('uses a new operator-controlled release and SHA without changing the custody flow', function () {
+    $user = phoneCustodyTarget();
+    phoneCustodyExpected('84293643', '01d6e550236235c72ad437eb1e3464522f0abc23');
+    $service = app(TemporaryPhoneCustodyService::class);
+
+    expect($service->preflight(
+        '5511112470', 'LEO-QA-NEW', '84293643',
+        '01d6e550236235c72ad437eb1e3464522f0abc23',
+    )['can_apply'])->toBeTrue();
+
+    $service->apply(
+        '5511112470', 'LEO-QA-NEW', '84293643',
+        '01d6e550236235c72ad437eb1e3464522f0abc23',
+    );
+    expect($service->state()['sha'])->toBe('01d6e550236235c72ad437eb1e3464522f0abc23')
+        ->and($user->fresh()->phone_verified_at)->toBeNull();
+});
+
+test('reads the expected identity from an operator-controlled QA manifest', function () {
+    phoneCustodyTarget();
+    $path = storage_path('framework/testing/phone-custody-release.json');
+    File::ensureDirectoryExists(dirname($path));
+    File::put($path, json_encode([
+        'release' => '84293643',
+        'sha' => '01d6e550236235c72ad437eb1e3464522f0abc23',
+    ], JSON_THROW_ON_ERROR));
+    config()->set('akubica_uat.phone_custody.expected_release', null);
+    config()->set('akubica_uat.phone_custody.expected_sha', null);
+    config()->set('akubica_uat.phone_custody.release_metadata_path', $path);
+
+    try {
+        expect(app(TemporaryPhoneCustodyService::class)->preflight(
+            '5511112470', 'LEO-QA-MANIFEST', '84293643',
+            '01d6e550236235c72ad437eb1e3464522f0abc23',
+        )['can_apply'])->toBeTrue();
+    } finally {
+        File::delete($path);
+    }
+});
+
+test('blocks apply when expected identity is absent or differs before writing', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    config()->set('akubica_uat.phone_custody.expected_release', null);
+    config()->set('akubica_uat.phone_custody.expected_sha', null);
+    config()->set('akubica_uat.phone_custody.release_metadata_path', null);
+
+    expect(fn () => $service->apply(
+        '5511112470', 'LEO-QA-NEW', '84293643',
+        '01d6e550236235c72ad437eb1e3464522f0abc23',
+    ))->toThrow(RuntimeException::class, 'RELEASE_SHA_MISMATCH');
+    expect($service->state())->toBeNull()
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
+
+    phoneCustodyExpected('84293643', '01d6e550236235c72ad437eb1e3464522f0abc23');
+    expect(fn () => $service->apply(
+        '5511112470', 'LEO-QA-NEW', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2a',
+    ))->toThrow(RuntimeException::class, 'RELEASE_SHA_MISMATCH');
+    expect($service->state())->toBeNull()
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
+});
+
+test('restores a pending custody after the expected release changes', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-ROTATE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    phoneCustodyExpected('84293643', '01d6e550236235c72ad437eb1e3464522f0abc23');
+
+    expect($service->restore('LEO-QA-ROTATE')['status'])->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
 });
