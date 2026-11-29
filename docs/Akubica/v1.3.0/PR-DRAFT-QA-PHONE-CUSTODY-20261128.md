@@ -5,13 +5,13 @@
 - Base: `61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa` (`84290049`).
 - Target: `users.id=12983` / `customers.id=13611` only.
 - Namespace: `akubica-uat-batch2-a4-v1`.
-- Temporary suffix: `2470`; original suffix is recorded and restored as `0001`.
+- Temporary destination: configured as a QA secret; only its sanitized suffix is recorded. Original suffix is restored as `0001`.
 - Authorization: Leo/QA approval supplied for this task; the exact folio must be passed as `--authorization-ref` and is required before staging use.
 - No push, merge, deploy, production, payment, or SMS was performed by this local change.
 
 ## Implementation
 
-Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with operator-controlled release/SHA configuration (never checkout HEAD) and:
+Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with operator-controlled release/SHA and temporary-destination configuration (never checkout HEAD) and:
 
 - fail-closed release/SHA, environment, namespace, ownership, and authorization checks;
 - normalized MX uniqueness immediately before the write;
@@ -26,7 +26,7 @@ Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with operator-control
 
 The focused Pest suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, authorization/SHA rejection, explicit rejection outside staging/testing, a new configured release/SHA, missing/mismatched expected identity before writes, and restore after release rotation. It uses synthetic data and no real phone or OTP.
 
-Local Docker was used only: **12 tests, 35 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files plus configuration updates.
+Local Docker was used only: **14 tests, 45 assertions, PASS**. The suite covers the configured destination, rejection of another number, missing destination configuration, exact restoration, and the existing release/SHA/ownership guards. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read.
 
 ## Post-deploy revalidation
 

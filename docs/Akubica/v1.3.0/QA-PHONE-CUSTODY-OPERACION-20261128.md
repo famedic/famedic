@@ -9,11 +9,12 @@ The expected identity is operator-controlled and must be supplied by deployment 
 ```dotenv
 AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_RELEASE=84293643
 AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_SHA=01d6e550236235c72ad437eb1e3464522f0abc23
+AKUBICA_UAT_PHONE_CUSTODY_TEMPORARY_PHONE=<QA-secret-value>
 # Alternative: JSON manifest with {"release":"...","sha":"..."}
 AKUBICA_UAT_PHONE_CUSTODY_RELEASE_METADATA_PATH=/srv/famedic/qa/phone-custody-release.json
 ```
 
-The operator must pass the same declared pair through `--release` and `--sha`. Missing configuration, a different release, or a different SHA returns `RELEASE_SHA_MISMATCH` before the target is read or any ledger/database write occurs.
+The operator must pass the same declared pair through `--release` and `--sha`, and the stdin phone must equal the configured normalized destination. Missing destination configuration returns `TEMPORARY_PHONE_NOT_CONFIGURED`; a different number returns `TEMPORARY_PHONE_MISMATCH`, both before any ledger/database write.
 
 ## Apply
 
