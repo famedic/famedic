@@ -166,6 +166,10 @@ final class TemporaryPhoneCustodyService
     public function restore(string $authorizationRef): array
     {
         return $this->withLock(function () use ($authorizationRef): array {
+            if (! app()->environment(['staging', 'testing'])) {
+                throw new RuntimeException('QA_ONLY');
+            }
+
             $state = $this->readState();
             if ($state === null || ! in_array($state['status'] ?? null, ['preparing', 'active'], true)) {
                 throw new RuntimeException('CUSTODY_NOT_ACTIVE');
@@ -182,6 +186,10 @@ final class TemporaryPhoneCustodyService
 
             DB::transaction(function () use ($state, $phone, $country, $verified, &$changed, &$conflict): void {
                 $locked = User::query()->lockForUpdate()->findOrFail(self::USER_ID);
+                if (! Customer::query()->whereKey(self::CUSTOMER_ID)->where('user_id', self::USER_ID)->exists()) {
+                    throw new RuntimeException('TARGET_OWNERSHIP_MISMATCH');
+                }
+
                 $current = $this->identity($locked);
                 $currentFingerprint = $this->fingerprint($current, (string) $locked->phone_country, $this->verifiedAt($locked));
                 if ($currentFingerprint === ($state['original_fingerprint'] ?? null)) {

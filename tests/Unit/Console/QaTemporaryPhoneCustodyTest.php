@@ -200,6 +200,40 @@ test('rejects a target whose customer relationship is not the approved one', fun
     ))->toThrow(RuntimeException::class, 'TARGET_OWNERSHIP_MISMATCH');
 });
 
+test('restore rejects an ownership change after apply and leaves the ledger recoverable', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-OWNERSHIP', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    $other = User::factory()->create();
+    Customer::query()->whereKey(TemporaryPhoneCustodyService::CUSTOMER_ID)->update(['user_id' => $other->id]);
+
+    expect(fn () => $service->restore('LEO-QA-OWNERSHIP'))
+        ->toThrow(RuntimeException::class, 'TARGET_OWNERSHIP_MISMATCH');
+    expect($user->fresh()->phone->formatNational())->toBe('55 1111 2470')
+        ->and($service->state()['status'])->toBe('active');
+});
+
+test('restore is QA-only and can recover a ledger created by an earlier release', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-ROTATE', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    phoneCustodyExpected('84293643', '01d6e550236235c72ad437eb1e3464522f0abc23');
+
+    app()->detectEnvironment(fn () => 'local');
+    expect(fn () => $service->restore('LEO-QA-ROTATE'))
+        ->toThrow(RuntimeException::class, 'QA_ONLY');
+    app()->detectEnvironment(fn () => 'testing');
+
+    expect($service->restore('LEO-QA-ROTATE')['status'])->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
+});
+
 test('scope, release, ownership and authorization are fail closed', function () {
     phoneCustodyTarget();
     expect(fn () => app(TemporaryPhoneCustodyService::class)->preflight(
