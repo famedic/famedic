@@ -26,7 +26,7 @@ Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with:
 
 The focused Pest suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, authorization/SHA rejection, and explicit rejection outside staging/testing. It uses synthetic data and no real phone or OTP.
 
-Local Docker was used only: **8 tests, 21 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files and 625 added lines.
+Local Docker was used only: **8 tests, 21 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files and 630 added lines.
 
 ## Post-deploy revalidation
 
