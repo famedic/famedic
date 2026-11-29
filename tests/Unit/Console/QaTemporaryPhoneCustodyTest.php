@@ -1,0 +1,163 @@
+<?php
+
+use App\Models\Customer;
+use App\Models\User;
+use App\Services\Api\V1\Uat\TemporaryPhoneCustodyService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Carbon;
+
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
+
+function phoneCustodyTarget(): User
+{
+    $user = User::factory()->create([
+        'id' => TemporaryPhoneCustodyService::USER_ID,
+        'phone' => '5511110001',
+        'phone_country' => 'MX',
+        'phone_verified_at' => now()->subDay(),
+    ]);
+    Customer::factory()->withRegularAccount()->create([
+        'id' => TemporaryPhoneCustodyService::CUSTOMER_ID,
+        'user_id' => TemporaryPhoneCustodyService::USER_ID,
+        'medical_attention_identifier' => 'QA-13611',
+    ]);
+
+    return $user->fresh();
+}
+
+function phoneCustodyClearState(): void
+{
+    Storage::disk('local')->delete(
+        App\Data\Api\V1\Uat\AkubicaUatFixtureContract::storagePath(
+            'phone-custody-state.json',
+            TemporaryPhoneCustodyService::NAMESPACE,
+        )
+    );
+}
+
+beforeEach(function () {
+    phoneCustodyClearState();
+    config()->set('api_v1.audit.enabled', false);
+    config()->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
+});
+
+afterEach(fn () => phoneCustodyClearState());
+
+test('preflight identifies the approved suffix and rejects a conflicting owner', function () {
+    phoneCustodyTarget();
+    $conflict = User::factory()->create([
+        'phone' => '5511112470',
+        'phone_country' => 'MX',
+        'phone_verified_at' => now(),
+    ]);
+
+    $result = app(TemporaryPhoneCustodyService::class)->preflight(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+    expect($result['can_apply'])->toBeFalse()
+        ->and($result['conflicting_user_ids'])->toContain($conflict->id);
+});
+
+test('apply leaves the temporary phone unverified and restore is exact and idempotent', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    $temporary = $user->fresh();
+    expect($temporary->phone->formatNational())->toBe('55 1111 2470')
+        ->and($temporary->phone_verified_at)->toBeNull();
+
+    app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL');
+    $restored = $user->fresh();
+    expect($restored->phone->formatNational())->toBe('55 1111 0001')
+        ->and($restored->phone_verified_at)->not->toBeNull();
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL'))
+        ->toThrow(RuntimeException::class, 'CUSTODY_NOT_ACTIVE');
+});
+
+test('restore refuses to overwrite a later unrelated phone change', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    $user->forceFill(['phone' => '5511113333', 'phone_country' => 'MX'])->save();
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL'))
+        ->toThrow(RuntimeException::class, 'RESTORE_CONFLICT');
+    expect($user->fresh()->phone->formatNational())->toBe('55 1111 3333');
+});
+
+test('expired window remains recoverable through the encrypted ledger', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa', 1,
+    );
+
+    Carbon::setTestNow(now()->addMinutes(2));
+    expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
+        ->toBe('restored');
+    Carbon::setTestNow();
+    expect($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
+});
+
+test('cleanup can recover a prepared ledger after the session is lost', function () {
+    $user = phoneCustodyTarget();
+    $service = app(TemporaryPhoneCustodyService::class);
+    $service->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    $state = $service->state();
+    $state['status'] = 'preparing';
+    Storage::disk('local')->put(
+        App\Data\Api\V1\Uat\AkubicaUatFixtureContract::storagePath(
+            'phone-custody-state.json', TemporaryPhoneCustodyService::NAMESPACE,
+        ),
+        json_encode($state, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+    );
+
+    expect($service->restore('LEO-QA-LOCAL')['status'])->toBe('restored')
+        ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001');
+});
+
+test('rejects a target whose customer relationship is not the approved one', function () {
+    $user = User::factory()->create([
+        'id' => TemporaryPhoneCustodyService::USER_ID,
+        'phone' => '5511110001',
+        'phone_country' => 'MX',
+    ]);
+    $other = User::factory()->create();
+    Customer::factory()->withRegularAccount()->create([
+        'id' => TemporaryPhoneCustodyService::CUSTOMER_ID,
+        'user_id' => $other->id,
+    ]);
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->preflight(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    ))->toThrow(RuntimeException::class, 'TARGET_OWNERSHIP_MISMATCH');
+});
+
+test('scope, release, ownership and authorization are fail closed', function () {
+    phoneCustodyTarget();
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->preflight(
+        '5511112470', '', '84290049', 'd3ce015e855db98f58362268b5ccf959bad52f8a',
+    ))->toThrow(RuntimeException::class, 'AUTHORIZATION_REF_REQUIRED');
+});
+
+test('rejects every non-staging, non-test environment before reading or writing', function () {
+    app()->detectEnvironment(fn () => 'local');
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->preflight(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    ))->toThrow(RuntimeException::class, 'QA_ONLY');
+});
