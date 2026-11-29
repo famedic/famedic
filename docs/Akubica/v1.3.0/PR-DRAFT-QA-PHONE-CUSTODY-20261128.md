@@ -24,9 +24,9 @@ Adds `TemporaryPhoneCustodyService` and `qa:phone-custody` with:
 
 ## Tests
 
-The focused Pest feature suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, and authorization/SHA rejection. It uses synthetic data and no real phone or OTP.
+The focused Pest suite covers conflict, pending verification, exact and idempotent restore, later-change protection, expiry, prepared-ledger recovery, ownership mismatch, authorization/SHA rejection, and explicit rejection outside staging/testing. It uses synthetic data and no real phone or OTP.
 
-Local Docker was used only. The first run was blocked by the project's MySQL bootstrap taking longer than the bounded runner; the implementation passed PHP syntax/autoload checks. A final bounded test result must be attached before opening a PR.
+Local Docker was used only: **8 tests, 21 assertions, PASS**. The runner emitted legacy bootstrap warnings because the container has no `.env`; no secret or real phone was read. The diff against `61ac96cf` is 5 files and 625 added lines.
 
 ## Post-deploy revalidation
 

@@ -152,3 +152,12 @@ test('scope, release, ownership and authorization are fail closed', function () 
         '5511112470', '', '84290049', 'd3ce015e855db98f58362268b5ccf959bad52f8a',
     ))->toThrow(RuntimeException::class, 'AUTHORIZATION_REF_REQUIRED');
 });
+
+test('rejects every non-staging, non-test environment before reading or writing', function () {
+    app()->detectEnvironment(fn () => 'local');
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->preflight(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    ))->toThrow(RuntimeException::class, 'QA_ONLY');
+});

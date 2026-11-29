@@ -322,7 +322,7 @@ final class TemporaryPhoneCustodyService
 
     private function assertCommonScope(string $authorizationRef, string $release, string $sha): void
     {
-        if (app()->environment('production')) throw new RuntimeException('QA_ONLY');
+        if (! app()->environment(['staging', 'testing'])) throw new RuntimeException('QA_ONLY');
         if ($authorizationRef === '') throw new RuntimeException('AUTHORIZATION_REF_REQUIRED');
         if ($release !== '84290049' || $sha !== '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa') throw new RuntimeException('RELEASE_SHA_MISMATCH');
     }
