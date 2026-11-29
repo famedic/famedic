@@ -105,6 +105,7 @@ test('restore refuses to overwrite a later unrelated phone change', function () 
 
 test('restore succeeds after the approved temporary phone is verified', function () {
     $user = phoneCustodyTarget();
+    $originalVerifiedAt = User::query()->whereKey(TemporaryPhoneCustodyService::USER_ID)->value('phone_verified_at');
     app(TemporaryPhoneCustodyService::class)->apply(
         '5511112470', 'LEO-QA-LOCAL', '84290049',
         '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
@@ -115,7 +116,35 @@ test('restore succeeds after the approved temporary phone is verified', function
     expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
         ->toBe('restored')
         ->and($user->fresh()->phone->formatNational())->toBe('55 1111 0001')
-        ->and($user->fresh()->phone_verified_at)->not->toBeNull();
+        ->and(User::query()->whereKey(TemporaryPhoneCustodyService::USER_ID)->value('phone_verified_at'))->toBe($originalVerifiedAt);
+});
+
+test('restore uses the ledger temporary fingerprint after the configured destination changes', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511119999');
+    $user->forceFill(['phone_verified_at' => now()])->save();
+
+    expect(app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL')['status'])
+        ->toBe('restored');
+});
+
+test('restore conflicts when the current phone matches a changed configured destination', function () {
+    $user = phoneCustodyTarget();
+    app(TemporaryPhoneCustodyService::class)->apply(
+        '5511112470', 'LEO-QA-LOCAL', '84290049',
+        '61ac96cf0f8c8060e4eae8f31577d3b72b0c2afa',
+    );
+
+    config()->set('akubica_uat.phone_custody.temporary_phone', '5511119999');
+    $user->forceFill(['phone' => '5511119999', 'phone_country' => 'MX', 'phone_verified_at' => null])->save();
+
+    expect(fn () => app(TemporaryPhoneCustodyService::class)->restore('LEO-QA-LOCAL'))
+        ->toThrow(RuntimeException::class, 'RESTORE_CONFLICT');
 });
 
 test('expired window remains recoverable through the encrypted ledger', function () {

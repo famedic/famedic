@@ -180,8 +180,8 @@ final class TemporaryPhoneCustodyService
             if ($currentFingerprint === ($state['original_fingerprint'] ?? null)) {
                 return $this->finishRestore($state, true, false);
             }
-            $verifiedTemporary = $this->isVerifiedTemporary($user);
-            if ($currentFingerprint !== ($state['temporary_fingerprint'] ?? null) && ! $verifiedTemporary) {
+            $temporaryFingerprint = $this->fingerprint($current, (string) $user->phone_country, null);
+            if ($temporaryFingerprint !== ($state['temporary_fingerprint'] ?? null)) {
                 $state['events'][] = ['action' => 'restore_conflict', 'at' => now()->toISOString()];
                 $this->writeState($state);
                 $this->audit('qa_phone_custody_restore', 'conflict', $state);
@@ -195,7 +195,7 @@ final class TemporaryPhoneCustodyService
                 $locked = User::query()->lockForUpdate()->findOrFail(self::USER_ID);
                 $locked->phone = $phone;
                 $locked->phone_country = $country;
-                $locked->phone_verified_at = $verified === '' ? null : Carbon::parse($verified);
+                $locked->phone_verified_at = $verified === '' ? null : Carbon::parse($verified)->setTimezone(config('app.timezone'));
                 $locked->save();
             });
 
@@ -295,24 +295,6 @@ final class TemporaryPhoneCustodyService
     private function fingerprint(\App\Services\Otp\Registration\PhoneIdentity $phone, string $country, ?string $verifiedAt): string
     {
         return hash_hmac('sha256', implode('|', [$phone->comparisonKey(), strtoupper($country), $verifiedAt ?? '']), (string) config('app.key'));
-    }
-
-    private function isVerifiedTemporary(User $user): bool
-    {
-        if ($user->phone_verified_at === null || strtoupper((string) $user->phone_country) !== 'MX') {
-            return false;
-        }
-
-        $configured = trim((string) config('akubica_uat.phone_custody.temporary_phone'));
-        if ($configured === '') {
-            return false;
-        }
-
-        try {
-            return $this->identity($user)->equals($this->normalize($configured));
-        } catch (Throwable) {
-            return false;
-        }
     }
 
     private function suffix(string $national): string
