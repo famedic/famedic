@@ -174,32 +174,41 @@ final class TemporaryPhoneCustodyService
                 throw new RuntimeException('AUTHORIZATION_REF_MISMATCH');
             }
 
-            $user = $this->targetUser();
-            $current = $this->identity($user);
-            $currentFingerprint = $this->fingerprint($current, (string) $user->phone_country, $this->verifiedAt($user));
-            if ($currentFingerprint === ($state['original_fingerprint'] ?? null)) {
-                return $this->finishRestore($state, true, false);
-            }
-            $temporaryFingerprint = $this->fingerprint($current, (string) $user->phone_country, null);
-            if ($temporaryFingerprint !== ($state['temporary_fingerprint'] ?? null)) {
+            $phone = Crypt::decryptString((string) data_get($state, 'original.phone'));
+            $country = Crypt::decryptString((string) data_get($state, 'original.phone_country'));
+            $verified = Crypt::decryptString((string) data_get($state, 'original.phone_verified_at'));
+            $changed = false;
+            $conflict = false;
+
+            DB::transaction(function () use ($state, $phone, $country, $verified, &$changed, &$conflict): void {
+                $locked = User::query()->lockForUpdate()->findOrFail(self::USER_ID);
+                $current = $this->identity($locked);
+                $currentFingerprint = $this->fingerprint($current, (string) $locked->phone_country, $this->verifiedAt($locked));
+                if ($currentFingerprint === ($state['original_fingerprint'] ?? null)) {
+                    return;
+                }
+
+                $temporaryFingerprint = $this->fingerprint($current, (string) $locked->phone_country, null);
+                if ($temporaryFingerprint !== ($state['temporary_fingerprint'] ?? null)) {
+                    $conflict = true;
+                    return;
+                }
+
+                $locked->phone = $phone;
+                $locked->phone_country = $country;
+                $locked->phone_verified_at = $verified === '' ? null : Carbon::parse($verified)->setTimezone(config('app.timezone'));
+                $locked->save();
+                $changed = true;
+            });
+
+            if ($conflict) {
                 $state['events'][] = ['action' => 'restore_conflict', 'at' => now()->toISOString()];
                 $this->writeState($state);
                 $this->audit('qa_phone_custody_restore', 'conflict', $state);
                 throw new RuntimeException('RESTORE_CONFLICT');
             }
 
-            $phone = Crypt::decryptString((string) data_get($state, 'original.phone'));
-            $country = Crypt::decryptString((string) data_get($state, 'original.phone_country'));
-            $verified = Crypt::decryptString((string) data_get($state, 'original.phone_verified_at'));
-            DB::transaction(function () use ($phone, $country, $verified): void {
-                $locked = User::query()->lockForUpdate()->findOrFail(self::USER_ID);
-                $locked->phone = $phone;
-                $locked->phone_country = $country;
-                $locked->phone_verified_at = $verified === '' ? null : Carbon::parse($verified)->setTimezone(config('app.timezone'));
-                $locked->save();
-            });
-
-            return $this->finishRestore($state, true, true);
+            return $this->finishRestore($state, true, $changed);
         });
     }
 
