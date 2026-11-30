@@ -21,6 +21,7 @@ use App\Services\Otp\OtpAbusePolicy;
 use App\Services\Otp\OtpRequestContext;
 use App\Services\Otp\Registration\MexicoPhoneNormalizer;
 use App\Services\Otp\Registration\PhoneIdentity;
+use App\Services\Otp\Staging\AkubicaStagingOtpDiagnosticVault;
 use App\Support\Api\V1\OrderDocumentDownloadSupport;
 
 /**
@@ -41,6 +42,7 @@ class AkubicaStepUpOtpService
         private readonly OtpStepUpGrantService $grantService,
         private readonly OrderDocumentDownloadSupport $orderOwnership,
         private readonly OtpDiagnosticContext $otpDiagnostics,
+        private readonly AkubicaStagingOtpDiagnosticVault $stagingOtpVault,
     ) {}
 
     public static function isResultsEnabled(): bool
@@ -364,6 +366,7 @@ class AkubicaStepUpOtpService
         );
 
         $result = $this->abusePolicy->issue($data, $context);
+        $this->stagingOtpVault->storeStepUpChallengeCode($result->challenge, $result->plainCode());
         $this->dispatchDelivery($result->challenge, $result->plainCode(), $destination);
 
         return $this->challengeResponsePayload($result->challenge->fresh(), $cooldown);

@@ -91,6 +91,11 @@ class OtpMovementsMonitorController extends Controller
 
     public function revealLoginOtp(Request $request): JsonResponse
     {
+        return $this->revealStagingOtp($request);
+    }
+
+    public function revealStagingOtp(Request $request): JsonResponse
+    {
         $administrator = $request->user()?->administrator;
         if (! $administrator?->hasPermissionTo('otp-movements.otp-reveal')) {
             abort(403);
