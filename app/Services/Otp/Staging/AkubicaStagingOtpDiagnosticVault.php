@@ -144,6 +144,7 @@ final class AkubicaStagingOtpDiagnosticVault
         return in_array($purpose, [
             P0aOtpPurpose::AkubicaLogin->value,
             P0aOtpPurpose::StepUpResults->value,
+            P0aOtpPurpose::StepUpInvoices->value,
         ], true);
     }
 }
