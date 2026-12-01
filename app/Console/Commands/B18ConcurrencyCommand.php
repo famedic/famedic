@@ -46,17 +46,22 @@ final class B18ConcurrencyCommand extends Command
         if ($this->option('simulate-failure')) return $this->blocked('B18_SIMULATION_ONLY_LOCAL');
         if (! Storage::disk('local')->exists(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace))) return $this->blocked('B18_ACCESS_STATE_MISSING');
         if (! $this->option('execute')) return $this->blocked('B18_EXECUTE_FLAG_REQUIRED');
-        $secrets = $this->readCustody(['machine_native', 'native_membership_regular']);
-        $bearer = $secrets['native_membership_regular'] ?? null;
+        $secrets = $this->readCustody(['machine_native', 'native_b18']);
+        $bearer = $secrets['native_b18'] ?? null;
         $machine = $secrets['machine_native'] ?? null;
         if (! is_string($bearer) || ! is_string($machine)) return $this->blocked('B18_CUSTODY_PROFILE_MISSING');
         try {
             $pat = PersonalAccessToken::findToken($bearer);
             $user = $pat?->tokenable;
             if (! $user instanceof User || ! $user->customer) return $this->blocked('B18_PROFILE_OWNER_UNRESOLVED');
-            return $this->runConcurrent($user, $namespace, $bearer, $machine, false, 'staging');
+            // The isolated Docker run must keep the application environment that
+            // loaded the official QA test credential source. Production/staging
+            // continues to use its configured transport; Docker uses `testing`
+            // so the real middleware/policy can validate the synthetic machine
+            // credential without accepting that header outside tests.
+            return $this->runConcurrent($user, $namespace, $bearer, $machine, false, app()->environment());
         } finally {
-            $this->revokeCustody(['machine_native', 'native_membership_regular']);
+            $this->revokeCustody(['machine_native', 'native_b18']);
         }
     }
 

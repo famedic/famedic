@@ -41,9 +41,9 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
     expect(Artisan::output())->toContain('"status":"ok"');
     $state = json_decode(Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace)), true, 512, JSON_THROW_ON_ERROR);
     $tokenIds = array_merge(array_values($state['token_ids']), array_values($state['scenario_token_ids']));
-    expect(count($tokenIds))->toBe(9);
+    expect(count($tokenIds))->toBe(10);
 
-    $aliases = ['machine_native', 'machine_leo', 'native_membership_regular', 'native_primary', 'leo_membership_none', 'leo_primary', 'leo_foreign'];
+    $aliases = ['machine_native', 'machine_leo', 'native_membership_regular', 'native_membership_none', 'native_b18', 'native_primary', 'leo_membership_none', 'leo_primary', 'leo_foreign'];
     $childEnv = array_filter([
         'APP_ENV' => getenv('APP_ENV') ?: 'testing',
         'APP_KEY' => getenv('APP_KEY') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',

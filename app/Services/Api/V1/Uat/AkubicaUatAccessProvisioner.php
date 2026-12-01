@@ -82,6 +82,12 @@ final class AkubicaUatAccessProvisioner
             'memberships:read', 'cart:read', 'cart:membership:write',
             'cart:laboratory:read', 'cart:laboratory:write', 'checkout:prepare',
         ],
+        // B18 only: dedicated membership_none fixture may create the first
+        // medical membership-cart line; do not broaden the memberships alias.
+        'native_b18' => [
+            'memberships:read', 'cart:read', 'cart:membership:write', 'cart:write',
+            'cart:laboratory:read', 'cart:laboratory:write', 'checkout:prepare',
+        ],
         'leo_membership_none' => [
             'memberships:read', 'cart:read', 'cart:laboratory:read', 'cart:membership:write',
             'checkout:prepare', 'api:operation:api:v1:orders:index',
@@ -472,7 +478,11 @@ final class AkubicaUatAccessProvisioner
 
         return [
             $definitions[0],
+            // Preserve the established alias for the other functional-window-2
+            // consumers. B18 gets a separate binding/token so cart:write cannot
+            // widen native_membership_none or create a binding collision.
             $definitions[1],
+            ['key' => 'native_b18', 'kind' => 'native', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['native_b18'], 'brands' => ['olab']],
             ['key' => 'leo_membership_none', 'kind' => 'leo', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['leo_membership_none'], 'brands' => ['swisslab']],
         ];
     }

@@ -92,15 +92,23 @@ test('window 2 access provisions scenario bearers idempotently and resets all to
     $applyCode = $apply->run();
     expect($applyCode)->toBe(0);
     $afterApply = PersonalAccessToken::query()->count();
-    expect($afterApply - $before)->toBe(9);
+    expect($afterApply - $before)->toBe(10);
 
     $state = json_decode(Storage::disk('local')->get(
         AkubicaUatFixtureContract::storagePath('access-state.json', 'akubica-uat-batch2-a4-v1')
     ), true, 512, JSON_THROW_ON_ERROR);
     $scenarioDelegation = ApiConsumerDelegation::query()->findOrFail($state['scenario_delegation_ids']['native_membership_none']);
     $scenarioBinding = ApiConsumerTokenBinding::query()->findOrFail($state['scenario_binding_ids']['native_membership_none']);
+    $b18Delegation = ApiConsumerDelegation::query()->findOrFail($state['scenario_delegation_ids']['native_b18']);
+    $b18Binding = ApiConsumerTokenBinding::query()->findOrFail($state['scenario_binding_ids']['native_b18']);
     expect($scenarioDelegation->capabilities)->toContain('checkout:prepare')
-        ->and($scenarioBinding->capabilities)->toContain('checkout:prepare');
+        ->and($scenarioBinding->capabilities)->toContain('checkout:prepare')
+        ->and($scenarioDelegation->capabilities)->not->toContain('cart:write')
+        ->and($scenarioBinding->capabilities)->not->toContain('cart:write')
+        ->and($b18Delegation->capabilities)->toContain('cart:write')
+        ->and($b18Binding->capabilities)->toContain('cart:write')
+        ->and($b18Delegation->user_id)->toBe($scenarioDelegation->user_id)
+        ->and($b18Binding->delegation_id)->not->toBe($scenarioBinding->id);
 
     $this->artisan('akubica:uat-access', [
         '--apply' => true,
