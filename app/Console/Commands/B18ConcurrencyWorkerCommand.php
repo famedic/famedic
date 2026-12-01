@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Http\Request;
+
+/** Internal child used only by B18ConcurrencyCommand; never exposed as HTTP. */
+final class B18ConcurrencyWorkerCommand extends Command
+{
+    protected $signature = 'b18:worker';
+    protected $description = 'Internal B18 concurrency worker';
+
+    public function handle(): int
+    {
+        if (! app()->environment(['testing', 'staging']) || getenv('FAMEDIC_B18_WORKER') !== '1') {
+            return $this->blocked('B18_WORKER_ENVIRONMENT_NOT_ALLOWED');
+        }
+        if (app()->environment('testing') && class_exists(\Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class)) {
+            app()->bind(
+                \App\Contracts\Api\V1\Auth\BackendCredentialSource::class,
+                \Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class,
+            );
+        }
+        try {
+            $input = json_decode((string) stream_get_contents(STDIN), true, 32, JSON_THROW_ON_ERROR);
+            if (! is_array($input) || ! isset($input['ready'], $input['go'], $input['bearer'], $input['machine'])) {
+                return $this->blocked('B18_WORKER_INPUT_INVALID');
+            }
+            file_put_contents((string) $input['ready'], 'ready', LOCK_EX);
+            $deadline = microtime(true) + 15;
+            while (! is_file((string) $input['go'])) {
+                if (microtime(true) > $deadline) return $this->blocked('B18_WORKER_BARRIER_TIMEOUT');
+                usleep(20000);
+            }
+            if (($input['simulate_failure'] ?? false) === true) {
+                return $this->json(['status' => 599, 'error_code' => 'SIMULATED_WORKER_FAILURE']);
+            }
+            $request = Request::create(
+                '/api/v1/cart/items',
+                'POST',
+                [],
+                [],
+                [],
+                [
+                    'HTTP_ACCEPT' => 'application/json',
+                    'CONTENT_TYPE' => 'application/json',
+                    'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
+                    'HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL' => $input['machine'],
+                    'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
+                ],
+                json_encode([
+                    'service_line' => 'medical_services',
+                    'item_type' => 'membership',
+                    'membership_plan_code' => 'basic_annual',
+                    'quantity' => 1,
+                ], JSON_THROW_ON_ERROR),
+            );
+            $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+            $response = $kernel->handle($request);
+            $payload = json_decode($response->getContent(), true);
+            $result = [
+                'status' => $response->getStatusCode(),
+                'error_code' => is_array($payload) ? ($payload['error']['code'] ?? null) : null,
+            ];
+            $kernel->terminate($request, $response);
+            return $this->json($result);
+        } catch (\Throwable $exception) {
+            return $this->blocked('B18_WORKER_FAILED');
+        }
+    }
+
+    private function json(array $payload): int
+    {
+        $this->line(json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        return self::SUCCESS;
+    }
+
+    private function blocked(string $code): int
+    {
+        return $this->json(['status' => 599, 'error_code' => $code]);
+    }
+}
