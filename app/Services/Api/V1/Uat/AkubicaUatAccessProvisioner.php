@@ -478,6 +478,10 @@ final class AkubicaUatAccessProvisioner
 
         return [
             $definitions[0],
+            // Preserve the established alias for the other functional-window-2
+            // consumers. B18 gets a separate binding/token so cart:write cannot
+            // widen native_membership_none or create a binding collision.
+            $definitions[1],
             ['key' => 'native_b18', 'kind' => 'native', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['native_b18'], 'brands' => ['olab']],
             ['key' => 'leo_membership_none', 'kind' => 'leo', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['leo_membership_none'], 'brands' => ['swisslab']],
         ];

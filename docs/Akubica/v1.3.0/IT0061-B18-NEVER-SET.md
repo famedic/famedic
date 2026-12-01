@@ -1,26 +1,30 @@
 # IT-0061 — preparación native `never-set` para B18
 
 El materializador existente ya crea `membership_none` con suscripción
-ausente, pero el aprovisionador de `functional-window-2` sólo exponía ese
-usuario mediante el binding Leo. Por ello B18 no podía alcanzar la regla de
-negocio con un actor native dedicado sin reutilizar `membership_regular`.
+ausente. B18 requiere un actor native dedicado porque su primera alta médica
+necesita `cart:write`; ese permiso no debe ampliarse a los consumidores que
+usan el alias histórico `native_membership_none`.
 
 ## Corrección local
 
-- Se añade el binding `native_membership_none` únicamente al escenario
-  `functional-window-2`.
-- Usa exactamente las capacidades native existentes; no añade permisos.
-- La custodia acepta el alias `native_membership_none` por el mismo canal
-  privado y nunca imprime el bearer.
-- El estado, delegación, binding, token y cleanup siguen siendo parte del
-  mismo namespace y del mismo reset idempotente.
+- Se conserva el binding `native_membership_none` para los consumidores
+  existentes de `functional-window-2`.
+- Se añade un binding/token separado `native_b18`, también ligado al rol
+  `membership_none`, con `cart:write` exclusivamente para B18.
+- Ambos bindings apuntan al mismo titular de fixture, pero tienen delegación,
+  token y binding distintos; no hay colisión de ownership ni de IDs.
+- La custodia acepta ambos aliases por el canal privado y nunca imprime el
+  bearer.
+- El estado, las delegaciones, bindings, tokens y cleanup siguen siendo parte
+  del mismo namespace y reset idempotente.
 
 ## Precondiciones de retest QA
 
-1. Dry-run debe mostrar el binding native `membership_none` y las mismas cinco
-   capacidades native existentes.
-2. Apply debe crear un token para ese alias; la BD debe demostrar que su
-   customer no tiene suscripción activa antes de emitirlo.
+1. Dry-run debe mostrar `native_membership_none` sin `cart:write` y
+   `native_b18` con `cart:write`, ambos para `membership_none`.
+2. Apply debe crear tokens separados para ambos aliases; la BD debe demostrar
+   que el customer no tiene suscripción activa y que el carrito médico está
+   vacío antes de emitirlos.
 3. Dos POST HTTP independientes a `/api/v1/cart/items`, con claves de
    idempotencia distintas por solicitud, deben producir `201 + 409`, una sola
    fila y ningún 500.
@@ -30,12 +34,9 @@ negocio con un actor native dedicado sin reutilizar `membership_regular`.
 
 ## Validación local
 
-PHP lint y `git diff --check` pasan. La prueba Feature focalizada no pudo
-inicializarse en este worktree porque el junction temporal de `vendor/`
-resolvió el bootstrap desde el worktree principal y dejó el contenedor sin el
-binding `config` (`Target class [config] does not exist`, 0 assertions). No se
-atribuye ese error al cambio runtime; queda pendiente ejecutar la suite con el
-arnés MySQL del worktree correctamente instalado.
+PHP lint y `git diff --check` pasan. La validación Docker aislada con la
+aplicación Laravel real cubre `apply`, custodia, B18 normal, fallo simulado,
+revocación y `reset`, sin publicar puertos.
 
 No se hizo QA, no se emitieron credenciales remotas, no se hizo merge ni
 deploy.
