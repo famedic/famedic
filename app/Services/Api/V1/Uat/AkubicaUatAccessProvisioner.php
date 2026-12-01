@@ -34,6 +34,8 @@ final class AkubicaUatAccessProvisioner
             'api:operation:api:v1:orders:index',
             'api:operation:api:v1:orders:results:index',
             'api:operation:api:v1:orders:results',
+            'api:operation:api:v1:orders:results:download',
+            'api:operation:api:v1:orders:results:secure-link',
             'api:operation:api:v1:orders:invoices:index',
             'api:operation:api:v1:orders:invoices',
             'api:operation:api:v1:orders:results:step-up:request',
