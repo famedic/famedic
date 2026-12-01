@@ -17,6 +17,8 @@ return [
     // Optional release metadata file written by the deploy process; never use
     // the runner checkout HEAD as the deployed SHA source.
     'release_metadata_path' => env('AKUBICA_UAT_RELEASE_METADATA_PATH'),
+    // Operator-controlled candidate authorization record.
+    'candidate_metadata_path' => env('AKUBICA_UAT_AUTHORIZED_CANDIDATE_PATH'),
     'phone_custody' => [
         // Operator-controlled expected identity. Never derive this from the checkout HEAD.
         'expected_release' => env('AKUBICA_UAT_PHONE_CUSTODY_EXPECTED_RELEASE'),

@@ -26,22 +26,24 @@ final class B18ConcurrencyCommand extends Command
         {--simulate-failure : Docker-only failed worker path}';
     protected $description = 'Run the isolated B18 concurrent medical-cart assertion in QA';
 
-    private const RELEASE = '84542322';
-    private const BASE_SHA = '0d09a6142bd0c2cd8cdd25ae19c9dfb2768a3f02';
-
     public function handle(): int
     {
         if (! app()->environment(['testing', 'staging'])) return $this->blocked('B18_ENVIRONMENT_NOT_ALLOWED');
         $namespace = (string) $this->option('namespace');
         if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) return $this->blocked('B18_NAMESPACE_NOT_ALLOWED');
         if (! is_string($this->option('authorization-ref')) || trim((string) $this->option('authorization-ref')) === '') return $this->blocked('B18_AUTHORIZATION_REQUIRED');
-        if ($this->option('local-synthetic')) return $this->runSynthetic($namespace);
-        if ($this->option('simulate-failure')) return $this->blocked('B18_SIMULATION_ONLY_LOCAL');
-
         $release = (string) $this->option('release');
         $sha = strtolower((string) $this->option('sha'));
-        if ($release !== self::RELEASE || ! preg_match('/^[0-9a-f]{40}$/', $sha)) return $this->blocked('B18_CANDIDATE_INVALID');
-        if (! $this->releaseMatches($release, $sha)) return $this->blocked('B18_RELEASE_SHA_MISMATCH');
+        $expected = $this->authorizedCandidate();
+        if ($expected === null || $release === '' || ! preg_match('/^[0-9a-f]{40}$/', $sha)
+            || $expected['release'] !== $release
+            || ! hash_equals($expected['sha'], $sha)
+            || $expected['authorization_ref'] !== trim((string) $this->option('authorization-ref'))
+            || ! $this->releaseMatches($release, $sha)) {
+            return $this->blocked('B18_CANDIDATE_INVALID');
+        }
+        if ($this->option('local-synthetic')) return $this->runSynthetic($namespace);
+        if ($this->option('simulate-failure')) return $this->blocked('B18_SIMULATION_ONLY_LOCAL');
         if (! Storage::disk('local')->exists(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace))) return $this->blocked('B18_ACCESS_STATE_MISSING');
         if (! $this->option('execute')) return $this->blocked('B18_EXECUTE_FLAG_REQUIRED');
         $secrets = $this->readCustody(['machine_native', 'native_membership_regular']);
@@ -161,8 +163,39 @@ final class B18ConcurrencyCommand extends Command
     private function releaseMatches(string $release, string $sha): bool
     {
         $revision = is_file(base_path('REVISION')) ? trim((string) file_get_contents(base_path('REVISION'))) : '';
-        $current = basename((string) realpath(base_path()));
-        return $revision === $sha && ($current === $release || app()->environment('testing'));
+        $current = app()->environment('testing')
+            ? (string) (env('B18_EFFECTIVE_RELEASE') ?: basename((string) realpath(base_path())))
+            : basename((string) realpath(base_path()));
+        return preg_match('/^[0-9a-f]{40}$/', $revision) === 1
+            && hash_equals(strtolower($revision), strtolower($sha))
+            && $current === $release;
+    }
+
+    /** @return array{release:string,sha:string,authorization_ref:string}|null */
+    private function authorizedCandidate(): ?array
+    {
+        $path = config('akubica_uat.candidate_metadata_path');
+        if (! is_string($path) || $path === '' || ! is_file($path)) return null;
+        try {
+            $record = json_decode((string) file_get_contents($path), true, 32, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            return null;
+        }
+        $recordSha = is_array($record) ? ($record['active_sha'] ?? ($record['sha'] ?? null)) : null;
+        if (! is_array($record) || ! in_array($record['status'] ?? null, ['verified', 'authorized'], true)
+            || ! is_string($record['release'] ?? null)
+            || ! is_string($recordSha)
+            || ! is_string($record['authorization_ref'] ?? null)
+            || trim($record['authorization_ref']) === '') {
+            return null;
+        }
+        $sha = strtolower($recordSha);
+        if (! preg_match('/^[0-9a-f]{40}$/', $sha) || trim($record['release']) === '') return null;
+        return [
+            'release' => trim($record['release']),
+            'sha' => $sha,
+            'authorization_ref' => trim($record['authorization_ref']),
+        ];
     }
 
     private function json(array $payload): int { $this->line(json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)); return self::SUCCESS; }
