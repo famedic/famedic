@@ -31,6 +31,7 @@ final class FunctionalWindow2CustodyCommand extends Command
             'machine_leo' => 'machine_leo',
             'native_membership_regular' => 'scenario:native_membership_regular',
             'native_membership_none' => 'scenario:native_membership_none',
+            'native_b18' => 'scenario:native_b18',
             'leo_membership_none' => 'scenario:leo_membership_none',
             // INT-005 fixture owners (UAT primary/foreign). Already stored in
             // encrypted_secrets[leo_primary|leo_foreign] by apply; not scenario material.
