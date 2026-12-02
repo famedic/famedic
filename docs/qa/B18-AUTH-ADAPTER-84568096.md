@@ -110,4 +110,12 @@ zero 500, `cleanup_baseline_zero=true`, and `ledger_completed=true`. The
 diagnostic run identifiers were `bca786a4a528b903` and
 `acc482f294080600`; no credentials or fixture values were emitted.
 
+The command and workers now share `B18_BARRIER_TIMEOUT_SECONDS` (60 seconds
+by default). The command passes that value to each worker for the `go` wait;
+each process timeout is 90 seconds, leaving bounded room beyond the shared
+barrier. A focused Docker test delayed worker 1 by 16 seconds after worker 0
+started. It passed 13 assertions: both workers completed with 201 and 409,
+one row persisted, zero 500 responses, and cleanup restored the baseline.
+The two previously documented normal Docker runs remain unchanged evidence.
+
 No credential, OTP, token, signed URL, or clinical content is included.

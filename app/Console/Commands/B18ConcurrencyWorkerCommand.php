@@ -35,7 +35,8 @@ final class B18ConcurrencyWorkerCommand extends Command
                 return $this->blocked('B18_WORKER_INPUT_INVALID');
             }
             file_put_contents((string) $input['ready'], 'ready', LOCK_EX);
-            $deadline = microtime(true) + 15;
+            $barrierTimeoutSeconds = max(15, (int) (getenv('B18_BARRIER_TIMEOUT_SECONDS') ?: 60));
+            $deadline = microtime(true) + $barrierTimeoutSeconds;
             while (! is_file((string) $input['go'])) {
                 if (microtime(true) > $deadline) return $this->blocked('B18_WORKER_BARRIER_TIMEOUT');
                 usleep(20000);
@@ -52,8 +53,6 @@ final class B18ConcurrencyWorkerCommand extends Command
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
                 'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
-                // The deployed idempotency middleware requires at least eight
-                // characters. Keep each concurrent worker on its own key while
                 // Keep the key stable for this request, but unique per worker
                 // and per command run. The deployed middleware requires at
                 // least eight characters.
