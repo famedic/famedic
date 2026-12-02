@@ -27,11 +27,16 @@ final class B18ConcurrencyWorkerCommand extends Command
         }
         try {
             $input = json_decode((string) stream_get_contents(STDIN), true, 32, JSON_THROW_ON_ERROR);
-            if (! is_array($input) || ! isset($input['ready'], $input['go'], $input['bearer'], $input['machine'])) {
+            if (! is_array($input) || ! isset($input['ready'], $input['go'], $input['run_id'], $input['worker'], $input['bearer'], $input['machine'])) {
+                return $this->blocked('B18_WORKER_INPUT_INVALID');
+            }
+            if (! is_string($input['run_id']) || ! preg_match('/\A[a-f0-9]{16}\z/', $input['run_id'])
+                || ! in_array($input['worker'], [0, 1], true)) {
                 return $this->blocked('B18_WORKER_INPUT_INVALID');
             }
             file_put_contents((string) $input['ready'], 'ready', LOCK_EX);
-            $deadline = microtime(true) + 15;
+            $barrierTimeoutSeconds = max(15, (int) (getenv('B18_BARRIER_TIMEOUT_SECONDS') ?: 60));
+            $deadline = microtime(true) + $barrierTimeoutSeconds;
             while (! is_file((string) $input['go'])) {
                 if (microtime(true) > $deadline) return $this->blocked('B18_WORKER_BARRIER_TIMEOUT');
                 usleep(20000);
@@ -48,7 +53,10 @@ final class B18ConcurrencyWorkerCommand extends Command
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
                 'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
-                'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
+                // Keep the key stable for this request, but unique per worker
+                // and per command run. The deployed middleware requires at
+                // least eight characters.
+                'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['run_id'].'-'.$input['worker'],
             ];
             if ($syntheticTransport) {
                 $server['HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL'] = $input['machine'];

@@ -1,0 +1,48 @@
+services:
+  app:
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: famedic_rc2_it0061_window2_testing
+      DB_USERNAME: famedic_rc2_test
+      DB_PASSWORD: famedic_rc2_test_pw
+      B18_DB_HOST: mysql
+      B18_DB_PORT: "3306"
+      AKUBICA_UAT_AUTHORIZED_CANDIDATE_PATH: /tmp/b18-authorized-candidate.json
+      B18_EFFECTIVE_RELEASE: "84557056"
+      MYSQL_ROOT_PASSWORD: root
+    ports: !reset []
+    networks:
+      - b18isolated
+  nginx:
+    profiles: [never]
+    ports: !reset []
+  node:
+    profiles: [never]
+    ports: !reset []
+  mysql:
+    environment:
+      MYSQL_DATABASE: famedic_rc2_it0061_window2_testing
+      MYSQL_USER: famedic_rc2_test
+      MYSQL_PASSWORD: famedic_rc2_test_pw
+      MYSQL_ROOT_PASSWORD: root
+    command: ["mysqld", "--log-bin-trust-function-creators=1"]
+    ports: !reset []
+    networks:
+      - b18isolated
+    volumes:
+      - b18_mysql_data:/var/lib/mysql
+  redis:
+    networks:
+      - b18isolated
+    ports: []
+
+volumes:
+  b18_mysql_data:
+
+networks:
+  b18isolated:
+    name: rc2-b18-84542322-isolated
