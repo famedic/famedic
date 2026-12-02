@@ -47,11 +47,12 @@ class InventoryProviderError(RunnerError):
 class CredentialProvider:
     """Read short-lived credentials from a custody command without exposing them."""
 
-    def __init__(self, command: str | None = None, values: dict[str, str] | None = None, scenario: str = "functional-window-2"):
+    def __init__(self, command: str | None = None, values: dict[str, str] | None = None, scenario: str = "functional-window-2", namespace: str | None = None):
         self._command = command
         self._values = values
         self._scenario = scenario
-        if scenario not in {"functional-window-2", "functional-window-2-memberships", "functional-window-2-continuity"}:
+        self._namespace = namespace
+        if scenario not in {"functional-window-2", "functional-window-2-memberships", "functional-window-2-continuity", "functional-window-2-independent"}:
             raise CredentialProviderError("CREDENTIAL_SCENARIO_NOT_ALLOWED")
         if command is None and values is None:
             raise CredentialProviderError("CREDENTIAL_PROVIDER_REQUIRED")
@@ -80,6 +81,8 @@ class CredentialProvider:
 
     def _invoke(self, request: dict[str, Any]) -> dict[str, Any]:
         try:
+            if self._namespace:
+                request = {**request, "namespace": self._namespace}
             argv = shlex.split(self._command or "", posix=sys.platform != "win32")
             if not argv:
                 raise CredentialProviderError("CREDENTIAL_PROVIDER_INVALID")
@@ -371,21 +374,29 @@ def _project_error(exc: BaseException) -> str:
     return "RUNNER_ERROR"
 
 
-def _path_value(value: Any, path: str) -> Any:
+_MISSING = object()
+
+
+def _lookup_path(value: Any, path: str) -> Any:
     current = value
     for segment in path.split("."):
         if isinstance(current, dict):
             if segment not in current:
-                return None
+                return _MISSING
             current = current[segment]
         elif isinstance(current, list) and segment.isdigit():
             index = int(segment)
             if index >= len(current):
-                return None
+                return _MISSING
             current = current[index]
         else:
-            return None
+            return _MISSING
     return current
+
+
+def _path_value(value: Any, path: str) -> Any:
+    result = _lookup_path(value, path)
+    return None if result is _MISSING else result
 
 
 SENSITIVE_OBSERVED_HEADER_NAMES = frozenset({
@@ -469,8 +480,13 @@ def _assert_response(body: Any, assertions: dict[str, Any] | None, response_head
         if _path_value(body, path) is not None:
             return "ASSERTION_FORBIDDEN_PATH"
     for path, expected in assertions.get("equals", {}).items():
-        if _path_value(body, path) != expected:
+        actual = _lookup_path(body, path)
+        if actual is _MISSING or actual != expected:
             return "ASSERTION_VALUE_MISMATCH"
+    for path, expected in assertions.get("lengths", {}).items():
+        collection = _path_value(body, path)
+        if type(expected) is not int or not isinstance(collection, list) or len(collection) != expected:
+            return "ASSERTION_COLLECTION_LENGTH_MISMATCH"
     for rule in assertions.get("contains", []):
         if not isinstance(rule, dict) or not isinstance(rule.get("path"), str) or not isinstance(rule.get("equals"), dict):
             return "ASSERTION_CONTAINS_INVALID"
@@ -569,7 +585,7 @@ def run(plan: Path, base_url: str, output: Path, timeout: float = 5.0, mode: str
     credential_scenario = data.get("credential_scenario", "functional-window-2")
     if not isinstance(credential_scenario, str):
         raise RunnerError("CREDENTIAL_SCENARIO_INVALID")
-    credential_provider = CredentialProvider(credential_command, credential_values, credential_scenario) if aliases else None
+    credential_provider = CredentialProvider(credential_command, credential_values, credential_scenario, data.get("credential_namespace")) if aliases else None
     credentials = credential_provider.load(aliases) if credential_provider else None
     results: list[dict[str, Any]] = []
     cleanup_results: list[dict[str, Any]] = []

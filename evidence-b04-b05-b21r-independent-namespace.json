@@ -1,5 +1,5 @@
 {
-  "candidate": "84581956 / 1558b1df31c31ac5f86988fda989c47de3dc0976",
+  "candidate": "84667050 / d3854557f1e3ff138a9803a907702dec97e8e88e",
   "environment": "Docker aislado con MySQL desechable",
   "legacy_manifest": {"id": "synthetic-id-2", "namespace": "akubica-uat-batch2-a4-v1", "status": "active", "marker_preserved": true},
   "independent_namespace": "akubica-uat-batch2-independent-v1",
@@ -19,7 +19,7 @@
     "legacy_manifest_preserved": "PASS",
     "independent_baseline_restored": "PASS"
   },
-  "docker_test": {"file": "tests/Feature/Console/Batch2IndependentNamespaceIsolationTest.php", "tests": 4, "assertions": 32, "exit_code": 0, "warnings": 0, "scenarios": ["created-cart baseline restored", "pre-existing empty-cart baseline restored", "legacy manifest id=2 coexistence preserved", "foreign ledger ID rejected"]},
+  "docker_test": {"files": ["tests/Feature/Console/Batch2IndependentNamespaceIsolationTest.php", "tests/Unit/FunctionalWindow2CustodyCommandTest.php::independent"], "tests": 5, "assertions": 40, "exit_code": 0, "warnings": 0, "scenarios": ["created-cart baseline restored", "pre-existing empty-cart baseline restored", "legacy manifest id=2 coexistence preserved", "foreign ledger ID rejected", "independent custody namespace and revocation"]},
   "qa_status": "LOCAL_ONLY_NOT_PASS_QA",
   "deployment_impact": "The new namespace and command guards require deployment before QA execution; candidate SHA must change and receive authorization."
 }

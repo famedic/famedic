@@ -69,6 +69,7 @@ final class AkubicaUatAccessProvisioner
     private const WINDOW2_SCENARIO = 'functional-window-2';
     private const WINDOW2_MEMBERSHIP_SCENARIO = 'functional-window-2-memberships';
     private const WINDOW2_CONTINUITY_SCENARIO = 'functional-window-2-continuity';
+    private const WINDOW2_INDEPENDENT_SCENARIO = 'functional-window-2-independent';
 
     /** @var array<string, list<string>> */
     private const WINDOW2_CAPABILITIES = [
@@ -423,9 +424,11 @@ final class AkubicaUatAccessProvisioner
     {
         $manifest = AkubicaUatFixtureManifest::query()->where('namespace', $namespace)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->firstOrFail();
         $ids = (array) data_get($manifest->metadata, 'ids.users', []);
-        $roles = $scenario === self::WINDOW2_MEMBERSHIP_SCENARIO
-            ? ['membership_none', 'membership_regular', 'membership_institutional', 'membership_expired']
-            : ['membership_regular', 'membership_none'];
+        $roles = match ($scenario) {
+            self::WINDOW2_MEMBERSHIP_SCENARIO => ['membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'],
+            self::WINDOW2_INDEPENDENT_SCENARIO => ['membership_regular'],
+            default => ['membership_regular', 'membership_none'],
+        };
         $userIds = collect($roles)->mapWithKeys(fn (string $role): array => [$role => (int) ($ids[$role] ?? 0)])->all();
         if (in_array(0, $userIds, true)) throw new \DomainException('UAT_ACCESS_SCENARIO_IDENTITIES_INCOMPLETE');
         return ['user_ids' => $userIds];
@@ -450,7 +453,7 @@ final class AkubicaUatAccessProvisioner
 
     private function isScenario(string $scenario): bool
     {
-        return in_array($scenario, [self::WINDOW2_SCENARIO, self::WINDOW2_MEMBERSHIP_SCENARIO, self::WINDOW2_CONTINUITY_SCENARIO], true);
+        return in_array($scenario, [self::WINDOW2_SCENARIO, self::WINDOW2_MEMBERSHIP_SCENARIO, self::WINDOW2_CONTINUITY_SCENARIO, self::WINDOW2_INDEPENDENT_SCENARIO], true);
     }
 
     /** @return list<array{key:string,kind:string,role:string,caps:list<string>,brands:list<string>}> */
@@ -473,6 +476,12 @@ final class AkubicaUatAccessProvisioner
         if ($scenario === self::WINDOW2_CONTINUITY_SCENARIO) {
             return [
                 ['key' => 'leo_membership_none_olab', 'kind' => 'leo', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['leo_membership_none_olab'], 'brands' => ['olab']],
+            ];
+        }
+
+        if ($scenario === self::WINDOW2_INDEPENDENT_SCENARIO) {
+            return [
+                ['key' => 'native_membership_regular', 'kind' => 'native', 'role' => 'membership_regular', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
             ];
         }
 
@@ -769,5 +778,10 @@ final class AkubicaUatAccessProvisioner
     private function statePath(string $namespace): string { return AkubicaUatFixtureContract::storagePath('access-state.json', $namespace); }
     private function inventoryPath(string $namespace): string { return AkubicaUatFixtureContract::storagePath('access-inventory.json', $namespace); }
     private function ttlMinutes(): int { return max(1, min(45, (int) config('akubica_uat.access_ttl_minutes', 30))); }
-    private function assertNamespace(string $namespace): void { if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) throw new \DomainException('UAT_ACCESS_NAMESPACE_NOT_ALLOWED'); }
+    private function assertNamespace(string $namespace): void
+    {
+        if (! in_array($namespace, [AkubicaUatFixtureContract::DEDICATED_NAMESPACE, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE], true)) {
+            throw new \DomainException('UAT_ACCESS_NAMESPACE_NOT_ALLOWED');
+        }
+    }
 }

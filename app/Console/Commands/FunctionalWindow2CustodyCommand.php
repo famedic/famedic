@@ -21,6 +21,7 @@ final class FunctionalWindow2CustodyCommand extends Command
     private const SCENARIO = 'functional-window-2';
     private const MEMBERSHIP_SCENARIO = 'functional-window-2-memberships';
     private const CONTINUITY_SCENARIO = 'functional-window-2-continuity';
+    private const INDEPENDENT_SCENARIO = 'functional-window-2-independent';
 
     /** @var array<string, array<string, string>> */
     private const SECRET_KEYS_BY_SCENARIO = [
@@ -49,6 +50,10 @@ final class FunctionalWindow2CustodyCommand extends Command
             'machine_leo' => 'machine_leo',
             'leo_membership_none_olab' => 'scenario:leo_membership_none_olab',
         ],
+        self::INDEPENDENT_SCENARIO => [
+            'machine_native' => 'machine_native',
+            'native_membership_regular' => 'scenario:native_membership_regular',
+        ],
     ];
 
     public function handle(): int
@@ -64,8 +69,13 @@ final class FunctionalWindow2CustodyCommand extends Command
             $action = $input['action'] ?? null;
             $scenario = $input['scenario'] ?? self::SCENARIO;
             if (! is_string($scenario) || ! array_key_exists($scenario, self::SECRET_KEYS_BY_SCENARIO)) return $this->failSafe('SCENARIO_NOT_ALLOWED');
+            $namespace = (string) ($input['namespace'] ?? self::NAMESPACE);
+            $expectedNamespace = $scenario === self::INDEPENDENT_SCENARIO
+                ? AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
+                : self::NAMESPACE;
+            if ($namespace !== $expectedNamespace) return $this->failSafe('NAMESPACE_NOT_ALLOWED');
             $secretKeys = self::SECRET_KEYS_BY_SCENARIO[$scenario];
-            $state = $this->validatedState($scenario, $action === 'revoke');
+            $state = $this->validatedState($namespace, $scenario, $action === 'revoke');
             $aliases = $input['aliases'] ?? null;
             if (! is_array($aliases) || $aliases === [] || count($aliases) !== count(array_unique($aliases))) {
                 return $this->failSafe('ALIASES_INVALID');
@@ -88,14 +98,14 @@ final class FunctionalWindow2CustodyCommand extends Command
     }
 
     /** @return array<string, mixed> */
-    private function validatedState(string $scenario, bool $allowAlreadyRevokedTokens = false): array
+    private function validatedState(string $namespace, string $scenario, bool $allowAlreadyRevokedTokens = false): array
     {
-        $path = AkubicaUatFixtureContract::storagePath('access-state.json', self::NAMESPACE);
+        $path = AkubicaUatFixtureContract::storagePath('access-state.json', $namespace);
         $state = Storage::disk('local')->exists($path)
             ? json_decode((string) Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR)
-            : ($allowAlreadyRevokedTokens ? $this->readInventory($scenario) : null);
+            : ($allowAlreadyRevokedTokens ? $this->readInventory($namespace, $scenario) : null);
         if (! is_array($state)) throw new \DomainException('STATE_MISSING');
-        if (($state['namespace'] ?? null) !== self::NAMESPACE || ($state['scenario'] ?? null) !== $scenario) throw new \DomainException('STATE_SCOPE_INVALID');
+        if (($state['namespace'] ?? null) !== $namespace || ($state['scenario'] ?? null) !== $scenario) throw new \DomainException('STATE_SCOPE_INVALID');
         if ((! $allowAlreadyRevokedTokens && empty($state['scenario_encrypted_secrets'])) || empty($state['scenario_token_ids'])) throw new \DomainException('STATE_SCENARIO_MATERIAL_MISSING');
         if (isset($state['expires_at']) && now()->isAfter($state['expires_at'])) throw new \DomainException('STATE_EXPIRED');
         foreach (array_merge(array_values($state['token_ids'] ?? []), array_values($state['scenario_token_ids'])) as $id) {
@@ -104,12 +114,12 @@ final class FunctionalWindow2CustodyCommand extends Command
         return $state;
     }
 
-    private function readInventory(string $scenario): ?array
+    private function readInventory(string $namespace, string $scenario): ?array
     {
-        $path = AkubicaUatFixtureContract::storagePath('access-inventory.json', self::NAMESPACE);
+        $path = AkubicaUatFixtureContract::storagePath('access-inventory.json', $namespace);
         if (! Storage::disk('local')->exists($path)) return null;
         $inventory = json_decode((string) Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
-        if (! is_array($inventory) || ($inventory['namespace'] ?? null) !== self::NAMESPACE || ($inventory['scenario'] ?? null) !== $scenario || ($inventory['status'] ?? null) !== 'active') return null;
+        if (! is_array($inventory) || ($inventory['namespace'] ?? null) !== $namespace || ($inventory['scenario'] ?? null) !== $scenario || ($inventory['status'] ?? null) !== 'active') return null;
 
         return $inventory['state'] ?? null;
     }

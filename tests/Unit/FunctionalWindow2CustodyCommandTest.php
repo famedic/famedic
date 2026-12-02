@@ -46,20 +46,21 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
     $aliases = ['machine_native', 'machine_leo', 'native_membership_regular', 'native_membership_none', 'native_b18', 'native_primary', 'leo_membership_none', 'leo_primary', 'leo_foreign'];
     $childEnv = array_filter([
         'APP_ENV' => getenv('APP_ENV') ?: 'testing',
-        'APP_KEY' => getenv('APP_KEY') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'APP_KEY' => config('app.key') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'HOME' => '/tmp',
+        'PATH' => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
         'DB_CONNECTION' => getenv('DB_CONNECTION') ?: 'mysql',
-        'DB_HOST' => getenv('DB_HOST') ?: '127.0.0.1',
-        'DB_PORT' => getenv('DB_PORT') ?: '13307',
-        'DB_DATABASE' => getenv('DB_DATABASE') ?: 'famedic_rc2_it0061_window2_testing',
-        'DB_USERNAME' => getenv('DB_USERNAME') ?: 'famedic_rc2_test',
-        'DB_PASSWORD' => getenv('DB_PASSWORD') ?: 'famedic_rc2_test_pw',
+        'DB_HOST' => 'mysql',
+        'DB_PORT' => '3306',
+        'DB_DATABASE' => 'famedic_rc2_it0061_window2_testing',
+        'DB_USERNAME' => 'famedic_rc2_test',
+        'DB_PASSWORD' => 'famedic_rc2_test_pw',
         'CACHE_STORE' => 'array',
         'SESSION_DRIVER' => 'array',
         'QUEUE_CONNECTION' => 'sync',
-        'APP_CONFIG_CACHE' => 'storage/framework/cache/functional-window2-custody-config.php',
     ], static fn ($value): bool => $value !== false && $value !== null);
     $read = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--private', '--no-ansi'], base_path(), $childEnv);
-    $read->setInput(json_encode(['action' => 'read', 'aliases' => $aliases], JSON_THROW_ON_ERROR));
+    $read->setInput(json_encode(['action' => 'read', 'namespace' => $namespace, 'scenario' => 'functional-window-2', 'aliases' => $aliases], JSON_THROW_ON_ERROR));
     $read->run();
     expect($read->getExitCode(), 'helper stdout/stderr: '.trim($read->getOutput().' '.$read->getErrorOutput()))->toBe(0);
     expect($read->getErrorOutput())->not->toContain('synthetic');
@@ -75,7 +76,7 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
         ->and($primaryToken->expires_at)->not->toBeNull();
 
     $ownersOnly = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--private', '--no-ansi'], base_path(), $childEnv);
-    $ownersOnly->setInput(json_encode(['action' => 'read', 'aliases' => ['leo_primary', 'leo_foreign']], JSON_THROW_ON_ERROR));
+    $ownersOnly->setInput(json_encode(['action' => 'read', 'namespace' => $namespace, 'scenario' => 'functional-window-2', 'aliases' => ['leo_primary', 'leo_foreign']], JSON_THROW_ON_ERROR));
     $ownersOnly->run();
     expect($ownersOnly->getExitCode(), 'owners-only helper exit')->toBe(0);
     $ownerSecrets = json_decode(trim($ownersOnly->getOutput()), true, 512, JSON_THROW_ON_ERROR);
@@ -84,12 +85,12 @@ test('real custody helper reads and revokes all window aliases in isolated mysql
     expect($ownerSecrets['leo_foreign'])->toBe($secrets['leo_foreign']);
 
     $invalid = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--no-ansi'], base_path(), $childEnv);
-    $invalid->setInput(json_encode(['action' => 'read', 'aliases' => ['legacy_alias']], JSON_THROW_ON_ERROR));
+    $invalid->setInput(json_encode(['action' => 'read', 'namespace' => $namespace, 'scenario' => 'functional-window-2', 'aliases' => ['legacy_alias']], JSON_THROW_ON_ERROR));
     $invalid->run();
     expect($invalid->getExitCode())->not->toBe(0)->and($invalid->getOutput())->not->toContain($secrets['machine_native']);
 
     $revoke = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--no-ansi'], base_path(), $childEnv);
-    $revoke->setInput(json_encode(['action' => 'revoke', 'aliases' => $aliases], JSON_THROW_ON_ERROR));
+    $revoke->setInput(json_encode(['action' => 'revoke', 'namespace' => $namespace, 'scenario' => 'functional-window-2', 'aliases' => $aliases], JSON_THROW_ON_ERROR));
     $revoke->run();
     expect($revoke->getExitCode())->toBe(0)->and($revoke->getOutput())->toContain('"revoked"');
     expect(PersonalAccessToken::query()->whereIn('id', $tokenIds)->count())->toBe(0);
@@ -137,13 +138,15 @@ test('real custody helper supports the dedicated membership scenario and rejects
     ];
     $childEnv = array_filter([
         'APP_ENV' => getenv('APP_ENV') ?: 'testing',
-        'APP_KEY' => getenv('APP_KEY') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'APP_KEY' => config('app.key') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'HOME' => '/tmp',
+        'PATH' => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
         'DB_CONNECTION' => getenv('DB_CONNECTION') ?: 'mysql',
-        'DB_HOST' => getenv('DB_HOST') ?: '127.0.0.1',
-        'DB_PORT' => getenv('DB_PORT') ?: '13307',
-        'DB_DATABASE' => getenv('DB_DATABASE') ?: 'famedic_rc2_it0061_window2_testing',
-        'DB_USERNAME' => getenv('DB_USERNAME') ?: 'famedic_rc2_test',
-        'DB_PASSWORD' => getenv('DB_PASSWORD') ?: 'famedic_rc2_test_pw',
+        'DB_HOST' => 'mysql',
+        'DB_PORT' => '3306',
+        'DB_DATABASE' => 'famedic_rc2_it0061_window2_testing',
+        'DB_USERNAME' => 'famedic_rc2_test',
+        'DB_PASSWORD' => 'famedic_rc2_test_pw',
         'CACHE_STORE' => 'array',
         'SESSION_DRIVER' => 'array',
         'QUEUE_CONNECTION' => 'sync',
@@ -218,5 +221,45 @@ test('real custody helper supports the dedicated membership scenario and rejects
         expect(PersonalAccessToken::query()->count())->toBe($initialPatCount)
             ->and(Storage::disk('local')->exists($statePath))->toBeFalse()
             ->and(json_decode((string) Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-inventory.json', $namespace)), true)['status'] ?? null)->toBe('completed');
+    }
+});
+
+test('independent B04/B05/B21r scenario is namespace-scoped and revocable', function () {
+    custodyWindow2ConfigureIdentities();
+    $namespace = AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE;
+    $scenario = 'functional-window-2-independent';
+    Storage::disk('local')->deleteDirectory($namespace);
+    $this->artisan('akubica:uat-fixtures', [
+        '--apply' => true,
+        '--confirm' => $namespace,
+        '--namespace' => $namespace,
+    ])->assertSuccessful();
+
+    $operator = User::factory()->create();
+    $administrator = Administrator::create(['user_id' => $operator->id]);
+    $administrator->givePermissionTo(Permission::firstOrCreate(['name' => 'api-consumers.manage', 'guard_name' => 'web']));
+    config()->set('akubica_uat.operator_id', $operator->id);
+
+    try {
+        $this->artisan('akubica:uat-access', [
+            '--apply' => true,
+            '--namespace' => $namespace,
+            '--scenario' => $scenario,
+            '--confirm' => $namespace,
+        ])->assertSuccessful();
+
+        $state = json_decode(Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace)), true, 512, JSON_THROW_ON_ERROR);
+        expect($state['namespace'])->toBe($namespace)
+            ->and($state['scenario'])->toBe($scenario)
+            ->and($state['scenario_token_ids'])->not->toBeEmpty()
+            ->and(array_keys($state['encrypted_secrets']))->toContain('machine_native')
+            ->and(array_keys($state['scenario_encrypted_secrets']))->toContain('native_membership_regular');
+    } finally {
+        app(App\Services\Api\V1\Uat\AkubicaUatAccessProvisioner::class)->reset($namespace, $operator, $scenario);
+        $this->artisan('akubica:uat-fixtures', [
+            '--reset' => true,
+            '--confirm' => $namespace,
+            '--namespace' => $namespace,
+        ])->assertSuccessful();
     }
 });
