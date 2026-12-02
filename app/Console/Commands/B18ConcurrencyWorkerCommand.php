@@ -36,19 +36,27 @@ final class B18ConcurrencyWorkerCommand extends Command
             if (($input['simulate_failure'] ?? false) === true) {
                 return $this->json(['status' => 599, 'error_code' => 'SIMULATED_WORKER_FAILURE']);
             }
+            // Reuse the deployed transport used by Newman/QA. Staging binds
+            // TlsMachinePatCredentialSource, which reads X-Consumer-Credential;
+            // the synthetic header remains testing-only compatibility for the
+            // isolated Docker harness.
+            $server = [
+                'HTTP_ACCEPT' => 'application/json',
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
+                'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
+                'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
+            ];
+            if (app()->environment('testing')) {
+                $server['HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL'] = $input['machine'];
+            }
             $request = Request::create(
                 '/api/v1/cart/items',
                 'POST',
                 [],
                 [],
                 [],
-                [
-                    'HTTP_ACCEPT' => 'application/json',
-                    'CONTENT_TYPE' => 'application/json',
-                    'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
-                    'HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL' => $input['machine'],
-                    'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
-                ],
+                $server,
                 json_encode([
                     'service_line' => 'medical_services',
                     'item_type' => 'membership',

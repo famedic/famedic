@@ -28,19 +28,21 @@ while (! is_file($input['go'])) {
     usleep(20000);
 }
 
+$server = [
+    'HTTP_ACCEPT' => 'application/json',
+    'CONTENT_TYPE' => 'application/json',
+    'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
+    'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
+    'HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL' => $input['machine'],
+    'HTTP_IDEMPOTENCY_KEY' => 'it0061-b18-'.$input['worker'],
+];
 $request = \Illuminate\Http\Request::create(
     '/api/v1/cart/items',
     'POST',
     [],
     [],
     [],
-    [
-        'HTTP_ACCEPT' => 'application/json',
-        'CONTENT_TYPE' => 'application/json',
-        'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
-        'HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL' => $input['machine'],
-        'HTTP_IDEMPOTENCY_KEY' => 'it0061-b18-'.$input['worker'],
-    ],
+    $server,
     json_encode(['service_line' => 'medical_services', 'item_type' => 'membership', 'membership_plan_code' => 'basic_annual', 'quantity' => 1], JSON_THROW_ON_ERROR),
 );
 $kernel = $app->make(\Illuminate\Contracts\Http\Kernel::class);
