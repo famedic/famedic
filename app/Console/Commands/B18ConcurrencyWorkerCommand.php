@@ -16,7 +16,10 @@ final class B18ConcurrencyWorkerCommand extends Command
         if (! app()->environment(['testing', 'staging']) || getenv('FAMEDIC_B18_WORKER') !== '1') {
             return $this->blocked('B18_WORKER_ENVIRONMENT_NOT_ALLOWED');
         }
-        if (app()->environment('testing') && class_exists(\Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class)) {
+        $syntheticTransport = app()->environment('testing')
+            && getenv('FAMEDIC_B18_TLS_TRANSPORT') !== '1'
+            && class_exists(\Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class);
+        if ($syntheticTransport) {
             app()->bind(
                 \App\Contracts\Api\V1\Auth\BackendCredentialSource::class,
                 \Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class,
@@ -47,11 +50,11 @@ final class B18ConcurrencyWorkerCommand extends Command
                 'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
                 'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
             ];
-            if (app()->environment('testing')) {
+            if ($syntheticTransport) {
                 $server['HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL'] = $input['machine'];
             }
             $request = Request::create(
-                '/api/v1/cart/items',
+                'https://staging.famedic.com.mx/api/v1/cart/items',
                 'POST',
                 [],
                 [],

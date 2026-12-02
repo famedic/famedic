@@ -37,7 +37,7 @@ $server = [
     'HTTP_IDEMPOTENCY_KEY' => 'it0061-b18-'.$input['worker'],
 ];
 $request = \Illuminate\Http\Request::create(
-    '/api/v1/cart/items',
+    'https://staging.famedic.com.mx/api/v1/cart/items',
     'POST',
     [],
     [],

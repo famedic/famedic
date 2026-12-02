@@ -34,6 +34,14 @@ Compose network (mysql:3306), migrations completed successfully.
   failure (599), one persisted row, zero 500, failure_path_observed=true,
   cleanup_baseline_zero=true, ledger_completed=true.
 - Missing machine credential: 403 CONSUMER_NOT_AUTHORIZED.
+- Full worker with TlsMachinePatCredentialSource and the real middleware:
+  one focused test passed with 12 assertions. Two concurrent HTTPS requests
+  produced one 201 and one 409, one persisted row, zero 500, and the
+  baseline was restored; the test ran without the synthetic adapter or
+  header.
+- The transport guard test also passed: cleartext requests, missing
+  certification, duplicate/invalid credentials, and missing credentials are
+  rejected.
 
 No credential, OTP, token value, signed URL, or clinical content is included
 in this evidence.
