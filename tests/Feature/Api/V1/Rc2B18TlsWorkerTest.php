@@ -60,7 +60,10 @@ test('B18 workers use the TLS credential source with the real middleware', funct
             $jobs[] = [$process, $pipes, $ready];
         }
 
-        $deadline = microtime(true) + 15;
+        // Laravel child bootstrapping in the isolated container can take
+        // longer than the request barrier. Keep this bounded, but separate it
+        // from the worker's own 15-second go-signal timeout.
+        $deadline = microtime(true) + 60;
         while (! is_file($jobs[0][2]) || ! is_file($jobs[1][2])) {
             if (microtime(true) > $deadline) {
                 throw new RuntimeException('B18 TLS workers did not reach the barrier');

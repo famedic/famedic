@@ -90,11 +90,16 @@ runs, while stable for the same worker request.
 Local Docker confirmation: `b18-0` is invalid and `b18-worker-0`/
 `b18-worker-1` are valid under the same `IdempotencyKey` implementation. The
 isolated harness was also corrected so the Compose override no longer masks
-the checkout's `vendor/autoload.php` with an empty named volume. The current
-rerun reached Laravel after that correction, but the focused test still
-stalled before spawning workers; therefore no new full 201/409 run is claimed
-from that stopped process. The prior focused TLS-worker run on the same
-application had passed the complete 201/409, one-row, zero-500, ledger and
-baseline assertions.
+the checkout's `vendor/autoload.php` with an empty named volume. The remaining
+stall was a 15-second parent wait for `ready` while each Laravel child took
+about 18 seconds to bootstrap. The isolated test wait is now bounded at 60
+seconds.
+
+Two consecutive focused runs then passed with the real middleware and
+idempotency enabled: each passed 12 assertions, returned one 201 and one 409
+`MEMBERSHIP_ALREADY_IN_CART`, persisted one row, returned zero 500 responses,
+and restored the baseline. Each command run generates a fresh 16-hex
+`run_id`, so its keys are `b18-{run_id}-0/1`; the two runs therefore used
+different keys while each worker's key remained stable for its request.
 
 No credential, OTP, token, signed URL, or clinical content is included.
