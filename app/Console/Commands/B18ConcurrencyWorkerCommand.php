@@ -16,7 +16,10 @@ final class B18ConcurrencyWorkerCommand extends Command
         if (! app()->environment(['testing', 'staging']) || getenv('FAMEDIC_B18_WORKER') !== '1') {
             return $this->blocked('B18_WORKER_ENVIRONMENT_NOT_ALLOWED');
         }
-        if (app()->environment('testing') && class_exists(\Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class)) {
+        $syntheticTransport = app()->environment('testing')
+            && getenv('FAMEDIC_B18_TLS_TRANSPORT') !== '1'
+            && class_exists(\Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class);
+        if ($syntheticTransport) {
             app()->bind(
                 \App\Contracts\Api\V1\Auth\BackendCredentialSource::class,
                 \Tests\Support\Api\V1\Identity\LocalMachineCredentialSource::class,
@@ -36,19 +39,27 @@ final class B18ConcurrencyWorkerCommand extends Command
             if (($input['simulate_failure'] ?? false) === true) {
                 return $this->json(['status' => 599, 'error_code' => 'SIMULATED_WORKER_FAILURE']);
             }
+            // Reuse the deployed transport used by Newman/QA. Staging binds
+            // TlsMachinePatCredentialSource, which reads X-Consumer-Credential;
+            // the synthetic header remains testing-only compatibility for the
+            // isolated Docker harness.
+            $server = [
+                'HTTP_ACCEPT' => 'application/json',
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
+                'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
+                'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
+            ];
+            if ($syntheticTransport) {
+                $server['HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL'] = $input['machine'];
+            }
             $request = Request::create(
-                '/api/v1/cart/items',
+                'https://staging.famedic.com.mx/api/v1/cart/items',
                 'POST',
                 [],
                 [],
                 [],
-                [
-                    'HTTP_ACCEPT' => 'application/json',
-                    'CONTENT_TYPE' => 'application/json',
-                    'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
-                    'HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL' => $input['machine'],
-                    'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
-                ],
+                $server,
                 json_encode([
                     'service_line' => 'medical_services',
                     'item_type' => 'membership',
