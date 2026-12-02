@@ -51,3 +51,42 @@ in this evidence.
 After merge and deployment, verify the effective Forge release/SHA and the
 authorized candidate file before running B18. Re-run the official dry-run,
 then execute only within the registered window. B24 remains outside scope.
+
+## QA run on candidate 84573926
+
+- Effective release/SHA: 84573926 /
+  16fe3a72929c2d3acce89eb08a04296f0fd032ff.
+- Authorization reference: QA-B2-B18-20261201-02.
+- Preflight: candidate matched, official dry-run passed, and native_b18 was
+  provisioned with cart:write.
+- Execution: both workers authenticated through the HTTPS transport but
+  returned 422 VALIDATION_ERROR. No 201, no 409, no persisted row, and zero
+  500 responses.
+- Closure: B18 ledger completed, cart baseline restored, custody revoked, and
+  the official reset removed 32 access resources.
+- Result: B18 remains pending; this run is not PASS_QA. B24 was not touched.
+
+## QA 422 diagnosis and focused correction
+
+The frozen `MembershipCartItemCreate` contract accepts exactly
+`service_line`, `item_type`, and `membership_plan_code`; `quantity` is not a
+request property. The deployed `AddCartItemRequest` still accepts an optional
+`quantity`, and the controller treats `quantity=1` as the default, so
+`quantity` was not the field producing the observed 422.
+
+The first failing rule was the deployed idempotency middleware: the worker
+sent `Idempotency-Key` values `b18-0` and `b18-1`, while the rule requires a
+minimum length of eight characters. Sanitized result: rejected field
+`Idempotency-Key`; validation code `VALIDATION_ERROR`. This occurs before the
+cart controller and explains why both workers returned 422 with no persisted
+row. The worker now uses `b18-worker-0` and `b18-worker-1`, preserving one
+unique key per concurrent request and the existing guards.
+
+Local Docker confirmation: `b18-0` is invalid and `b18-worker-0`/
+`b18-worker-1` are valid under the same `IdempotencyKey` implementation. The
+previous focused TLS-worker run on the same isolated application had already
+passed the complete 201/409, one-row, zero-500, ledger and baseline assertions;
+the follow-up test run was stopped after the container harness stalled during
+bootstrap, so no new QA execution is claimed from that stopped process.
+
+No credential, OTP, token, signed URL, or clinical content is included.

@@ -48,7 +48,11 @@ final class B18ConcurrencyWorkerCommand extends Command
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_AUTHORIZATION' => 'Bearer '.$input['bearer'],
                 'HTTP_X_CONSUMER_CREDENTIAL' => $input['machine'],
-                'HTTP_IDEMPOTENCY_KEY' => 'b18-'.$input['worker'],
+                // The deployed idempotency middleware requires at least eight
+                // characters. Keep each concurrent worker on its own key while
+                // avoiding the pre-controller VALIDATION_ERROR that `b18-0`
+                // and `b18-1` trigger in staging.
+                'HTTP_IDEMPOTENCY_KEY' => 'b18-worker-'.$input['worker'],
             ];
             if ($syntheticTransport) {
                 $server['HTTP_X_SYNTHETIC_MACHINE_CREDENTIAL'] = $input['machine'];
