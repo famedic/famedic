@@ -14,9 +14,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * RC2 B03/B06 (D6): synthetic, reversible price fixtures. The optional
+ * --catalog-variants extension adds B04/B05 catalog variants and the optional
  * --cart-window extension adds disposable B20/B21 studies; it never adopts
  * manifest cart rows and is cleaned by the same namespace prefix.
  *  - B03: study without public reference price (public_price_cents = 0 -> public_price_unavailable).
+ *  - B04: equal public/FAMEDIC prices (no_savings, savings 0).
+ *  - B05: public price lower than FAMEDIC price (data_inconsistent, savings null).
  *  - B06: study with a mutable FAMEDIC price (--mutate toggles 30000 <-> 31500) to prove server-side revalidation.
  * Default mode is dry-run. Writes require --apply/--mutate/--cleanup plus --confirm=rc2-price-fixtures.
  * Only touches rows marked with the RC2-PRICE-FIX- gda_id prefix; never runs outside allowed environments.
@@ -36,11 +39,12 @@ class Rc2PriceFixturesCommand extends Command
                             {--apply : Crea o restaura los fixtures B03/B06}
                             {--mutate : Alterna el precio FAMEDIC del fixture B06}
                             {--cleanup : Elimina exclusivamente los fixtures marcados y sus lineas de carrito}
+                            {--catalog-variants : Incluye las variantes de catálogo B04/B05}
                             {--cart-window : Añade estudios temporales exclusivos para B20/B21}
                             {--namespace= : Namespace dedicado; obligatorio para preparación QA aislada}
                             {--confirm= : Confirmacion exacta para escribir}';
 
-    protected $description = 'Fixtures sinteticos y reversibles de precio para B03 (sin precio publico) y B06 (precio mutable).';
+    protected $description = 'Fixtures sinteticos y reversibles de precio para B03/B04/B05/B06.';
 
     public function handle(): int
     {
@@ -49,7 +53,10 @@ class Rc2PriceFixturesCommand extends Command
         }
 
         $namespace = $this->option('namespace');
-        if ($namespace !== null && $namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) {
+        if ($namespace !== null && ! in_array($namespace, [
+            AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+            AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        ], true)) {
             return $this->emit('error', ['error_code' => 'FIXTURE_NAMESPACE_NOT_ALLOWED'], self::FAILURE);
         }
         if ($namespace !== null && AkubicaUatFixtureManifest::query()->where('namespace', $namespace)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->doesntExist()) {
@@ -70,7 +77,7 @@ class Rc2PriceFixturesCommand extends Command
             return $this->emit('error', ['error_code' => 'FIXTURE_CONFIRMATION_MISMATCH'], self::FAILURE);
         }
 
-        $lock = Cache::lock('akubica-rc2-price-fixtures', 30);
+        $lock = Cache::lock('akubica-rc2-price-fixtures:'.($namespace ?? 'default'), 30);
         if (! $lock->get()) {
             return $this->emit('error', ['error_code' => 'FIXTURE_LOCK_UNAVAILABLE'], self::FAILURE);
         }
@@ -102,6 +109,10 @@ class Rc2PriceFixturesCommand extends Command
             'B03' => ['gda_id' => $this->prefix().'B03', 'name' => '[UAT] RC2 B03 sin precio publico', 'public_price_cents' => 0, 'famedic_price_cents' => 25000],
             'B06' => ['gda_id' => $this->prefix().'B06', 'name' => '[UAT] RC2 B06 precio mutable', 'public_price_cents' => 40000, 'famedic_price_cents' => self::B06_PRICES[0]],
         ];
+        if ($this->option('catalog-variants')) {
+            $definitions['B04'] = ['gda_id' => $this->prefix().'B04', 'name' => '[UAT] RC2 B04 sin ahorro', 'public_price_cents' => 35000, 'famedic_price_cents' => 35000];
+            $definitions['B05'] = ['gda_id' => $this->prefix().'B05', 'name' => '[UAT] RC2 B05 inconsistente', 'public_price_cents' => 30000, 'famedic_price_cents' => 35000];
+        }
         if ($this->option('cart-window')) {
             $definitions['B20'] = ['gda_id' => $this->prefix().'B20', 'name' => '[UAT] RC2 B20 estudio temporal', 'public_price_cents' => 40000, 'famedic_price_cents' => 27000];
             $definitions['B21'] = ['gda_id' => $this->prefix().'B21', 'name' => '[UAT] RC2 B21 estudio temporal', 'public_price_cents' => 40000, 'famedic_price_cents' => 28000];

@@ -8,9 +8,13 @@ final class AkubicaUatFixtureContract
 
     public const DEDICATED_NAMESPACE = 'akubica-uat-batch2-a4-v1';
 
+    /** Namespace for independent Batch 2 fixture runs; never reuse the A4/B10-B15 namespace. */
+    public const INDEPENDENT_NAMESPACE = 'akubica-uat-batch2-independent-v1';
+
     public const ALLOWED_NAMESPACES = [
         self::NAMESPACE,
         self::DEDICATED_NAMESPACE,
+        self::INDEPENDENT_NAMESPACE,
     ];
 
     public const FIXTURE_VERSION = 1;

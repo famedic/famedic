@@ -36,7 +36,10 @@ final class Rc2CatalogFixturesCommand extends Command
         }
 
         $namespace = (string) $this->option('namespace');
-        if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) {
+        if (! in_array($namespace, [
+            AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+            AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        ], true)) {
             return $this->emit('error', ['error_code' => 'CATALOG_FIXTURE_NAMESPACE_NOT_ALLOWED'], self::FAILURE);
         }
         if (AkubicaUatFixtureManifest::query()->where('namespace', $namespace)
@@ -69,7 +72,7 @@ final class Rc2CatalogFixturesCommand extends Command
 
     private function prefix(): string
     {
-        return 'RC2-CATALOG-FIX-'.AkubicaUatFixtureContract::DEDICATED_NAMESPACE.'-';
+        return 'RC2-CATALOG-FIX-'.(string) $this->option('namespace').'-';
     }
 
     private function definitions(): array

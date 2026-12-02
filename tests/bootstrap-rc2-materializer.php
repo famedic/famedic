@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
-// The shared vendor symlink can make Pest discover the sibling worktree's
-// Pest.php. Register only the bindings needed by this dedicated XML suite;
-// do not include Pest.php here because Pest loads it later.
-uses(Tests\TestCase::class, Illuminate\Foundation\Testing\RefreshDatabase::class)->in(__DIR__.'/Feature');
+// Pest loads tests/Pest.php after this bootstrap. Do not register a second
+// Feature binding here; Pest rejects duplicate TestCase bindings before any
+// test executes. The dedicated suite still forces migrated state below.
 
 // The dedicated RC2 XML suites are invoked directly by Pest/PHPUnit, not via
 // `artisan test`. Bootstrap the application here so config()/DB/facades used
