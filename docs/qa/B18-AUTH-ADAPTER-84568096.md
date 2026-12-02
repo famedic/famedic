@@ -102,4 +102,12 @@ and restored the baseline. Each command run generates a fresh 16-hex
 `run_id`, so its keys are `b18-{run_id}-0/1`; the two runs therefore used
 different keys while each worker's key remained stable for its request.
 
+The official Docker command was then executed twice with
+`B18_DEBUG_TIMING=1`, without a second migration. Run 1 reached `ready` in
+13.584 seconds for both workers; run 2 reached `ready` in 13.644 seconds for
+both workers. Both returned `status=pass` with 201/409, one persisted row,
+zero 500, `cleanup_baseline_zero=true`, and `ledger_completed=true`. The
+diagnostic run identifiers were `bca786a4a528b903` and
+`acc482f294080600`; no credentials or fixture values were emitted.
+
 No credential, OTP, token, signed URL, or clinical content is included.

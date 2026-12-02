@@ -83,6 +83,8 @@ final class B18ConcurrencyCommand extends Command
         $baseline = $this->cartSnapshot((int) $user->customer->id);
         $run = bin2hex(random_bytes(8));
         $dir = storage_path('framework/b18-'.$run);
+        $readyTimeoutSeconds = max(15, (int) (getenv('B18_READY_TIMEOUT_SECONDS') ?: 60));
+        $workerTimeoutSeconds = max(30, $readyTimeoutSeconds + 30);
         mkdir($dir, 0700, true);
         $ledgerPath = AkubicaUatFixtureContract::storagePath('b18/ledger-'.$run.'.json', $namespace);
         $results = [];
@@ -94,14 +96,24 @@ final class B18ConcurrencyCommand extends Command
                     'bearer' => $bearer, 'machine' => $machine,
                     'simulate_failure' => $worker === 1 && $simulateFailure,
                 ], JSON_THROW_ON_ERROR);
-                $process = new Process([PHP_BINARY, base_path('artisan'), 'b18:worker'], base_path(), ['APP_ENV' => $environment, 'FAMEDIC_B18_WORKER' => '1', 'FAMEDIC_RC2_LOCAL_MYSQL' => '1', 'FAMEDIC_V2_PREPARE_SCHEMA' => '0', 'FAMEDIC_REGISTERED_NATIVE_FIXTURES' => '1'], $processInput, 30);
+                $process = new Process([PHP_BINARY, base_path('artisan'), 'b18:worker'], base_path(), ['APP_ENV' => $environment, 'FAMEDIC_B18_WORKER' => '1', 'FAMEDIC_B18_TLS_TRANSPORT' => '1', 'FAMEDIC_RC2_LOCAL_MYSQL' => '1', 'FAMEDIC_V2_PREPARE_SCHEMA' => '0', 'FAMEDIC_REGISTERED_NATIVE_FIXTURES' => '1'], $processInput, $workerTimeoutSeconds);
                 $process->start(function (string $type, string $buffer) use (&$workers, $worker): void { $workers[$worker][$type] = ($workers[$worker][$type] ?? '').$buffer; });
                 $workers[$worker]['process'] = $process;
             }
-            $deadline = microtime(true) + 15;
+            $readyStartedAt = microtime(true);
+            $readyAt = [];
+            $deadline = $readyStartedAt + $readyTimeoutSeconds;
             while (! is_file($dir.'/0.ready') || ! is_file($dir.'/1.ready')) {
+                foreach ([0, 1] as $worker) {
+                    if (! isset($readyAt[$worker]) && is_file($dir.'/'.$worker.'.ready')) {
+                        $readyAt[$worker] = round(microtime(true) - $readyStartedAt, 3);
+                    }
+                }
                 if (microtime(true) > $deadline) throw new \RuntimeException('B18_READY_TIMEOUT');
                 usleep(20000);
+            }
+            foreach ([0, 1] as $worker) {
+                $readyAt[$worker] ??= round(microtime(true) - $readyStartedAt, 3);
             }
             touch($dir.'/go');
             foreach ($workers as $worker) {
@@ -126,7 +138,16 @@ final class B18ConcurrencyCommand extends Command
             $final = $this->cartSnapshot((int) $user->customer->id);
             $assertions['cleanup_baseline_zero'] = $final['item_ids'] === $baseline['item_ids'];
             $assertions['ledger_completed'] = json_decode(Storage::disk('local')->get($ledgerPath), true)['status'] === 'completed';
-            return $this->json(['status' => ! in_array(false, $assertions, true) ? 'pass' : 'fail', 'responses' => $results, 'assertions' => $assertions]);
+            $output = ['status' => ! in_array(false, $assertions, true) ? 'pass' : 'fail', 'responses' => $results, 'assertions' => $assertions];
+            if (getenv('B18_DEBUG_TIMING') === '1') {
+                $output['diagnostics'] = [
+                    'run_id' => $run,
+                    'ready_seconds' => $readyAt,
+                    'ready_timeout_seconds' => $readyTimeoutSeconds,
+                    'worker_timeout_seconds' => $workerTimeoutSeconds,
+                ];
+            }
+            return $this->json($output);
         } finally {
             if (is_dir($dir)) foreach (glob($dir.'/*') ?: [] as $file) @unlink($file);
             @rmdir($dir);
