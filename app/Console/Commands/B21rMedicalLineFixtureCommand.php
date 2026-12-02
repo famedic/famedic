@@ -9,6 +9,7 @@ use App\Models\MedicalServiceCartItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 
 /**
  * QA-only fixture for B21r. It creates one pre-existing medical line for the
@@ -21,7 +22,7 @@ class B21rMedicalLineFixtureCommand extends Command
                             {--namespace= : Dedicated QA namespace}
                             {--dry-run : Validate the fixture without writing}
                             {--apply : Create the pre-existing medical line}
-                            {--reset : Remove only the ledger-owned line and cart}
+                            {--reset : Remove only the ledger-owned line and run-created cart}
                             {--confirm= : Exact confirmation for apply/reset}';
 
     protected $description = 'Prepara y limpia la línea médica preexistente de B21r (QA únicamente).';
@@ -92,6 +93,11 @@ class B21rMedicalLineFixtureCommand extends Command
             if ($cart !== null && $cart->items()->exists()) {
                 throw new \RuntimeException('B21R_CART_NOT_EMPTY');
             }
+            $cartCreatedByRun = $cart === null;
+            $cartInitialState = $cart?->only([
+                'id', 'customer_id', 'service_line', 'status', 'subtotal_cents',
+                'discount_cents', 'credit_applied_cents', 'total_cents',
+            ]);
             $cart ??= MedicalServiceCart::query()->create([
                 'customer_id' => $customerId,
                 'service_line' => MedicalServiceCart::SERVICE_LINE,
@@ -119,12 +125,19 @@ class B21rMedicalLineFixtureCommand extends Command
                 'namespace' => $namespace,
                 'customer_id' => $customerId,
                 'cart_id' => (int) $cart->id,
+                'cart_created_by_run' => $cartCreatedByRun,
+                'cart_reused' => ! $cartCreatedByRun,
+                'cart_initial_state' => $cartInitialState,
                 'medical_item_id' => (int) $item->id,
                 'initial_state' => $item->only(['id', 'cart_id', 'item_type', 'membership_plan_code', 'name', 'quantity', 'unit_price_cents', 'subtotal_cents', 'requires_appointment']),
             ];
             $manifest->forceFill(['metadata' => $metadata])->save();
 
-            return ['cart_id' => (int) $cart->id, 'medical_item_id' => (int) $item->id];
+            return [
+                'cart_id' => (int) $cart->id,
+                'medical_item_id' => (int) $item->id,
+                'cart_created_by_run' => $cartCreatedByRun,
+            ];
         });
 
         return $this->emit('ok', ['mode' => 'apply', 'fixture' => $result]);
@@ -157,13 +170,32 @@ class B21rMedicalLineFixtureCommand extends Command
                 }
 
                 $item->delete();
-                $cart->delete();
+                $cartCreatedByRun = (bool) ($ledger['cart_created_by_run'] ?? false);
+                if (! $cartCreatedByRun) {
+                    $initialCart = (array) ($ledger['cart_initial_state'] ?? []);
+                    $currentCart = $cart->only(array_keys($initialCart));
+                    if ($currentCart !== $initialCart) {
+                        throw new \RuntimeException('B21R_CART_CHANGED');
+                    }
+                } else {
+                    $cart->delete();
+                }
                 $metadata = $manifest->metadata ?? [];
                 $metadata['b21r_medical_line'] = array_merge($ledger, ['status' => 'completed']);
                 $manifest->forceFill(['metadata' => $metadata])->save();
 
-                return ['status' => 'completed', 'medical_item_id' => (int) $item->id, 'cart_id' => (int) $cart->id];
+                return [
+                    'status' => 'completed',
+                    'medical_item_id' => (int) $item->id,
+                    'cart_id' => (int) $cart->id,
+                    'cart_created_by_run' => $cartCreatedByRun,
+                ];
             });
+        } catch (QueryException $exception) {
+            return $this->emit('error', [
+                'error_code' => 'B21R_RESET_DB_ERROR',
+                'diagnostic' => $this->sanitizedDatabaseDiagnostic($exception),
+            ]);
         } catch (\RuntimeException $exception) {
             return $this->emit('error', ['error_code' => $exception->getMessage()]);
         }
@@ -176,6 +208,24 @@ class B21rMedicalLineFixtureCommand extends Command
         $this->line(json_encode(['status' => $status] + $payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
         return $status === 'ok' ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** @return array{sqlstate?: string, driver_code?: int, identifier?: string} */
+    private function sanitizedDatabaseDiagnostic(QueryException $exception): array
+    {
+        $info = $exception->errorInfo ?? [];
+        $diagnostic = [];
+        if (isset($info[0]) && is_string($info[0])) {
+            $diagnostic['sqlstate'] = $info[0];
+        }
+        if (isset($info[1]) && is_numeric($info[1])) {
+            $diagnostic['driver_code'] = (int) $info[1];
+        }
+        if (isset($info[2]) && is_string($info[2]) && preg_match('/(?:table|constraint|key) [`\'\"]?([A-Za-z0-9_.-]+)/i', $info[2], $matches)) {
+            $diagnostic['identifier'] = $matches[1];
+        }
+
+        return $diagnostic;
     }
 }
 
