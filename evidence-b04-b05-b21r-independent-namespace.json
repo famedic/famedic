@@ -1,0 +1,26 @@
+{
+  "candidate": "84581956 / 1558b1df31c31ac5f86988fda989c47de3dc0976",
+  "environment": "Docker aislado con MySQL desechable",
+  "legacy_manifest": {"id": "synthetic-id-2", "namespace": "akubica-uat-batch2-a4-v1", "status": "active", "marker_preserved": true},
+  "independent_namespace": "akubica-uat-batch2-independent-v1",
+  "commands": {
+    "catalog": "akubica:rc2-catalog-fixtures --namespace=akubica-uat-batch2-independent-v1 --apply/--cleanup",
+    "prices": "akubica:rc2-price-fixtures --namespace=akubica-uat-batch2-independent-v1 --catalog-variants --apply/--cleanup",
+    "b21r": "akubica:b21r-medical-line --namespace=akubica-uat-batch2-independent-v1 --apply/--reset"
+  },
+  "assertions": {
+    "B04_B05": "catalog and price variants created with namespace-scoped keys and removed by their own cleanup",
+    "B21r": "medical line ledger records cart_created_by_run and cart_initial_state; reset deletes only the run-created cart, or preserves the reused cart ID and initial state",
+    "B21r_created_cart": "PASS: apply creates an isolated cart, reset removes the medical line and the run-created cart",
+    "B21r_reused_empty_cart": "PASS: apply reuses an empty pre-existing cart, reset removes only the medical line and preserves cart ID/state",
+    "B21r_db_error_sanitization": "PASS: database reset failure emits B21R_RESET_DB_ERROR with SQLSTATE/driver code/identifier only; SQL text is omitted",
+    "foreign_id_cleanup": "PASS",
+    "legacy_fixture_preserved": "PASS",
+    "legacy_manifest_preserved": "PASS",
+    "independent_baseline_restored": "PASS"
+  },
+  "docker_test": {"file": "tests/Feature/Console/Batch2IndependentNamespaceIsolationTest.php", "tests": 4, "assertions": 32, "exit_code": 0, "warnings": 0, "scenarios": ["created-cart baseline restored", "pre-existing empty-cart baseline restored", "legacy manifest id=2 coexistence preserved", "foreign ledger ID rejected"]},
+  "qa_status": "LOCAL_ONLY_NOT_PASS_QA",
+  "deployment_impact": "The new namespace and command guards require deployment before QA execution; candidate SHA must change and receive authorization."
+}
+
