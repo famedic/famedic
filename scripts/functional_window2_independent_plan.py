@@ -57,7 +57,7 @@ def generate(catalog: Path, b21r: Path, release: Path, output: Path) -> dict:
         "requests": [
             {"id": "B04", "method": "GET", "path": f"/catalog/laboratory-tests/{b04}", "expected_status": 200, "auth": auth, "assertions": {"equals": {"data.pricing.comparison_status": "no_savings", "data.pricing.savings_cents": 0}}},
             {"id": "B05", "method": "GET", "path": f"/catalog/laboratory-tests/{b05}", "expected_status": 200, "auth": auth, "assertions": {"equals": {"data.pricing.comparison_status": "data_inconsistent", "data.pricing.savings_cents": None}}},
-            {"id": "B21r", "method": "GET", "path": "/cart?service_line=medical_services", "expected_status": 200, "auth": auth, "assertions": {"required_paths": ["data.items", "data.totals"], "equals": {"data.totals.item_count": 1}}, "fixture_medical_item_id": medical},
+            {"id": "B21r", "method": "GET", "path": "/cart?service_line=medical_services", "expected_status": 200, "auth": auth, "assertions": {"required_paths": ["data.items", "data.totals"], "lengths": {"data.items": 1}, "equals": {"data.totals.item_count": 1}, "contains": [{"path": "data.items", "equals": {"id": medical}}]}},
         ],
         "cleanup": [],
     }

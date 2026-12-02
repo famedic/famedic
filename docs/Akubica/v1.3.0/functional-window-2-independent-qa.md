@@ -27,8 +27,14 @@ explicitly. Capture their sanitized JSON output before continuing:
 php artisan akubica:uat-fixtures --dry-run --namespace=akubica-uat-batch2-independent-v1 --confirm=akubica-uat-batch2-independent-v1
 php artisan akubica:uat-fixtures --apply --namespace=akubica-uat-batch2-independent-v1 --confirm=akubica-uat-batch2-independent-v1
 php artisan akubica:uat-access --dry-run --namespace=akubica-uat-batch2-independent-v1 --scenario=functional-window-2-independent --confirm=akubica-uat-batch2-independent-v1
+php artisan akubica:uat-access --apply --namespace=akubica-uat-batch2-independent-v1 --scenario=functional-window-2-independent --confirm=akubica-uat-batch2-independent-v1
 php artisan functional-window2:custody --private --no-ansi
 ```
+
+Run `akubica:uat-access --apply` only after its dry-run has been captured and
+before reading credentials through custody. The apply and every other write
+in this flow require QA authorization tied to the effective release/SHA;
+the local plan or a prior release does not authorize a staging write.
 
 The custody request must contain `scenario=functional-window-2-independent`,
 the independent namespace, and exactly the aliases required by the plan. The

@@ -374,21 +374,29 @@ def _project_error(exc: BaseException) -> str:
     return "RUNNER_ERROR"
 
 
-def _path_value(value: Any, path: str) -> Any:
+_MISSING = object()
+
+
+def _lookup_path(value: Any, path: str) -> Any:
     current = value
     for segment in path.split("."):
         if isinstance(current, dict):
             if segment not in current:
-                return None
+                return _MISSING
             current = current[segment]
         elif isinstance(current, list) and segment.isdigit():
             index = int(segment)
             if index >= len(current):
-                return None
+                return _MISSING
             current = current[index]
         else:
-            return None
+            return _MISSING
     return current
+
+
+def _path_value(value: Any, path: str) -> Any:
+    result = _lookup_path(value, path)
+    return None if result is _MISSING else result
 
 
 SENSITIVE_OBSERVED_HEADER_NAMES = frozenset({
@@ -472,8 +480,13 @@ def _assert_response(body: Any, assertions: dict[str, Any] | None, response_head
         if _path_value(body, path) is not None:
             return "ASSERTION_FORBIDDEN_PATH"
     for path, expected in assertions.get("equals", {}).items():
-        if _path_value(body, path) != expected:
+        actual = _lookup_path(body, path)
+        if actual is _MISSING or actual != expected:
             return "ASSERTION_VALUE_MISMATCH"
+    for path, expected in assertions.get("lengths", {}).items():
+        collection = _path_value(body, path)
+        if type(expected) is not int or not isinstance(collection, list) or len(collection) != expected:
+            return "ASSERTION_COLLECTION_LENGTH_MISMATCH"
     for rule in assertions.get("contains", []):
         if not isinstance(rule, dict) or not isinstance(rule.get("path"), str) or not isinstance(rule.get("equals"), dict):
             return "ASSERTION_CONTAINS_INVALID"
