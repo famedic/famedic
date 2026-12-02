@@ -82,11 +82,19 @@ cart controller and explains why both workers returned 422 with no persisted
 row. The worker now uses `b18-worker-0` and `b18-worker-1`, preserving one
 unique key per concurrent request and the existing guards.
 
+The follow-up changes use the command's existing 16-hex-character `run_id`
+and pass it to both workers. The effective keys are
+`b18-{run_id}-0` and `b18-{run_id}-1`: distinct between workers and command
+runs, while stable for the same worker request.
+
 Local Docker confirmation: `b18-0` is invalid and `b18-worker-0`/
 `b18-worker-1` are valid under the same `IdempotencyKey` implementation. The
-previous focused TLS-worker run on the same isolated application had already
-passed the complete 201/409, one-row, zero-500, ledger and baseline assertions;
-the follow-up test run was stopped after the container harness stalled during
-bootstrap, so no new QA execution is claimed from that stopped process.
+isolated harness was also corrected so the Compose override no longer masks
+the checkout's `vendor/autoload.php` with an empty named volume. The current
+rerun reached Laravel after that correction, but the focused test still
+stalled before spawning workers; therefore no new full 201/409 run is claimed
+from that stopped process. The prior focused TLS-worker run on the same
+application had passed the complete 201/409, one-row, zero-500, ledger and
+baseline assertions.
 
 No credential, OTP, token, signed URL, or clinical content is included.

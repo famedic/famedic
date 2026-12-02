@@ -15,6 +15,7 @@ test('B18 workers use the TLS credential source with the real middleware', funct
 
     $base = base_path();
     $prefix = storage_path('framework/b18-tls-'.bin2hex(random_bytes(5)));
+    $run = bin2hex(random_bytes(8));
     $go = $prefix.'.go';
     $jobs = [];
     $baselineIds = DB::table('medical_service_cart_items')
@@ -50,6 +51,7 @@ test('B18 workers use the TLS credential source with the real middleware', funct
             fwrite($pipes[0], json_encode([
                 'ready' => $ready,
                 'go' => $go,
+                'run_id' => $run,
                 'worker' => $worker,
                 'bearer' => $issued['token']->plainTextToken,
                 'machine' => $issued['machine']->plainTextToken,

@@ -90,7 +90,7 @@ final class B18ConcurrencyCommand extends Command
             $workers = [];
             foreach ([0, 1] as $worker) {
                 $processInput = json_encode([
-                    'ready' => $dir.'/'.$worker.'.ready', 'go' => $dir.'/go', 'worker' => $worker,
+                    'ready' => $dir.'/'.$worker.'.ready', 'go' => $dir.'/go', 'run_id' => $run, 'worker' => $worker,
                     'bearer' => $bearer, 'machine' => $machine,
                     'simulate_failure' => $worker === 1 && $simulateFailure,
                 ], JSON_THROW_ON_ERROR);
