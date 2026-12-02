@@ -26,6 +26,7 @@ final class FunctionalWindow2InventoryCommand extends Command
     protected $description = 'Verify dedicated functional-window-2 resource ownership (read-only)';
 
     private const NAMESPACE = AkubicaUatFixtureContract::DEDICATED_NAMESPACE;
+    private string $activeNamespace = self::NAMESPACE;
     private const PURPOSES = [
         'B06b' => 'B06b',
         'B20' => 'B20',
@@ -59,9 +60,11 @@ final class FunctionalWindow2InventoryCommand extends Command
                     'active_sha' => $release['sha'],
                 ]);
             }
-            if (($input['namespace'] ?? null) !== self::NAMESPACE) {
+            $namespace = (string) ($input['namespace'] ?? self::NAMESPACE);
+            if (! in_array($namespace, [self::NAMESPACE, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE], true)) {
                 return $this->failSafe('NAMESPACE_NOT_ALLOWED');
             }
+            $this->activeNamespace = $namespace;
             $resourceId = filter_var($input['resource_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($resourceId === false) {
                 return $this->failSafe('RESOURCE_ID_INVALID');
@@ -82,19 +85,19 @@ final class FunctionalWindow2InventoryCommand extends Command
             }
             if (($input['action'] ?? null) === 'register') {
                 $this->registerResource((int) $resourceId, $purpose, $owner, (string) ($input['source_case'] ?? ''), $input);
-                return $this->json(['status' => 'registered', 'namespace' => self::NAMESPACE, 'resource_id' => (int) $resourceId, 'purpose' => $purpose, 'owner' => $owner]);
+                return $this->json(['status' => 'registered', 'namespace' => $this->activeNamespace, 'resource_id' => (int) $resourceId, 'purpose' => $purpose, 'owner' => $owner]);
             }
             if (($input['action'] ?? null) === 'unregister') {
                 $this->verifyLedger((int) $resourceId, $purpose, $owner);
                 $this->assertResourceGone((int) $resourceId, $purpose);
                 $this->removeLedger((int) $resourceId);
-                return $this->json(['status' => 'unregistered', 'namespace' => self::NAMESPACE, 'resource_id' => (int) $resourceId]);
+                return $this->json(['status' => 'unregistered', 'namespace' => $this->activeNamespace, 'resource_id' => (int) $resourceId]);
             }
             $this->verifyResource((int) $resourceId, $purpose, $owner, $input);
 
             return $this->json([
                 'status' => 'verified',
-                'namespace' => self::NAMESPACE,
+                'namespace' => $this->activeNamespace,
                 'resource_id' => (int) $resourceId,
                 'purpose' => $purpose,
                 'owner' => $owner,
@@ -110,7 +113,7 @@ final class FunctionalWindow2InventoryCommand extends Command
     {
         $scenario = $this->scenarioFromPurpose($purpose);
         $manifest = AkubicaUatFixtureManifest::query()
-            ->where('namespace', self::NAMESPACE)
+            ->where('namespace', $this->activeNamespace)
             ->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)
             ->first();
         if ($manifest === null) {
@@ -157,7 +160,7 @@ final class FunctionalWindow2InventoryCommand extends Command
         }
         if ($temporaryPurpose) {
             $this->verifyLedger($resourceId, $purpose, $owner);
-            $prefix = 'RC2-PRICE-FIX-'.self::NAMESPACE.'-';
+            $prefix = 'RC2-PRICE-FIX-'.$this->activeNamespace.'-';
             if (! str_starts_with((string) $item->laboratoryTest->gda_id, $prefix)) {
                 throw new \DomainException('RESOURCE_NOT_WINDOW_CREATED');
             }
@@ -171,7 +174,7 @@ final class FunctionalWindow2InventoryCommand extends Command
 
     private function ledgerPath(): string
     {
-        return AkubicaUatFixtureContract::storagePath('window2-inventory.json', self::NAMESPACE);
+        return AkubicaUatFixtureContract::storagePath('window2-inventory.json', $this->activeNamespace);
     }
 
     private function readLedger(): array
@@ -179,7 +182,7 @@ final class FunctionalWindow2InventoryCommand extends Command
         $path = $this->ledgerPath();
         if (! Storage::disk('local')->exists($path)) return [];
         $value = json_decode((string) Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
-        return is_array($value) && isset($value['namespace'], $value['resources']) && $value['namespace'] === self::NAMESPACE
+        return is_array($value) && isset($value['namespace'], $value['resources']) && $value['namespace'] === $this->activeNamespace
             ? (array) $value['resources'] : throw new \DomainException('INVENTORY_LEDGER_INVALID');
     }
 
@@ -188,7 +191,7 @@ final class FunctionalWindow2InventoryCommand extends Command
         $disk = Storage::disk('local');
         $path = $this->ledgerPath();
         $temporary = $path.'.tmp.'.bin2hex(random_bytes(6));
-        $disk->put($temporary, json_encode(['namespace' => self::NAMESPACE, 'resources' => $resources], JSON_THROW_ON_ERROR));
+        $disk->put($temporary, json_encode(['namespace' => $this->activeNamespace, 'resources' => $resources], JSON_THROW_ON_ERROR));
         $disk->move($temporary, $path);
     }
 
@@ -200,11 +203,11 @@ final class FunctionalWindow2InventoryCommand extends Command
             : substr($purpose, strlen('cart-item-created-by-'));
         if ($sourceCase !== $expectedSourceCase) throw new \DomainException('RESOURCE_SOURCE_MISMATCH');
         if ($sourceCase === 'B12') {
-            $manifest = AkubicaUatFixtureManifest::query()->where('namespace', self::NAMESPACE)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
+            $manifest = AkubicaUatFixtureManifest::query()->where('namespace', $this->activeNamespace)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
             if ($manifest === null) throw new \DomainException('MANIFEST_NOT_ACTIVE');
             $this->verifyMembershipResource($resourceId, $purpose, $owner, $manifest, $input, true);
         } elseif ($sourceCase === 'A4') {
-            $manifest = AkubicaUatFixtureManifest::query()->where('namespace', self::NAMESPACE)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
+            $manifest = AkubicaUatFixtureManifest::query()->where('namespace', $this->activeNamespace)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
             if ($manifest === null) throw new \DomainException('MANIFEST_NOT_ACTIVE');
             $this->verifyA4ContinuityResource($resourceId, $purpose, $owner, $manifest, true);
         } else {
@@ -258,11 +261,11 @@ final class FunctionalWindow2InventoryCommand extends Command
 
     private function verifyTemporaryResource(int $resourceId, string $owner): void
     {
-        $manifest = AkubicaUatFixtureManifest::query()->where('namespace', self::NAMESPACE)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
+        $manifest = AkubicaUatFixtureManifest::query()->where('namespace', $this->activeNamespace)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
         $primaryCustomerId = (int) Arr::get((array) ($manifest?->metadata ?? []), 'ids.customers.primary', 0);
         $item = LaboratoryCartItem::query()->with('laboratoryTest')->find($resourceId);
         $ownerCustomerId = $this->customerIdForOwner($owner, (array) ($manifest?->metadata['ids'] ?? []));
-        if (! $manifest || $ownerCustomerId < 1 || ! $item || (int) $item->customer_id !== $ownerCustomerId || ! $item->laboratoryTest || ! str_starts_with((string) $item->laboratoryTest->gda_id, 'RC2-PRICE-FIX-'.self::NAMESPACE.'-')) throw new \DomainException('RESOURCE_NOT_WINDOW_CREATED');
+        if (! $manifest || $ownerCustomerId < 1 || ! $item || (int) $item->customer_id !== $ownerCustomerId || ! $item->laboratoryTest || ! str_starts_with((string) $item->laboratoryTest->gda_id, 'RC2-PRICE-FIX-'.$this->activeNamespace.'-')) throw new \DomainException('RESOURCE_NOT_WINDOW_CREATED');
     }
 
     private function verifyA4ContinuityResource(int $resourceId, string $purpose, string $owner, AkubicaUatFixtureManifest $manifest, bool $forRegistration = false): void
@@ -277,7 +280,7 @@ final class FunctionalWindow2InventoryCommand extends Command
         }
         $brand = $item->laboratoryTest?->brand;
         $brandValue = $brand instanceof \BackedEnum ? $brand->value : $brand;
-        if ($brandValue !== 'olab' || ! str_starts_with((string) $item->laboratoryTest?->gda_id, 'RC2-A4-CONTINUITY-'.self::NAMESPACE.'-')) {
+        if ($brandValue !== 'olab' || ! str_starts_with((string) $item->laboratoryTest?->gda_id, 'RC2-A4-CONTINUITY-'.$this->activeNamespace.'-')) {
             throw new \DomainException('RESOURCE_TYPE_MISMATCH');
         }
         if ($item->created_at === null || $manifest->created_at === null || $item->created_at->lte($manifest->created_at)) {

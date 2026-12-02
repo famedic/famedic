@@ -47,11 +47,12 @@ class InventoryProviderError(RunnerError):
 class CredentialProvider:
     """Read short-lived credentials from a custody command without exposing them."""
 
-    def __init__(self, command: str | None = None, values: dict[str, str] | None = None, scenario: str = "functional-window-2"):
+    def __init__(self, command: str | None = None, values: dict[str, str] | None = None, scenario: str = "functional-window-2", namespace: str | None = None):
         self._command = command
         self._values = values
         self._scenario = scenario
-        if scenario not in {"functional-window-2", "functional-window-2-memberships", "functional-window-2-continuity"}:
+        self._namespace = namespace
+        if scenario not in {"functional-window-2", "functional-window-2-memberships", "functional-window-2-continuity", "functional-window-2-independent"}:
             raise CredentialProviderError("CREDENTIAL_SCENARIO_NOT_ALLOWED")
         if command is None and values is None:
             raise CredentialProviderError("CREDENTIAL_PROVIDER_REQUIRED")
@@ -80,6 +81,8 @@ class CredentialProvider:
 
     def _invoke(self, request: dict[str, Any]) -> dict[str, Any]:
         try:
+            if self._namespace:
+                request = {**request, "namespace": self._namespace}
             argv = shlex.split(self._command or "", posix=sys.platform != "win32")
             if not argv:
                 raise CredentialProviderError("CREDENTIAL_PROVIDER_INVALID")
@@ -569,7 +572,7 @@ def run(plan: Path, base_url: str, output: Path, timeout: float = 5.0, mode: str
     credential_scenario = data.get("credential_scenario", "functional-window-2")
     if not isinstance(credential_scenario, str):
         raise RunnerError("CREDENTIAL_SCENARIO_INVALID")
-    credential_provider = CredentialProvider(credential_command, credential_values, credential_scenario) if aliases else None
+    credential_provider = CredentialProvider(credential_command, credential_values, credential_scenario, data.get("credential_namespace")) if aliases else None
     credentials = credential_provider.load(aliases) if credential_provider else None
     results: list[dict[str, Any]] = []
     cleanup_results: list[dict[str, Any]] = []
