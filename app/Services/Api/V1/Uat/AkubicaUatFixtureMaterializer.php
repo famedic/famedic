@@ -38,7 +38,6 @@ use App\Models\TaxProfile;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
-use Propaganistas\LaravelPhone\PhoneNumber;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -77,9 +76,9 @@ class AkubicaUatFixtureMaterializer
     /**
      * @return array<string, string>
      */
-    public function configuredStatus(): array
+    public function configuredStatus(string $namespace = AkubicaUatFixtureContract::NAMESPACE): array
     {
-        return (new AkubicaUatFixturePlanner())->configuredStatus();
+        return (new AkubicaUatFixturePlanner())->configuredStatus($namespace);
     }
 
     public function buildPlan(string $action, bool $requireConfigured = true, string $namespace = AkubicaUatFixtureContract::NAMESPACE): AkubicaUatFixturePlan
@@ -110,7 +109,7 @@ class AkubicaUatFixtureMaterializer
             $this->assertRecoverableManifest($manifest, $plan);
         }
 
-        $identities = $this->requiredIdentities();
+        $identities = $this->requiredIdentities($plan->namespace);
         $naturalKeys = $this->naturalKeys($plan->namespace);
 
         foreach (['primary', 'foreign', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'] as $role) {
@@ -245,7 +244,7 @@ class AkubicaUatFixtureMaterializer
 
                     DB::transaction(function () use ($plan, &$counts, &$storageWrites, &$manifest): void {
                         $naturalKeys = $this->naturalKeys($plan->namespace);
-                        $identities = $this->requiredIdentities();
+                        $identities = $this->requiredIdentities($plan->namespace);
 
                         $metadata = $manifest->metadata ?? [];
                         $ids = $metadata['ids'] ?? [];
@@ -733,60 +732,9 @@ class AkubicaUatFixtureMaterializer
     /**
      * @return array<string, array{email: string, phone: string, country: string}>
      */
-    public function requiredIdentities(): array
+    public function requiredIdentities(string $namespace = AkubicaUatFixtureContract::NAMESPACE): array
     {
-        $identities = $this->optionalIdentities();
-
-        if (count($identities) !== 7) {
-            throw new AkubicaUatFixtureException('UAT_CONFIG_REQUIRED');
-        }
-
-        return $identities;
-    }
-
-    /**
-     * @return array<string, array{email: string, phone: string, country: string}>
-     */
-    private function optionalIdentities(): array
-    {
-        $identities = (array) config('akubica_uat.identities', []);
-
-        $normalized = [];
-
-        foreach (['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'] as $role) {
-            $identity = (array) ($identities[$role] ?? []);
-            $email = mb_strtolower(trim((string) ($identity['email'] ?? '')));
-            $phone = preg_replace('/\D+/', '', (string) ($identity['phone'] ?? '')) ?? '';
-            $country = strtoupper(trim((string) ($identity['country'] ?? '')));
-
-            if ($email === '' || $phone === '' || $country === '') {
-                continue;
-            }
-
-            if ($country !== 'MX' || strlen($phone) !== 10) {
-                throw new AkubicaUatFixtureException('UAT_CONFIG_INVALID');
-            }
-
-            if ((new PhoneNumber($phone, $country))->getCountry() !== $country) {
-                throw new AkubicaUatFixtureException('UAT_CONFIG_INVALID');
-            }
-
-            $normalized[$role] = [
-                'email' => $email,
-                'phone' => $phone,
-                'country' => $country,
-            ];
-        }
-
-        $pairs = collect($normalized)
-            ->flatMap(fn (array $identity): array => [$identity['email'], $identity['phone']])
-            ->all();
-
-        if (count($pairs) !== count(array_unique($pairs))) {
-            throw new AkubicaUatFixtureException('UAT_CONFIG_COLLISION');
-        }
-
-        return $normalized;
+        return (new AkubicaUatFixturePlanner())->requiredIdentities($namespace);
     }
 
     /**
@@ -797,7 +745,9 @@ class AkubicaUatFixtureMaterializer
         $isLegacy = $namespace === AkubicaUatFixtureContract::NAMESPACE;
         $label = $isLegacy ? 'v1' : $namespace;
         $scopedLabel = $isLegacy ? '' : $namespace.' ';
-        $couponPrefix = $isLegacy ? 'AKUATV1' : 'AKUATB2A4';
+        $couponPrefix = $isLegacy
+            ? 'AKUATV1'
+            : ($namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE ? 'AKUATB2I' : 'AKUATB2A4');
 
         return [
             'brand' => LaboratoryBrand::OLAB,
@@ -1900,12 +1850,12 @@ class AkubicaUatFixtureMaterializer
             throw new AkubicaUatFixtureException('UAT_MANIFEST_CORRUPT');
         }
 
-        $this->assertSyntheticUser('primary', $ids);
-        $this->assertSyntheticUser('foreign', $ids);
+        $this->assertSyntheticUser('primary', $ids, $plan->namespace);
+        $this->assertSyntheticUser('foreign', $ids, $plan->namespace);
         $this->assertSyntheticCustomer('primary', $ids, $plan->namespace);
         $this->assertSyntheticCustomer('foreign', $ids, $plan->namespace);
         foreach (['membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'] as $membershipRole) {
-            $this->assertSyntheticUser($membershipRole, $ids);
+            $this->assertSyntheticUser($membershipRole, $ids, $plan->namespace);
             $this->assertSyntheticCustomer($membershipRole, $ids, $plan->namespace);
             $subscriptionId = Arr::get($ids, "subscriptions.{$membershipRole}");
             if ($membershipRole === 'membership_none') {
@@ -2030,9 +1980,9 @@ class AkubicaUatFixtureMaterializer
         $this->assertResettableStorage($plan);
     }
 
-    private function assertSyntheticUser(string $role, array $ids): void
+    private function assertSyntheticUser(string $role, array $ids, string $namespace): void
     {
-        $identity = $this->requiredIdentities()[$role];
+        $identity = $this->requiredIdentities($namespace)[$role];
         $user = User::query()->find((int) Arr::get($ids, "users.{$role}"));
         $rawPhone = $user?->getRawOriginal('phone');
 
