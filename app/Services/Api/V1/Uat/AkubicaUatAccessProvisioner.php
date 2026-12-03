@@ -9,7 +9,9 @@ use App\Models\ApiConsumerCredential;
 use App\Models\ApiConsumerDelegation;
 use App\Models\ApiConsumerTokenBinding;
 use App\Models\Api\V1\AkubicaUatFixtureManifest;
+use App\Models\MedicalAttentionSubscription;
 use App\Models\User;
+use App\Enums\MedicalSubscriptionType;
 use App\Services\Api\V1\Auth\ConsumerLifecycle;
 use App\Services\Api\V1\Auth\ConsumerMachineCredentialIssuer;
 use App\Services\Api\V1\Auth\ConsumerRegistryWriter;
@@ -94,6 +96,10 @@ final class AkubicaUatAccessProvisioner
             'checkout:prepare', 'api:operation:api:v1:orders:index',
             'api:operation:api:v1:orders:status', 'api:operation:api:v1:user:family',
         ],
+        // B15 only: sponsored institutional bearer on the Leo channel.
+        'bearer_sponsored' => [
+            'memberships:read', 'cart:read', 'cart:membership:write',
+        ],
         // A4 only: exact capabilities required to prepare a laboratory cart.
         // Keep this separate from the swisslab negative profile.
         'leo_membership_none_olab' => [
@@ -119,6 +125,7 @@ final class AkubicaUatAccessProvisioner
         $scenarioIdentities = $this->isScenario($scenario)
             ? $this->scenarioContext($namespace, $scenario)['user_ids']
             : [];
+        $this->assertSponsoredMembershipFixture($namespace, $scenario);
 
         $plan = [
             'namespace' => $namespace,
@@ -213,6 +220,7 @@ final class AkubicaUatAccessProvisioner
         }
 
         $context = $this->context($namespace);
+        $this->assertSponsoredMembershipFixture($namespace, $scenario);
         $this->assertNoUnownedAccess($context['user_ids']);
         $expiresAt = Carbon::now()->addMinutes($this->ttlMinutes());
         $inventoryUserIds = $context['user_ids'];
@@ -434,6 +442,21 @@ final class AkubicaUatAccessProvisioner
         return ['user_ids' => $userIds];
     }
 
+    private function assertSponsoredMembershipFixture(string $namespace, string $scenario): void
+    {
+        if ($scenario !== self::WINDOW2_MEMBERSHIP_SCENARIO) return;
+
+        $userId = $this->scenarioContext($namespace, $scenario)['user_ids']['membership_institutional'];
+        $customerId = (int) \App\Models\Customer::query()->where('user_id', $userId)->value('id');
+        $sponsored = $customerId > 0 && MedicalAttentionSubscription::query()
+            ->where('customer_id', $customerId)
+            ->where('type', MedicalSubscriptionType::INSTITUTIONAL->value)
+            ->active()
+            ->exists();
+
+        if (! $sponsored) throw new \DomainException('UAT_ACCESS_SPONSORED_FIXTURE_REQUIRED');
+    }
+
     /** @return array{user_id:int, role:string} */
     private function v1DelegateContext(string $scenario, int $userId): array
     {
@@ -469,6 +492,7 @@ final class AkubicaUatAccessProvisioner
                 $definitions[1],
                 $definitions[0],
                 ['key' => 'native_membership_institutional', 'kind' => 'native', 'role' => 'membership_institutional', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
+                ['key' => 'bearer_sponsored', 'kind' => 'leo', 'role' => 'membership_institutional', 'caps' => self::WINDOW2_CAPABILITIES['bearer_sponsored'], 'brands' => []],
                 ['key' => 'native_membership_expired', 'kind' => 'native', 'role' => 'membership_expired', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
             ];
         }

@@ -8,6 +8,7 @@ use App\Models\Api\V1\AkubicaUatFixtureManifest;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
+use App\Models\MedicalServiceCartItem;
 use Symfony\Component\Process\Process;
 
 function custodyWindow2ConfigureIdentities(string $namespace = AkubicaUatFixtureContract::NAMESPACE): void
@@ -135,22 +136,24 @@ test('real custody helper supports the dedicated membership scenario and rejects
 
     $aliases = [
         'machine_native',
+        'machine_leo',
         'native_membership_none',
         'native_membership_regular',
         'native_membership_institutional',
+        'bearer_sponsored',
         'native_membership_expired',
     ];
     $childEnv = array_filter([
         'APP_ENV' => getenv('APP_ENV') ?: 'testing',
-        'APP_KEY' => config('app.key') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        'APP_KEY' => env('APP_KEY') ?: config('app.key') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
         'HOME' => '/tmp',
         'PATH' => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
         'DB_CONNECTION' => getenv('DB_CONNECTION') ?: 'mysql',
         'DB_HOST' => 'mysql',
         'DB_PORT' => '3306',
-        'DB_DATABASE' => 'famedic_rc2_it0061_window2_testing',
-        'DB_USERNAME' => 'famedic_rc2_test',
-        'DB_PASSWORD' => 'famedic_rc2_test_pw',
+        'DB_DATABASE' => getenv('FAMEDIC_RC2_TEST_DATABASE') ?: 'famedic_rc2_it0061_window2_testing',
+        'DB_USERNAME' => getenv('FAMEDIC_RC2_TEST_USERNAME') ?: 'famedic_rc2_test',
+        'DB_PASSWORD' => getenv('FAMEDIC_RC2_TEST_PASSWORD') ?: 'famedic_rc2_test_pw',
         'CACHE_STORE' => 'array',
         'SESSION_DRIVER' => 'array',
         'QUEUE_CONNECTION' => 'sync',
@@ -170,6 +173,26 @@ test('real custody helper supports the dedicated membership scenario and rejects
         expect($read->getExitCode())->toBe(0);
         $secrets = json_decode(trim($read->getOutput()), true, 512, JSON_THROW_ON_ERROR);
         expect(array_keys($secrets))->toBe($aliases);
+        $state = json_decode(Storage::disk('local')->get($statePath), true, 512, JSON_THROW_ON_ERROR);
+        $institutional = User::query()->findOrFail((int) $state['user_ids']['membership_institutional']);
+        $beforeSponsoredCart = MedicalServiceCartItem::query()
+            ->whereHas('cart', fn ($query) => $query->where('customer_id', $institutional->customer_id))
+            ->count();
+        $sponsored = $this->withHeaders([
+            'Authorization' => 'Bearer '.$secrets['bearer_sponsored'],
+            'X-Synthetic-Machine-Credential' => $secrets['machine_leo'],
+            'Accept' => 'application/json',
+            'Idempotency-Key' => 'b15-private-custody-20261202',
+        ])->postJson('/api/v1/cart/items', [
+            'service_line' => 'medical_services',
+            'item_type' => 'membership',
+            'membership_plan_code' => 'basic_annual',
+            'quantity' => 1,
+        ]);
+        $sponsored->assertStatus(409)->assertJsonPath('error.code', 'SPONSORED_MEMBERSHIP_ACTIVE');
+        expect(MedicalServiceCartItem::query()
+            ->whereHas('cart', fn ($query) => $query->where('customer_id', $institutional->customer_id))
+            ->count())->toBe($beforeSponsoredCart);
 
         $expectedMemberships = [
             'membership_none' => ['status' => 'none', 'source' => null, 'purchase_eligible' => true, 'ineligibility_reason' => null, 'plan_code' => null],
@@ -214,6 +237,8 @@ test('real custody helper supports the dedicated membership scenario and rejects
         $revoke->setInput(json_encode(['action' => 'revoke', 'scenario' => $scenario, 'aliases' => $aliases], JSON_THROW_ON_ERROR));
         $revoke->run();
         expect($revoke->getExitCode())->toBe(0)->and($revoke->getOutput())->toContain('"revoked"');
+        $revokedTokenIds = array_merge(array_values($state['token_ids']), array_values($state['scenario_token_ids']));
+        expect(PersonalAccessToken::query()->whereIn('id', $revokedTokenIds)->count())->toBe(0);
     } finally {
         $resetResult = app(App\Services\Api\V1\Uat\AkubicaUatAccessProvisioner::class)->reset($namespace, $operator, $scenario);
         expect($resetResult['status'] ?? null)->toBeIn(['ok', 'empty']);
