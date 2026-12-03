@@ -64,14 +64,17 @@ se conservan en su contexto histórico.
 | B07, B08, B10, B11 | Ventana memberships, release `83916495`, SHA `55fecce9` | PASS_QA histórico | Vincular la corrida existente en la matriz final y verificar su aplicabilidad al build de cierre. |
 | B12, B12r, B13, B17 | Ventana `QA-B2-MC-20261202-01`, release `84693744` | PASS_QA | Resultado y limpieza acreditados en la revalidación de carrito médico. |
 | B16 | Misma ventana, DELETE del ítem registrado por B12 | PASS_QA | HTTP 200, baja de inventario y carrito de vuelta a 0 líneas. |
-| B15 | [Conciliación del 24 de noviembre](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md) | Pendiente de conciliar evidencia propia | Vincular evidencia específica del flujo patrocinado o verificar su fixture y ejecutar el caso. |
+| B15 | Folio `QA-B2-B15-20261202-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | HTTP 409 `SPONSORED_MEMBERSHIP_ACTIVE`; Newman 5/5; carrito `0→0`; custodia revocada y reset de accesos verificados. |
 | B22 | `evidence-b22-pharmacy-suspended-qa-20261202.json`, ventana `QA-B2-B22-20261202-01`, release `84693744` / SHA `4acb21d1dc604538244fedd9ce90229b0cb36894` | PASS_QA | HTTP 503 `PHARMACY_SUSPENDED`, `retryable=false`; Newman 6/6; delta cero en líneas médicas y de farmacia; custodia revocada; manifiesto `id=2` activo. La colección validó el correlation ID y la evidencia sanitizada omitió su valor. |
 | B24 | [Mecanismo de continuidad B24/A4](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md#b24a4-mecanismo-exacto) | Pendiente de conciliar evidencia específica | Cruzar la evidencia A4 disponible con el contrato de B24: sesión first-party, bandera staging, expiración, replay y limpieza sin pago. |
-| R01/R01b, R02/R03, R04, R06 y variantes R07 | Misma conciliación, estados históricos por caso | Pendiente de conciliación por escenario | Buscar la evidencia más reciente de ownership, documentos y step-up, relación familiar, trazas y casos negativos, según corresponda. |
+| R01/R01b, R02/R03, R04 | Misma conciliación, estados históricos por caso | Pendiente de conciliación por escenario | Buscar la evidencia más reciente de ownership, documentos y step-up, relación familiar, según corresponda. |
+| R06 | Folio `QA-B2-R06-R07A-20261202-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | GET `/api/v1/catalog/laboratory-brands` HTTP 200; correlation ID validado por Newman; 3/3 aserciones, sin datos protegidos; custodia revocada y carrito `0→0`. |
+| R07 | Folio `QA-B2-R06-R07A-20261202-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | Parcial | R07a PASS_QA: HTTP 422 `VALIDATION_ERROR`, 5/5 aserciones y delta cero. R07a2/R07b se conservan como evidencia histórica; no se cuentan dos veces. |
 | R05 | IT-0113 / EV-0194, PASS_QA comunicado para concierge | Pendiente de vincular en esta matriz | Incorporar la evidencia de cita, sesión de cliente y limpieza, con su release y SHA. |
 | R08 | [Clasificación RC2](RC2-MATRIZ-ESCENARIOS-CLASIFICACION.md) | Batch 3 | Programar la UAT conversacional en su batch. |
 
-El próximo bloque de conciliación es B15, con precondiciones propias.
+El próximo bloque de conciliación es B24 y los escenarios de resultados que aún
+requieren vinculación de evidencia.
 Los pendientes BLQ-A1-01, AJ-B y la línea base de fallos históricos requieren
 conciliación separada para el cierre integral.
 
