@@ -3,6 +3,15 @@
 Conciliación focalizada de una ventana QA autorizada; sin cambios de código,
 permisos o deploy.
 
+## Alcance canónico y corte pendiente
+
+La clasificación canónica de 45 filas es `A01–A11`, `B01–B26` y
+`R01–R08`; `A12` y `X01` quedan fuera de este conteo. El corte histórico
+`39/45 PASS_QA` se conserva sin recalcular ni promover automáticamente al
+SHA vigente. La conciliación actual separa evidencia del candidato
+`84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` de antecedentes de
+otros releases.
+
 ## Estado de cierre — revalidación del 2 de diciembre de 2026
 
 La ventana QA independiente del PR #116 acreditó B04, B05 y B21r sobre
@@ -60,6 +69,21 @@ su `429 OTP_COOLDOWN` se conservan como antecedente, sin duplicar subcasos.
 
 El corte canónico queda en **39/45 `PASS_QA`**. A11c se cuenta una sola vez;
 A08, A09, A11a, A10, A10r y A11b no se vuelven a sumar por esta corrida.
+
+A08 queda vinculado a la evidencia `IT-0076_20261203-1513_EV-20261203-A11c-v3-da6fddd5`:
+HTTP `202`, challenge válido y expiración registrada. B11 conserva su evidencia
+de membresía expirada como antecedente; no se promueve al candidato vigente
+sin un reporte individual que muestre `native_membership_expired`, readback
+contractual y limpieza.
+
+En R02/R03, `EV-0202` acredita únicamente lecturas/metadatos que el reporte
+expone. El flujo completo de step-up, grant, liga segura y acceso al documento
+propio permanece pendiente mientras no exista el reporte final correspondiente.
+La matriz conserva el pase de las lecturas sin convertirlo en PASS del flujo
+completo.
+
+El plan selectivo para cerrar estas brechas está en
+[`PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md`](PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md).
 
 ### Carrito médico — revalidación del 2 de diciembre de 2026
 
