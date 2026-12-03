@@ -102,7 +102,7 @@ preflight permite ejecutar/cerrar el caso sin resolver una dependencia adicional
 | B16 | S06 | ítem de membresía creado | DELETE 200 y baja de inventario | carrito 0 | LISTO |
 | B17 | S16 | misma intención/idempotencia | 201 replay y mismo ID | DELETE por ledger | LISTO |
 | B18 | S16 | carrito médico aislado | 201 + 409, una fila, 0×500 | cleanup y baseline | LISTO |
-| B19 | S07 | `membership_none`, laboratorio intacto | alta médica 201, IDs/totales de laboratorio sin cambio | DELETE médico por ID | BLOQUEADO: evidencia disponible sólo 409; falta alta 201 |
+| B19 | S07 | `membership_none`, laboratorio intacto | alta médica 201, IDs/totales de laboratorio sin cambio | DELETE médico por ID | HISTÓRICO: IT-0061 reporta 201 y cleanup, pero es otro SHA; revalidar/aceptar para 84701921 |
 | B20 | S08 | estudio OLAB autorizado | 201 y readback 200 | DELETE sólo `lab_item_id` | LISTO |
 | B21 | S08 | línea de laboratorio de corrida | DELETE 200, sin tocar otra línea | ledger por ID | BLOQUEADO: debe revalidarse con fixture trazable |
 | B22 | S15 | farmacia suspendida | 503 `PHARMACY_SUSPENDED`, `retryable=false` | delta cero | LISTO |
@@ -117,6 +117,57 @@ preflight permite ejecutar/cerrar el caso sin resolver una dependencia adicional
 | R05 | S13 | estudio que requiere cita | cita confirmada y checkout habilitado | eliminar cita por ID | LISTO |
 | R06 | S16 | catálogo/observabilidad | 200 y correlation ID válido | sin recurso persistente | LISTO |
 | R07 | S16 | payloads de error oficiales | 422/403/401 contractuales | delta cero y revocación | LISTO |
+
+## Auditoría de evidencia original antes de la ventana
+
+Esta auditoría es de solo lectura. Las evidencias de otros releases no se
+promueven automáticamente al candidato `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151`.
+
+| ID | Ruta y folio localizado | Release/SHA | Resultado observado | Limpieza/readback | Falta o decisión |
+|---|---|---|---|---|---|
+| B02 | `RC2-Control/02-evidencias/IT-0003_20261117-1540/EV-0010_B02-B02r-QA/LEEME.md`; `QA-202611171541-B02-f4ae` | `83267303 / f4ae003773d03bfb4b52625da7dd27fdd911725b` | B02/B02r HTTP 200, `item_type=package`, marca, precios, ahorro y detalle consistentes; 13/13 aserciones | 2 solicitudes, sin escrituras funcionales residuales; exit 0 | `composition_status=incomplete` fue informativo. El contrato rev7 no exige validar componentes; falta sólo decisión de QA sobre reutilización en el SHA vigente. |
+| B09 | `RC2-Control/02-evidencias/IT-0061_20261123-functional-window/RESULTADOS-FUNCIONAL-IT0061.md` y `Fase-B-B01-B26.log`; no se ve folio QA individual | `83773099 / e2ff4365cda5df6cbef605e97414d1f071ddf9a5` | HTTP 403 donde se esperaba 200 `active/individual`; el `TypeError` fue derivado del rechazo | No hubo alta; reset de acceso de la ventana reportado y `pat_count=0` | Requiere fixture individual dedicado y revalidación o aceptación formal; no es PASS del candidato. |
+| B14 | Misma ruta IT-0061; no se ve folio QA individual | `83773099 / e2ff4365cda5df6cbef605e97414d1f071ddf9a5` | HTTP 403 `CONSUMER_NOT_AUTHORIZED` donde se esperaba 409 `MEMBERSHIP_ALREADY_ACTIVE`; no hubo persistencia | Delta cero por ausencia de POST aceptado; accesos reseteados | Requiere fixture individual aislado y revalidación contractual; no es PASS del candidato. |
+| B23 | `RESULTADOS-FUNCIONAL-IT0061.md` (B23 NOT RUN por falta de `bearer_none`/estado) y antecedente histórico citado en matriz `RESULTADOS-RETEST-B23-20261124.md` | Histórico `83906347 / aeb8c58cee8a83dbddc87ac471c99d56e82216c1` | El retest histórico reporta HTTP 200, continuidad y cleanup PASS, pero sin snapshot individual de capacidades del PAT | Cleanup histórico reportado; trazabilidad del PAT incompleta | QA/Leo debe aceptar la limitación o exigir nueva corrida con binding, scopes, TTL, ledger y revocación individual. B24 candidato documentado en la matriz no sustituye esa decisión. |
+| B24 | `docs/Akubica/v1.3.0/evidence-b24-medical-continuity-qa-20261203.md` en PR #117; no se localizó el original con ese nombre en `RC2-Control/02-evidencias` | `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` | HTTP 201 de línea temporal; `checkout/prepare` 200 con `assistant_can_pay=false`; canje, rechazo de reutilización y segunda liga expirada | DELETE 200; carrito 13 `1→0`; carrito 878 intacto; sin compra/pago; custodia revocada | Falta conservar/localizar el artefacto original y cerrar la aceptación integral; la evidencia sanitizada vinculada al PR sí cubre el resultado descrito. |
+| B26 | `RESULTADOS-FUNCIONAL-IT0061.md` (NOT RUN por falta de `bearer_none`) | `83773099 / e2ff4365cda5df6cbef605e97414d1f071ddf9a5` | No se obtuvo el readback posterior del mismo titular | Sin recurso funcional ejecutado; reset general de acceso reportado | Falta el readback candidato que muestre `status=none` y `expires_at=null` después de preparar el carrito sin pagar, con vínculo al titular y cleanup por ID. |
+
+### Decisiones de alcance aún no registradas
+
+- `BLQ-A1-01`: se conserva la decisión pendiente sobre los 3,873 candidatos,
+  1,301 ambiguos y 5 sin fuente; no se autoriza backfill unilateral.
+- `AJ-B`: la decisión sobre `requires_appointment` y su efecto contractual
+  sigue pendiente de QA/Leo.
+- Los 98 fallos históricos permanecen como hallazgos históricos; no hay una
+  decisión registrada que los reclassifique o los cierre para esta entrega.
+- Por tanto, `39/45` es sólo antecedente histórico y no un conteo vigente.
+
+## Preflight de solo lectura — 2026-12-03 16:05 America/Mexico_City
+
+- Candidato verificado: `staging.famedic.com.mx`, release `84701921`,
+  `REVISION`/inventario `verified` y SHA
+  `da6fddd5d363eaf2dd83f0cc0378fd3374935151`.
+- Folio preparado: `QA-B2-CIERRE-SELECTIVO-20261203-01`, ventana
+  `17:00:00–19:00:00 America/Mexico_City`, TTL máximo 45 minutos. A11c
+  conserva el registro activo hasta su cierre; no se emitieron accesos,
+  challenges ni SMS durante este preflight.
+- B06: el dry-run de precios fue correcto, pero el fixture no existe aún;
+  requiere `apply` dentro del folio activo. El runner queda preparado para
+  snapshot P1, cambio P2, alta/readback y restauración por ID.
+- R02/R03: el plan exige `native_primary`, pedido/resultado y factura propios;
+  EV-0202 sólo acredita lecturas. El prompt oculto WSL queda reservado para
+  los OTP, pero no se solicita SMS antes de activar el folio y comprobar que
+  el operador está frente a la terminal.
+- B19: el reporte IT-0061 sí observó alta médica HTTP 201 y eliminación del
+  elemento sintético, pero no es el candidato vigente; la ventana debe
+  comprobar además que las líneas del carrito de laboratorio permanecen sin
+  cambios.
+- B21/B21r: el fixture trazable y la comparación de `medical_item_id`/estado
+  antes y después del DELETE son obligatorios; el materializador y el ledger
+  deben operar sólo en el namespace de la nueva corrida.
+- B23 queda fuera de ejecución hasta decisión de QA/Leo sobre la trazabilidad
+  individual del PAT. B24 no se repite en esta ventana; su evidencia del
+  candidato permanece separada y no resuelve la decisión de B23.
 
 ### Aceptaciones y decisiones pendientes
 
