@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Crypt;
 use App\Services\Api\V1\Uat\AkubicaUatAccessProvisioner;
 use App\Services\Api\V1\Uat\AkubicaUatFixturePlanner;
 use App\Models\MedicalAttentionSubscription;
+use App\Enums\MedicalSubscriptionType;
 use App\Models\MedicalServiceCartItem;
 use App\Models\ApiConsumerDelegation;
 use App\Models\ApiConsumerTokenBinding;
@@ -327,6 +328,8 @@ test('membership variants are namespace-scoped and idempotent without OTP', func
             ->and($sponsoredDelegation->capabilities)->toContain('cart:membership:write')
             ->and($sponsoredDelegation->capabilities)->not->toContain('cart:write');
 
+        expect($sponsoredDelegation->capabilities)->not->toContain('cart:laboratory:write');
+
         $this->artisan('akubica:uat-access', [
             '--apply' => true,
             '--namespace' => $namespace,
@@ -341,6 +344,43 @@ test('membership variants are namespace-scoped and idempotent without OTP', func
             '--scenario' => $scenario,
             '--confirm' => $namespace,
         ])->assertSuccessful();
+        $this->artisan('akubica:uat-fixtures', [
+            '--reset' => true,
+            '--confirm' => $namespace,
+            '--namespace' => $namespace,
+        ])->assertSuccessful();
+    }
+});
+
+test('sponsored custody refuses a non-sponsored institutional fixture before issuing access', function () {
+    window2ConfigureIdentities();
+    $namespace = 'akubica-uat-batch2-a4-v1';
+    $scenario = 'functional-window-2-memberships';
+    Storage::disk('local')->deleteDirectory($namespace);
+    $this->artisan('akubica:uat-fixtures', [
+        '--apply' => true,
+        '--confirm' => $namespace,
+        '--namespace' => $namespace,
+    ])->assertSuccessful();
+
+    $operator = User::factory()->create();
+    $administrator = Administrator::create(['user_id' => $operator->id]);
+    $administrator->givePermissionTo(Permission::firstOrCreate(['name' => 'api-consumers.manage', 'guard_name' => 'web']));
+    $institutional = User::query()->where('email', 'window2-membership_institutional@synthetic.example.invalid')->firstOrFail();
+    MedicalAttentionSubscription::query()->where('customer_id', $institutional->customer->id)->update([
+        'type' => MedicalSubscriptionType::REGULAR->value,
+    ]);
+
+    try {
+        expect(fn () => app(AkubicaUatAccessProvisioner::class)->dryRun($namespace, $operator, $scenario))
+            ->toThrow(DomainException::class, 'UAT_ACCESS_SPONSORED_FIXTURE_REQUIRED');
+        expect(fn () => app(AkubicaUatAccessProvisioner::class)->apply($namespace, $operator, $scenario))
+            ->toThrow(DomainException::class, 'UAT_ACCESS_SPONSORED_FIXTURE_REQUIRED');
+        expect(PersonalAccessToken::query()->count())->toBe(0);
+    } finally {
+        MedicalAttentionSubscription::query()->where('customer_id', $institutional->customer->id)->update([
+            'type' => MedicalSubscriptionType::INSTITUTIONAL->value,
+        ]);
         $this->artisan('akubica:uat-fixtures', [
             '--reset' => true,
             '--confirm' => $namespace,
