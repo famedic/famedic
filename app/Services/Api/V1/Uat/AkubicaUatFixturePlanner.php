@@ -6,15 +6,16 @@ use App\Data\Api\V1\Uat\AkubicaUatFixtureContract;
 use App\Data\Api\V1\Uat\AkubicaUatFixturePlan;
 use App\Exceptions\AkubicaUatFixtureException;
 use Carbon\CarbonImmutable;
+use Propaganistas\LaravelPhone\PhoneNumber;
 
 class AkubicaUatFixturePlanner
 {
     /**
      * @return array<string, string>
      */
-    public function configuredStatus(): array
+    public function configuredStatus(string $namespace = AkubicaUatFixtureContract::NAMESPACE): array
     {
-        $identities = config('akubica_uat.identities', []);
+        $identities = $this->identityConfig($namespace);
 
         return collect(['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'])
             ->mapWithKeys(function (string $key) use ($identities): array {
@@ -37,8 +38,8 @@ class AkubicaUatFixturePlanner
             throw new AkubicaUatFixtureException('UAT_NAMESPACE_NOT_ALLOWED');
         }
 
-        $configured = $this->configuredStatus();
-        $identities = $requireConfigured ? $this->requiredIdentities() : $this->optionalIdentities(validateCompleteSet: false);
+        $configured = $this->configuredStatus($namespace);
+        $identities = $requireConfigured ? $this->requiredIdentities($namespace) : $this->optionalIdentities(false, $namespace);
         $storageDefinitions = $this->storageDefinitions($namespace);
 
         return new AkubicaUatFixturePlan(
@@ -93,17 +94,25 @@ class AkubicaUatFixturePlanner
     /**
      * @return array<string, array{email: string, phone: string, country: string}>
      */
-    public function requiredIdentities(): array
+    public function requiredIdentities(string $namespace = AkubicaUatFixtureContract::NAMESPACE): array
     {
-        return $this->optionalIdentities(validateCompleteSet: true);
+        return $this->optionalIdentities(true, $namespace);
+    }
+
+    /** @return array<string, array{email:mixed,phone:mixed,country:mixed}> */
+    public function identityConfig(string $namespace): array
+    {
+        return $namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
+            ? (array) config('akubica_uat.independent_identities', [])
+            : (array) config('akubica_uat.identities', []);
     }
 
     /**
      * @return array<string, array{email: string, phone: string, country: string}>
      */
-    private function optionalIdentities(bool $validateCompleteSet): array
+    private function optionalIdentities(bool $validateCompleteSet, string $namespace): array
     {
-        $identities = (array) config('akubica_uat.identities', []);
+        $identities = $this->identityConfig($namespace);
         $normalized = [];
 
         foreach (["primary", "foreign", "disposable", "membership_none", "membership_regular", "membership_institutional", "membership_expired"] as $role) {
@@ -121,6 +130,10 @@ class AkubicaUatFixturePlanner
             }
 
             if ($country !== 'MX' || strlen($phone) !== 10) {
+                throw new AkubicaUatFixtureException('UAT_CONFIG_INVALID');
+            }
+
+            if ((new PhoneNumber($phone, $country))->getCountry() !== $country) {
                 throw new AkubicaUatFixtureException('UAT_CONFIG_INVALID');
             }
 

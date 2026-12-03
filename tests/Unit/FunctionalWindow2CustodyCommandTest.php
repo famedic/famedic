@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\Process\Process;
 
-function custodyWindow2ConfigureIdentities(): void
+function custodyWindow2ConfigureIdentities(string $namespace = AkubicaUatFixtureContract::NAMESPACE): void
 {
+    $configKey = $namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
+        ? 'akubica_uat.independent_identities'
+        : 'akubica_uat.identities';
+
     foreach (['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'] as $index => $role) {
-        config()->set("akubica_uat.identities.{$role}", [
+        config()->set("{$configKey}.{$role}", [
             'email' => 'custody-window2-'.$role.'@synthetic.example.invalid',
             'phone' => (string) (8410000001 + $index),
             'country' => 'MX',
@@ -225,9 +229,9 @@ test('real custody helper supports the dedicated membership scenario and rejects
 });
 
 test('independent B04/B05/B21r scenario is namespace-scoped and revocable', function () {
-    custodyWindow2ConfigureIdentities();
     $namespace = AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE;
     $scenario = 'functional-window-2-independent';
+    custodyWindow2ConfigureIdentities($namespace);
     Storage::disk('local')->deleteDirectory($namespace);
     $this->artisan('akubica:uat-fixtures', [
         '--apply' => true,
