@@ -46,6 +46,12 @@ parte de esta ventana.
 
 La evidencia histórica de A09–A11 queda vinculada en
 [`evidence-a09-a11-historical-qa.md`](evidence-a09-a11-historical-qa.md).
+
+La revalidación parcial del candidato vigente queda vinculada en
+[`evidence-a09-a11-qa-20261203-partial.md`](evidence-a09-a11-qa-20261203-partial.md).
+A09, A11a, A10, A10r y A11b cuentan con resultado individual; A11c permanece
+pendiente porque el segundo challenge fue bloqueado por `429 OTP_COOLDOWN`.
+La limpieza y revocación sí quedaron verificadas.
 Sus resultados no se promueven al candidato `84701921` hasta repetir la
 ventana con las precondiciones de OTP, delegación y expiración indicadas.
 
