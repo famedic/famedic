@@ -41,9 +41,11 @@ final class FunctionalWindow2CustodyCommand extends Command
         ],
         self::MEMBERSHIP_SCENARIO => [
             'machine_native' => 'machine_native',
+            'machine_leo' => 'machine_leo',
             'native_membership_none' => 'scenario:native_membership_none',
             'native_membership_regular' => 'scenario:native_membership_regular',
             'native_membership_institutional' => 'scenario:native_membership_institutional',
+            'bearer_sponsored' => 'scenario:bearer_sponsored',
             'native_membership_expired' => 'scenario:native_membership_expired',
         ],
         self::CONTINUITY_SCENARIO => [

@@ -94,6 +94,11 @@ final class AkubicaUatAccessProvisioner
             'checkout:prepare', 'api:operation:api:v1:orders:index',
             'api:operation:api:v1:orders:status', 'api:operation:api:v1:user:family',
         ],
+        // B15 only: sponsored institutional bearer on the Leo channel.
+        'bearer_sponsored' => [
+            'memberships:read', 'cart:read', 'cart:membership:write',
+            'cart:laboratory:read', 'cart:laboratory:write',
+        ],
         // A4 only: exact capabilities required to prepare a laboratory cart.
         // Keep this separate from the swisslab negative profile.
         'leo_membership_none_olab' => [
@@ -469,6 +474,7 @@ final class AkubicaUatAccessProvisioner
                 $definitions[1],
                 $definitions[0],
                 ['key' => 'native_membership_institutional', 'kind' => 'native', 'role' => 'membership_institutional', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
+                ['key' => 'bearer_sponsored', 'kind' => 'leo', 'role' => 'membership_institutional', 'caps' => self::WINDOW2_CAPABILITIES['bearer_sponsored'], 'brands' => ['olab']],
                 ['key' => 'native_membership_expired', 'kind' => 'native', 'role' => 'membership_expired', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
             ];
         }

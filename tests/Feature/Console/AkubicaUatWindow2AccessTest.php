@@ -272,9 +272,9 @@ test('membership variants are namespace-scoped and idempotent without OTP', func
     try {
         $dryRun = app(AkubicaUatAccessProvisioner::class)->dryRun($namespace, $operator, $scenario);
         expect(collect($dryRun['scenario_bindings'])->pluck('role')->all())
-            ->toBe(['membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'])
+            ->toBe(['membership_none', 'membership_regular', 'membership_institutional', 'membership_institutional', 'membership_expired'])
             ->and(collect($dryRun['scenario_bindings'])->pluck('profile')->unique()->values()->all())
-            ->toBe(['native']);
+            ->toBe(['native', 'leo']);
 
         $before = PersonalAccessToken::query()->count();
         $this->artisan('akubica:uat-access', [
@@ -284,7 +284,7 @@ test('membership variants are namespace-scoped and idempotent without OTP', func
             '--confirm' => $namespace,
         ])->assertSuccessful();
         $afterApply = PersonalAccessToken::query()->count();
-        expect($afterApply - $before)->toBe(10);
+        expect($afterApply - $before)->toBe(11);
 
         $state = json_decode(Storage::disk('local')->get(
             AkubicaUatFixtureContract::storagePath('access-state.json', $namespace)
@@ -299,6 +299,33 @@ test('membership variants are namespace-scoped and idempotent without OTP', func
             ])->getJson('/api/v1/memberships/status');
             $response->assertOk();
         }
+
+        $sponsoredBearer = Crypt::decryptString($state['scenario_encrypted_secrets']['bearer_sponsored']);
+        $leoMachine = Crypt::decryptString($state['encrypted_secrets']['machine_leo']);
+        $institutional = User::query()->findOrFail($state['user_ids']['membership_institutional']);
+        $beforeSponsoredCart = MedicalServiceCartItem::query()
+            ->whereHas('cart', fn ($query) => $query->where('customer_id', $institutional->customer_id))
+            ->count();
+        $sponsored = $this->withHeaders([
+            'Authorization' => 'Bearer '.$sponsoredBearer,
+            'X-Synthetic-Machine-Credential' => $leoMachine,
+            'Accept' => 'application/json',
+            'Idempotency-Key' => 'b15-local-sponsored-20261202',
+        ])->postJson('/api/v1/cart/items', [
+            'service_line' => 'medical_services',
+            'item_type' => 'membership',
+            'membership_plan_code' => 'basic_annual',
+            'quantity' => 1,
+        ]);
+        $sponsored->assertStatus(409)->assertJsonPath('error.code', 'SPONSORED_MEMBERSHIP_ACTIVE');
+        expect(MedicalServiceCartItem::query()
+            ->whereHas('cart', fn ($query) => $query->where('customer_id', $institutional->customer_id))
+            ->count())->toBe($beforeSponsoredCart);
+
+        $sponsoredDelegation = ApiConsumerDelegation::query()->findOrFail($state['scenario_delegation_ids']['bearer_sponsored']);
+        expect($sponsoredDelegation->user_id)->toBe($institutional->id)
+            ->and($sponsoredDelegation->capabilities)->toContain('cart:membership:write')
+            ->and($sponsoredDelegation->capabilities)->not->toContain('cart:write');
 
         $this->artisan('akubica:uat-access', [
             '--apply' => true,
