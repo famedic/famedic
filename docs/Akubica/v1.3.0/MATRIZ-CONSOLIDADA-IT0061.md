@@ -7,7 +7,7 @@ permisos o deploy.
 
 La clasificación canónica de 45 filas es `A01–A12`, `B01–B26` y
 `R01–R07`; `R08` y `X01` quedan fuera de este conteo. El corte histórico
-`39/45 PASS_QA` se conserva sin recalcular ni promover automáticamente al
+El antecedente histórico `39/45 PASS_QA` se conserva sin recalcular ni promover automáticamente al
 SHA vigente. La conciliación actual separa evidencia del candidato
 `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` de antecedentes de
 otros releases.
@@ -67,7 +67,8 @@ su `429 OTP_COOLDOWN` se conservan como antecedente, sin duplicar subcasos.
 |---|---|---|
 | A11c | PASS_QA | Folio `QA-B2-A11C-20261203-01`; release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151`; HTTP `422 CODE_EXPIRED`, 4/4 aserciones, un SMS, reset `deleted=25`, `ACCESS_STATE=NO` y manifiesto `id=2` activo. |
 
-El corte canónico queda en **39/45 `PASS_QA`**. A11c se cuenta una sola vez;
+El antecedente histórico queda en **39/45 `PASS_QA`**; no es el estado vigente
+de cierre. A11c se cuenta una sola vez;
 A08, A09, A11a, A10, A10r y A11b no se vuelven a sumar por esta corrida.
 
 A08 queda vinculado a la evidencia `IT-0076_20261203-1513_EV-20261203-A11c-v3-da6fddd5`:
