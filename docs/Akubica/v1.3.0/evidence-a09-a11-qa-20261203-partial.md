@@ -37,3 +37,17 @@ pero no de A11c ni de una expiración natural en esta ventana.
 A11c requiere una nueva ventana o continuación posterior al cooldown, con un
 challenge distinto, no consumido, espera hasta su `expires_at` sin verificarlo
 y comprobación HTTP `422 CODE_EXPIRED`.
+
+## A11c — cierre selectivo
+
+- Folio: `QA-B2-A11C-20261203-01`.
+- Candidato: release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151`.
+- Ventana: `2026-12-03 15:00:00–17:00:00 America/Mexico_City`; TTL máximo de custodia: 45 minutos.
+- Evidencia local sanitizada: `RC2-Control/02-evidencias/IT-0076_20261203-1513_EV-20261203-A11c-v3-da6fddd5/`.
+- Preparación: un único challenge nuevo; SMS aceptado; `expires_at` observado y primera verificación posterior a la expiración natural.
+- Resultado: HTTP `422`, `CODE_EXPIRED`; 4/4 aserciones; ningún otro subcaso A09–A11 fue repetido.
+- Cierre: reset oficial `deleted=25`, custodia revocada, credencial vaciada, `ACCESS_STATE=NO`, manifiesto `id=2` activo y redacción validada.
+- Evidencia omitió OTP, Bearer, teléfono completo, credenciales, correlation ID y contenido sensible.
+
+A11c queda acreditado como `PASS_QA` sobre este candidato. La corrida parcial
+anterior se conserva como antecedente y no se duplica en el conteo canónico.

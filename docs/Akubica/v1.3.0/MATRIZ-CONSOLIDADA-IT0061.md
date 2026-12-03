@@ -42,18 +42,24 @@ por release. Batch 2 sigue abierto.
 A05 y A06 se cuentan una sola vez en la matriz canónica. A08–A11 no forman
 parte de esta ventana.
 
-### A09–A11 — antecedentes sin acreditación del SHA vigente
+### A09–A11 — revalidación del candidato vigente
 
 La evidencia histórica de A09–A11 queda vinculada en
 [`evidence-a09-a11-historical-qa.md`](evidence-a09-a11-historical-qa.md).
 
-La revalidación parcial del candidato vigente queda vinculada en
+La revalidación del candidato vigente queda vinculada en
 [`evidence-a09-a11-qa-20261203-partial.md`](evidence-a09-a11-qa-20261203-partial.md).
-A09, A11a, A10, A10r y A11b cuentan con resultado individual; A11c permanece
-pendiente porque el segundo challenge fue bloqueado por `429 OTP_COOLDOWN`.
-La limpieza y revocación sí quedaron verificadas.
-Sus resultados no se promueven al candidato `84701921` hasta repetir la
-ventana con las precondiciones de OTP, delegación y expiración indicadas.
+A09, A11a, A10, A10r y A11b conservan sus resultados individuales de la
+corrida previa; A11c se acreditó posteriormente en una ventana selectiva
+separada, con challenge distinto y expiración natural. La corrida parcial y
+su `429 OTP_COOLDOWN` se conservan como antecedente, sin duplicar subcasos.
+
+| Caso | Estado | Evidencia vigente |
+|---|---|---|
+| A11c | PASS_QA | Folio `QA-B2-A11C-20261203-01`; release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151`; HTTP `422 CODE_EXPIRED`, 4/4 aserciones, un SMS, reset `deleted=25`, `ACCESS_STATE=NO` y manifiesto `id=2` activo. |
+
+El corte canónico queda en **39/45 `PASS_QA`**. A11c se cuenta una sola vez;
+A08, A09, A11a, A10, A10r y A11b no se vuelven a sumar por esta corrida.
 
 ### Carrito médico — revalidación del 2 de diciembre de 2026
 
