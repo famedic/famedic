@@ -5,8 +5,8 @@ permisos o deploy.
 
 ## Alcance canónico y corte pendiente
 
-La clasificación canónica de 45 filas es `A01–A11`, `B01–B26` y
-`R01–R08`; `A12` y `X01` quedan fuera de este conteo. El corte histórico
+La clasificación canónica de 45 filas es `A01–A12`, `B01–B26` y
+`R01–R07`; `R08` y `X01` quedan fuera de este conteo. El corte histórico
 `39/45 PASS_QA` se conserva sin recalcular ni promover automáticamente al
 SHA vigente. La conciliación actual separa evidencia del candidato
 `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` de antecedentes de
@@ -25,7 +25,7 @@ release `84693744`, SHA `4acb21d1dc604538244fedd9ce90229b0cb36894`, en
 |---|---|---|
 | B04 | PASS_QA | HTTP 200, `comparison_status=no_savings`, `savings_cents=0` |
 | B05 | PASS_QA | HTTP 200, `comparison_status=data_inconsistent`, `savings_cents` presente con valor `null` |
-| B21r | PASS_QA | HTTP 200, una línea médica con ID esperado `21` e `item_count=1` |
+| B21r | PENDING_REVALIDATION | La evidencia previa no acredita una línea médica preexistente conservada antes y después del DELETE; requiere fixture oficial y readback por ID. |
 
 Runner con código de salida 0. Custodia revocada y accesos reseteados.
 El namespace `akubica-uat-batch2-independent-v1` terminó sin manifiesto
@@ -120,7 +120,7 @@ se conservan en su contexto histórico.
 | B22 | `evidence-b22-pharmacy-suspended-qa-20261202.json`, ventana `QA-B2-B22-20261202-01`, release `84693744` / SHA `4acb21d1dc604538244fedd9ce90229b0cb36894` | PASS_QA | HTTP 503 `PHARMACY_SUSPENDED`, `retryable=false`; Newman 6/6; delta cero en líneas médicas y de farmacia; custodia revocada; manifiesto `id=2` activo. La colección validó el correlation ID y la evidencia sanitizada omitió su valor. |
 | B24 | `evidence-b24-medical-continuity-qa-20261203.md`, ventana `QA-B2-B24-20261203-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | HTTP 201 para la línea temporal `25`; `checkout/prepare` HTTP 200 con `assistant_can_pay=false`; primer canje correcto; reutilización y segunda liga expirada rechazadas; DELETE 200; carrito 13 `1→0`; carrito 878 intacto; custodia revocada y sin compra/pago. |
 | R01/R01b/R04 | Folio `QA-B2-R01-R01B-R04-20261202-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | Newman 14/14: R01 HTTP 200 sin pedido ajeno; R01b HTTP 403 para pedido ajeno; R04 HTTP 200 con familiar mínimo. Pedidos de la corrida eliminados; familiar preexistente conservado; accesos revocados y baseline verificado. |
-| R02/R03 | Folio `QA-B2-R02-R03-20261203-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | Newman 20/20: R02a/R02b HTTP 200 sobre pedido propio 2219; R02c HTTP 403 sin step-up; R03a/R03b HTTP 200 sobre factura propia 2221. Custodia revocada, reset de accesos completado y manifiesto dedicado `id=2` conservado activo. |
+| R02/R03 | Folio `QA-B2-R02-R03-20261203-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | READS_PASS / FLOW_PENDING | EV-0202 acredita lecturas y metadatos propios, incluido el rechazo previo sin step-up; queda pendiente el flujo completo de OTP, grant, liga segura, descarga del documento propio y limpieza final verificable. |
 | R06 | Folio `QA-B2-R06-R07A-20261202-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | GET `/api/v1/catalog/laboratory-brands` HTTP 200; correlation ID validado por Newman; 3/3 aserciones, sin datos protegidos; custodia revocada y carrito `0→0`. |
 | R07 | Folios `QA-B2-R06-R07A-20261202-01` y `QA-B2-R07A2-R07B-20261203-01`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | R07a PASS_QA: HTTP 422 `VALIDATION_ERROR`; R07a2 HTTP 403 `CONSUMER_NOT_AUTHORIZED`; R07b HTTP 401; corrida selectiva 9/9 aserciones, delta cero del carrito, accesos revocados y manifiesto `id=2` activo. Subcasos contados una sola vez. |
 | R05 | Folio `QA-B2-R05-20261203-01`, `evidence-r05-qa-20261203.md`, release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151` | PASS_QA | Cita nueva `1003` confirmada por concierge; checkout habilitado sin compra ni pago; limpieza por ID verificada. Readback final: `1003` ausente, `1001` intacta, líneas `7670`/`7671` y borrador `515` conservados; cero compras nuevas. |
@@ -146,10 +146,10 @@ conciliación separada para el cierre integral.
 | B03r | PASS_QA | release `83882430`, SHA `49c72de20a53a9a4864b2ab9262d26db7f186e73` | `RESULTADOS-VENTANA-A12-B03-20261124.md` | HTTP 200; filtro `RC2 B03`, paginación e identificación por ID; cleanup PASS |
 | B06b | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | POST 201; ID dinámico verificado por inventory helper |
 | B06r | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | Lectura 200; cleanup posterior |
-| B19 | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | 409 `MEMBERSHIP_ALREADY_ACTIVE` |
+| B19 | PASS_QA_HISTORICAL_409 | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | 409 `MEMBERSHIP_ALREADY_ACTIVE`; no sustituye la corrida requerida con alta médica válida `201` y carrito de laboratorio intacto |
 | B20 | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | POST 201; ownership/inventory verificados |
 | B21 | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | DELETE 200; unregister verificado |
-| B21r | PASS_QA | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | Lectura 200 |
+| B21r | PENDING_REVALIDATION | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | Lectura 200 sin prueba suficiente de línea médica preexistente conservada; requiere fixture y comparación de ID/estado antes y después |
 | B18 | PASS_QA | release `83882430`, SHA `49c72de20a53a9a4864b2ab9262d26db7f186e73` | evidencia QA B18 sanitizada | Dos POST HTTPS concurrentes: 201 + 409 `MEMBERSHIP_ALREADY_IN_CART`, una fila persistida, 0 HTTP 500; cleanup y revocación verificados |
 | B21x | PASS_QA_NEGATIVE | release `83820733`, SHA `17313693ec1f48f4de0663a7bf8a67c615b3673a` | retest QA sanitizado | 403 `CONSUMER_NOT_AUTHORIZED` |
 | B23 | PASS_QA_FUNCTIONAL / PAT_TRACEABILITY_LIMITED | release `83906347`, SHA `aeb8c58cee8a83dbddc87ac471c99d56e82216c1` | `RESULTADOS-RETEST-B23-20261124.md`; FAIL histórico conservado aparte | HTTP 200; continuidad y cleanup PASS; snapshot individual de capacidad del PAT no conservado |

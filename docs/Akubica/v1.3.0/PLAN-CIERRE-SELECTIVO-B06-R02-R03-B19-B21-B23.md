@@ -12,9 +12,10 @@ sin cambios hasta que cada corrida tenga evidencia individual.
   carrito antes de la consulta.
 - Secuencia: lectura de catálogo (`P1`), mutación autorizada del mismo fixture
   a `P2`, alta de carrito, readback y comparación explícita `P1 != P2`.
-- Aserciones: consulta HTTP 200; alta HTTP 201; el alta conserva el precio
-  contractual definido por rev7; no se acepta únicamente que consulta y
-  readback devuelvan el mismo valor.
+- Aserciones: consulta HTTP 200 con `P1`; alta HTTP 201; el catálogo se
+  cambia de forma controlada a `P2`; el alta y su readback deben conservar
+  exactamente `P2`; no se acepta únicamente que consulta y readback devuelvan
+  el mismo valor.
 - Limpieza: retirar por `cart_item_id`, restaurar el precio original por ID y
   verificar carrito y catálogo contra snapshot. Si falla una fase, conservar
   ledger y no reintentar el POST sin readback.
@@ -35,10 +36,10 @@ sin cambios hasta que cada corrida tenga evidencia individual.
 
 ## B19 — condición opcional
 
-Incluir sólo si el reporte original confirma que el 409 contractual es el
-criterio aceptado para la membresía ya activa. Debe conservarse el carrito de
-laboratorio y demostrarse que no se creó una línea médica. Si se exige un alta
-válida, el caso requiere un fixture `membership_none` separado y HTTP 201.
+Incluir sólo con una alta médica válida HTTP 201. El fixture debe ser
+`membership_none`, y el readback debe demostrar que el carrito de laboratorio
+conserva sus líneas e IDs originales; el 409 histórico se conserva como
+antecedente y no acredita este requisito de cierre.
 
 ## B21/B21r — condición opcional
 
