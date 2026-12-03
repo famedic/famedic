@@ -33,6 +33,15 @@ Esta revalidación prevalece para B04, B05 y B21r sobre los estados de
 preparación históricos. El resto de la matriz conserva la trazabilidad
 por release. Batch 2 sigue abierto.
 
+### ATIX — revalidación A01–A07 del 3 de diciembre de 2026
+
+| Caso | Estado | Resultado |
+|---|---|---|
+| A01–A07 | PASS_QA | Folio `QA-B2-ATIX-A01-A07-20261203-01`; release `84701921` / SHA `da6fddd5d363eaf2dd83f0cc0378fd3374935151`; Newman 9/9 subcasos y 37/37 aserciones; HTTP 202/401/409/422 según contrato; custodia revocada y gate posterior sin cambios. Evidencia: [`evidence-atix-a01-a07-qa-20261203.md`](evidence-atix-a01-a07-qa-20261203.md). |
+
+A05 y A06 se cuentan una sola vez en la matriz canónica. A08–A11 no forman
+parte de esta ventana.
+
 ### Carrito médico — revalidación del 2 de diciembre de 2026
 
 Ventana `QA-B2-MEMBERSHIPS-CART-20261202-01`, ID `QA-B2-MC-20261202-01`,
