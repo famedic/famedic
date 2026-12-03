@@ -3,6 +3,56 @@
 Conciliación focalizada de una ventana QA autorizada; sin cambios de código,
 permisos o deploy.
 
+## Estado de cierre — revalidación del 2 de diciembre de 2026
+
+La ventana QA independiente del PR #116 acreditó B04, B05 y B21r sobre
+release `84693744`, SHA `4acb21d1dc604538244fedd9ce90229b0cb36894`, en
+`staging.famedic.com.mx`. Autorización
+`QA-B2-PR116-INDEPENDENT-20261202-02`, de 19:28:33 a 21:28:33
+`America/Mexico_City`, con TTL máximo de 45 minutos. Base del runner:
+`https://staging.famedic.com.mx/api/v1`.
+
+| Caso | Estado en este release | Resultado |
+|---|---|---|
+| B04 | PASS_QA | HTTP 200, `comparison_status=no_savings`, `savings_cents=0` |
+| B05 | PASS_QA | HTTP 200, `comparison_status=data_inconsistent`, `savings_cents` presente con valor `null` |
+| B21r | PASS_QA | HTTP 200, una línea médica con ID esperado `21` e `item_count=1` |
+
+Runner con código de salida 0. Custodia revocada y accesos reseteados.
+El namespace `akubica-uat-batch2-independent-v1` terminó sin manifiesto
+activo, catálogo ni carrito residual. El manifiesto dedicado `id=2`
+permaneció activo con sus 53 registros.
+
+Evidencia reportada desde staging:
+`evidence-pr116-b04-b05-b21r-qa-20261202-retry.json`. La ventana anterior
+`QA-B2-PR116-INDEPENDENT-20261202-01` conserva por separado su resultado
+`BLOCKED_RUNNER_PATH` y su limpieza registrada en
+`evidence-pr116-b04-b05-b21r-qa-20261202.json`.
+
+Esta revalidación prevalece para B04, B05 y B21r sobre los estados de
+preparación históricos. El resto de la matriz conserva la trazabilidad
+por release. Batch 2 sigue abierto.
+
+### Pendientes de conciliación y siguiente ventana
+
+| Caso | Última evidencia identificada | Estado para el cierre | Requisito faltante |
+|---|---|---|---|
+| B07, B08, B10, B11 | Ventana memberships, release `83916495`, SHA `55fecce9` | PASS_QA histórico | Vincular la corrida existente en la matriz final y verificar su aplicabilidad al build de cierre. |
+| B12, B12r, B13, B17 | [Plan QA de carrito médico](functional-window-2-memberships-cart-qa-plan.json), solicitudes principales | Pendiente de conciliar evidencia QA | Confirmar en el release efectivo el carrito dedicado elegible, scopes, inventario y capacidad de limpieza. Ejecutar el bloque autorizado si la evidencia disponible es insuficiente. |
+| B16 | Mismo plan, en la sección `cleanup` como DELETE del ID creado por B12, con HTTP 200 esperado | Pendiente de acreditar el resultado por caso | Verificar que el reporte de la corrida registre B16, el ID dinámico, el HTTP 200 y la ausencia posterior del ítem. |
+| B15 | [Conciliación del 24 de noviembre](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md) | Pendiente de conciliar evidencia propia | Vincular evidencia específica del flujo patrocinado o verificar su fixture y ejecutar el caso. |
+| B22 | Misma conciliación, código y aserción disponibles | Pendiente de evidencia HTTP QA identificada | Verificar la bandera efectiva de farmacia suspendida, la respuesta contractual y cero persistencia de carrito o pago. |
+| B24 | [Mecanismo de continuidad B24/A4](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md#b24a4-mecanismo-exacto) | Pendiente de conciliar evidencia específica | Cruzar la evidencia A4 disponible con el contrato de B24: sesión first-party, bandera staging, expiración, replay y limpieza sin pago. |
+| R01/R01b, R02/R03, R04, R06 y variantes R07 | Misma conciliación, estados históricos por caso | Pendiente de conciliación por escenario | Buscar la evidencia más reciente de ownership, documentos y step-up, relación familiar, trazas y casos negativos, según corresponda. |
+| R05 | IT-0113 / EV-0194, PASS_QA comunicado para concierge | Pendiente de vincular en esta matriz | Incorporar la evidencia de cita, sesión de cliente y limpieza, con su release y SHA. |
+| R08 | [Clasificación RC2](RC2-MATRIZ-ESCENARIOS-CLASIFICACION.md) | Batch 3 | Programar la UAT conversacional en su batch. |
+
+Primero se concilia la evidencia existente. La siguiente ventana candidata
+es el carrito médico B12–B17 según los casos del plan citado; B15 conserva
+su propia precondición de membresía patrocinada. Los pendientes BLQ-A1-01,
+AJ-B y la línea base de fallos históricos requieren conciliación separada
+para el cierre integral.
+
 ## Resultados conservados
 
 | Escenario | Estado | Release/SHA | Evidencia | Observación |
@@ -46,7 +96,7 @@ Preparación local posterior: el candidato añade validación específica para
 Los cinco casos siguen bloqueados en QA hasta publicación/despliegue y una
 corrida autorizada; no se reclasifican por pruebas locales.
 
-## Próximo bloque priorizado
+## Próximo bloque priorizado — preparación histórica
 
 | Escenario | Estado actual | Precondición faltante | Escrituras necesarias | Preparación soportada | Cleanup |
 |---|---|---|---|---|---|
