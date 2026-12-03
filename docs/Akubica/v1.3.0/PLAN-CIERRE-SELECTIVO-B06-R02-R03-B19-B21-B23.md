@@ -169,6 +169,35 @@ promueven automáticamente al candidato `84701921 / da6fddd5d363eaf2dd83f0cc0378
   individual del PAT. B24 no se repite en esta ventana; su evidencia del
   candidato permanece separada y no resuelve la decisión de B23.
 
+## Preparación de solo lectura B09–B14 y B23–B26
+
+Preflight remoto ejecutado el `2026-12-03 16:05 America/Mexico_City`, sin
+`apply`, custodia, POST, reset ni emisión de SMS:
+
+- Sitio activo: `/home/forge/famedic-otp.on-forge.com/releases/84701921`.
+- `REVISION` e inventario: `da6fddd5d363eaf2dd83f0cc0378fd3374935151`,
+  `status=verified`.
+- `uat-access --dry-run` para `functional-window-2-memberships` y
+  `functional-window-2`: `status=ok`, `operator_authorized=true`, sin llamadas
+  externas, SMS, correo, pagos ni credenciales en salida. El cálculo de
+  expiración queda dentro del máximo de 45 minutos.
+- El dry-run de `uat-fixtures-r04r05` para el namespace dedicado devuelve
+  `status=ok` y sólo describe appointments para primary/foreign; no creó
+  registros. La limpieza prevista es por IDs del inventario/manifiesto y debe
+  retirar únicamente recursos de la ventana.
+
+| Bloque | Estado de preparación | Bloqueo exacto | Limpieza preparada |
+|---|---|---|---|
+| B09→B14 | `READY_FOR_WINDOW / BLOCKED_CONTRACT_STATE` | El dry-run entrega `native_membership_regular` y bindings, pero no prueba `active/individual` ni el 409 `MEMBERSHIP_ALREADY_ACTIVE`; el reporte histórico observó 403. B09 y B14 deben ejecutarse juntos o con un fixture individual vigente. | B09: revocar sólo el alias temporal. B14: comprobar delta cero y eliminar únicamente un ID del ledger si existiera; no usar reset general de fixtures. |
+| B23 | `READY_FOR_DECISION / BLOCKED_PAT_TRACEABILITY` | Falta decisión QA/Leo sobre aceptar el pase histórico sin snapshot individual de scopes/binding/PAT. | Retirar sólo recursos inventariados, revocar alias y verificar checkout/baseline; B24 queda fuera del cleanup de B23. |
+| B24 | `EVIDENCE_AVAILABLE / ACCEPTANCE_PENDING` | La evidencia del candidato está vinculada en el PR, pero el original no fue localizado bajo `RC2-Control/02-evidencias`; no repetir mientras no se requiera aceptación formal. | La evidencia reporta DELETE de la línea temporal, carrito 13 restaurado, carrito 878 intacto y revocación. |
+| B25 | `PASS_QA_HISTORICAL` | Sin bloqueo funcional conocido; no repetir en esta ventana selectiva. | Delta cero y revocación ya verificados por su folio histórico. |
+| B26 | `BLOCKED_READBACK` | Falta el readback del mismo titular que demuestre `status=none` y `expires_at=null` después de preparar el carrito sin pagar. | Sólo cleanup por IDs de la dependencia B12/B23; conservar cualquier manifiesto hasta readback final. |
+
+La ejecución de las 17:00 conserva exclusivamente el alcance del folio
+`QA-B2-CIERRE-SELECTIVO-20261203-01`; estos dry-runs no lo amplían ni abren
+accesos anticipadamente.
+
 ### Aceptaciones y decisiones pendientes
 
 - Las evidencias de releases anteriores sólo pueden reutilizarse como
