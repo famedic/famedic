@@ -42,6 +42,13 @@ por release. Batch 2 sigue abierto.
 A05 y A06 se cuentan una sola vez en la matriz canónica. A08–A11 no forman
 parte de esta ventana.
 
+### A09–A11 — antecedentes sin acreditación del SHA vigente
+
+La evidencia histórica de A09–A11 queda vinculada en
+[`evidence-a09-a11-historical-qa.md`](evidence-a09-a11-historical-qa.md).
+Sus resultados no se promueven al candidato `84701921` hasta repetir la
+ventana con las precondiciones de OTP, delegación y expiración indicadas.
+
 ### Carrito médico — revalidación del 2 de diciembre de 2026
 
 Ventana `QA-B2-MEMBERSHIPS-CART-20261202-01`, ID `QA-B2-MC-20261202-01`,
