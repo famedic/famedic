@@ -33,13 +33,37 @@ Esta revalidación prevalece para B04, B05 y B21r sobre los estados de
 preparación históricos. El resto de la matriz conserva la trazabilidad
 por release. Batch 2 sigue abierto.
 
+### Carrito médico — revalidación del 2 de diciembre de 2026
+
+Ventana `QA-B2-MEMBERSHIPS-CART-20261202-01`, ID `QA-B2-MC-20261202-01`,
+sobre release `84693744`, SHA `4acb21d1dc604538244fedd9ce90229b0cb36894`.
+Base del runner `https://staging.famedic.com.mx`, con código de salida 0.
+
+| Caso | Estado | Resultado |
+|---|---|---|
+| B12 | PASS_QA | HTTP 201, ítem `23` registrado en inventario |
+| B12r | PASS_QA | HTTP 200, mismo ítem `23` |
+| B13 | PASS_QA | HTTP 409, `MEMBERSHIP_ALREADY_IN_CART` |
+| B17 | PASS_QA | HTTP 201, `Idempotency-Replayed=true`, mismo ítem `23` |
+| B16 | PASS_QA | HTTP 200, borrado únicamente del ítem registrado y baja de inventario |
+
+Comparaciones B12/B12r y B12/B17 con `equal=true`. Custodia revocada y
+acceso reseteado. El carrito médico volvió a 0 líneas y el manifiesto
+dedicado `id=2` permaneció activo. No se ejecutó `uat-fixtures --apply`
+ni `uat-fixtures --reset`.
+
+Evidencia reportada desde staging:
+`evidence-membership-cart-b12-b17-qa-20261202.json`. Esta corrida acredita
+B12, B12r, B13, B17 y B16 en este release. Los resultados anteriores
+se conservan en su contexto histórico.
+
 ### Pendientes de conciliación y siguiente ventana
 
 | Caso | Última evidencia identificada | Estado para el cierre | Requisito faltante |
 |---|---|---|---|
 | B07, B08, B10, B11 | Ventana memberships, release `83916495`, SHA `55fecce9` | PASS_QA histórico | Vincular la corrida existente en la matriz final y verificar su aplicabilidad al build de cierre. |
-| B12, B12r, B13, B17 | [Plan QA de carrito médico](functional-window-2-memberships-cart-qa-plan.json), solicitudes principales | Pendiente de conciliar evidencia QA | Confirmar en el release efectivo el carrito dedicado elegible, scopes, inventario y capacidad de limpieza. Ejecutar el bloque autorizado si la evidencia disponible es insuficiente. |
-| B16 | Mismo plan, en la sección `cleanup` como DELETE del ID creado por B12, con HTTP 200 esperado | Pendiente de acreditar el resultado por caso | Verificar que el reporte de la corrida registre B16, el ID dinámico, el HTTP 200 y la ausencia posterior del ítem. |
+| B12, B12r, B13, B17 | Ventana `QA-B2-MC-20261202-01`, release `84693744` | PASS_QA | Resultado y limpieza acreditados en la revalidación de carrito médico. |
+| B16 | Misma ventana, DELETE del ítem registrado por B12 | PASS_QA | HTTP 200, baja de inventario y carrito de vuelta a 0 líneas. |
 | B15 | [Conciliación del 24 de noviembre](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md) | Pendiente de conciliar evidencia propia | Vincular evidencia específica del flujo patrocinado o verificar su fixture y ejecutar el caso. |
 | B22 | Misma conciliación, código y aserción disponibles | Pendiente de evidencia HTTP QA identificada | Verificar la bandera efectiva de farmacia suspendida, la respuesta contractual y cero persistencia de carrito o pago. |
 | B24 | [Mecanismo de continuidad B24/A4](RESULTADOS-PENDIENTES-INDEPENDIENTES-IT0061-20261124.md#b24a4-mecanismo-exacto) | Pendiente de conciliar evidencia específica | Cruzar la evidencia A4 disponible con el contrato de B24: sesión first-party, bandera staging, expiración, replay y limpieza sin pago. |
@@ -47,11 +71,9 @@ por release. Batch 2 sigue abierto.
 | R05 | IT-0113 / EV-0194, PASS_QA comunicado para concierge | Pendiente de vincular en esta matriz | Incorporar la evidencia de cita, sesión de cliente y limpieza, con su release y SHA. |
 | R08 | [Clasificación RC2](RC2-MATRIZ-ESCENARIOS-CLASIFICACION.md) | Batch 3 | Programar la UAT conversacional en su batch. |
 
-Primero se concilia la evidencia existente. La siguiente ventana candidata
-es el carrito médico B12–B17 según los casos del plan citado; B15 conserva
-su propia precondición de membresía patrocinada. Los pendientes BLQ-A1-01,
-AJ-B y la línea base de fallos históricos requieren conciliación separada
-para el cierre integral.
+El próximo bloque de conciliación es B15 y B22, con precondiciones propias.
+Los pendientes BLQ-A1-01, AJ-B y la línea base de fallos históricos requieren
+conciliación separada para el cierre integral.
 
 ## Resultados conservados
 
