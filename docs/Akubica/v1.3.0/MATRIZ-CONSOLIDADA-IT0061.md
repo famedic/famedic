@@ -99,6 +99,23 @@ cierra la custodia, pero no cambia el estado funcional ni el conteo QA de R02c.
 El plan selectivo para cerrar estas brechas está en
 [`PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md`](PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md).
 
+### Cierre selectivo B06/B19/B21/B21r — 3 de diciembre de 2026
+
+La ventana `QA-B2-B06-B19-B21-B21R-20261203-01` se ejecutó sobre
+`84805018 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` en el namespace
+`akubica-uat-batch2-a4-v1`. Evidencia sanitizada:
+[`evidence-b06-b19-b21-qa-20261203.md`](evidence-b06-b19-b21-qa-20261203.md).
+
+| Caso | Estado en el candidato | Resultado |
+|---|---|---|
+| B06 | PASS_QA | Catálogo P2 `31500`, alta `201`, readback `200`, DELETE `200`; P1 restaurado y fixture de precio retirado. |
+| B19 | PASS_QA_CONDITIONAL | Alta médica `201` y carrito final vacío; el runner no reconoció la ruta real del ID en el envelope, por lo que queda pendiente aceptar la trazabilidad del cleanup o corregir el adaptador. |
+| B21 | PASS_QA | Alta de laboratorio `201`, retiro `200`, readback `200`, custodia revocada y baseline restaurado. |
+| B21r | BLOCKED_CONTRACT_FIXTURE | El fixture desplegado creó una línea de membresía, no una línea médica de laboratorio; el ID `28` fue retirado y el ledger terminó completado, pero no acredita el contrato vigente de B21r. |
+
+No se suman R02c ni R03: permanecen pendientes del canal OTP QA. El manifiesto
+legacy `id=2` y los casos fuera de esta ventana no fueron objeto de reset.
+
 ### Carrito médico — revalidación del 2 de diciembre de 2026
 
 Ventana `QA-B2-MEMBERSHIPS-CART-20261202-01`, ID `QA-B2-MC-20261202-01`,
