@@ -109,9 +109,9 @@ La ventana `QA-B2-B06-B19-B21-B21R-20261203-01` se ejecutó sobre
 | Caso | Estado en el candidato | Resultado |
 |---|---|---|
 | B06 | PASS_QA | Catálogo P2 `31500`, alta `201`, readback `200`, DELETE `200`; P1 restaurado y fixture de precio retirado. |
-| B19 | PASS_QA_CONDITIONAL | Alta médica `201` y carrito final vacío; el runner no reconoció la ruta real del ID en el envelope, por lo que queda pendiente aceptar la trazabilidad del cleanup o corregir el adaptador. |
+| B19 | PASS_QA_CONDITIONAL | Alta médica `201`; no hay ID recuperable en el envelope/ledger sanitizado ni snapshot del carrito de laboratorio antes/después. El carrito vacío final no basta; corregir el adaptador y conservar ambos snapshots antes de promover. |
 | B21 | PASS_QA | Alta de laboratorio `201`, retiro `200`, readback `200`, custodia revocada y baseline restaurado. |
-| B21r | BLOCKED_CONTRACT_FIXTURE | El fixture desplegado creó una línea de membresía, no una línea médica de laboratorio; el ID `28` fue retirado y el ledger terminó completado, pero no acredita el contrato vigente de B21r. |
+| B21r | BLOCKED_MISSING_BEFORE_AFTER_READBACK | Rev7 espera una línea médica de membresía preexistente; el fixture con `medical_item_id=28` es compatible. Falta comparar ID/estado antes y después del DELETE de laboratorio en una nueva corrida de solo lectura. La incidencia `B21R_CART_CHANGED` y el reset final `completed` se conservan por separado. |
 
 No se suman R02c ni R03: permanecen pendientes del canal OTP QA. El manifiesto
 legacy `id=2` y los casos fuera de esta ventana no fueron objeto de reset.
