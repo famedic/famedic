@@ -22,11 +22,11 @@ operativa. Por ello no consta una verificación exitosa del challenge, ni
 grant, liga segura o descarga final en staging. R02c no se acredita como
 `PASS_QA`.
 
-Estado de limpieza remota: **`UNVERIFIED_PENDING_CUSTODY_RESTORE`**. La
-restauración de la custodia remota no devolvió confirmación verificable en
-esta sesión; no se afirma que los accesos temporales hayan quedado revocados.
-No se ejecutó un reset general ni se tocaron fixtures ajenos. Esta limitación
-de trazabilidad debe resolverse antes de cerrar la ventana.
+En el corte original, el readback remoto de restauración quedó pendiente.
+Ese punto ya fue resuelto en un cierre posterior y acotado al mismo folio:
+[`evidence-r02c-custody-closeout-20261204.md`](evidence-r02c-custody-closeout-20261204.md).
+La custodia terminó en `status=restored`; no se ejecutó un reset general ni
+se tocaron fixtures ajenos.
 
 ## Resultado Docker reproducible
 
@@ -51,8 +51,8 @@ tokens, teléfonos ni ligas firmadas.
 
 ## Accesos, challenges y limpieza
 
-- Accesos: se aplicó custodia temporal QA para el intento de staging; la
-  revocación remota no quedó confirmada y permanece pendiente de readback.
+- Accesos: se aplicó custodia temporal QA para el intento de staging y luego
+  se restauró por el procedimiento oficial acotado al folio.
 - Challenge: el runner alcanzó la solicitud de SMS/challenge; no consta
   challenge verificado ni grant emitido en staging.
 - Docker: limpieza completa del stack, Redis, MySQL y volumen desechable.

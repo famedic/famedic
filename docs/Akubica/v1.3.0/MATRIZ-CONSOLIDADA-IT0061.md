@@ -90,6 +90,12 @@ aserciones con código 0. No se suma a `PASS_QA`. La custodia remota y su
 readback final quedaron sin confirmación verificable, por lo que la limpieza
 de staging no se presenta como cerrada.
 
+El cierre posterior de esa custodia quedó documentado en
+[`evidence-r02c-custody-closeout-20261204.md`](evidence-r02c-custody-closeout-20261204.md):
+la custodia activa se atribuyó por folio e IDs y se restauró únicamente con
+`qa:phone-custody --restore`; el readback final fue `status=restored`. Esto
+cierra la custodia, pero no cambia el estado funcional ni el conteo QA de R02c.
+
 El plan selectivo para cerrar estas brechas está en
 [`PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md`](PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md).
 
