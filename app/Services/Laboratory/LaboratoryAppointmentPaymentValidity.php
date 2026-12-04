@@ -4,6 +4,7 @@ namespace App\Services\Laboratory;
 
 use App\Models\LaboratoryAppointment;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Regla única de vigencia para pagar con una cita confirmada de laboratorio.
@@ -89,6 +90,43 @@ class LaboratoryAppointmentPaymentValidity
     public function paymentBlockedMissingScheduleMessage(): string
     {
         return 'Tu cita está confirmada pero aún no tiene una fecha programada. Nuestro equipo debe asignarla antes de que puedas continuar con el pago.';
+    }
+
+    /**
+     * Confirmada, sin compra y con la fecha de cita ya vencida.
+     * El checkout puede seguir tomándola como cita activa si no tiene cart_id.
+     */
+    public function isObsoleteUnpaid(LaboratoryAppointment $appointment): bool
+    {
+        if ($appointment->trashed() || $appointment->laboratory_purchase_id !== null) {
+            return false;
+        }
+
+        if (! $this->isConfirmed($appointment) || ! $this->hasScheduledDate($appointment)) {
+            return false;
+        }
+
+        return $this->isPastPaymentDeadline($appointment);
+    }
+
+    public function applyObsoleteUnpaid(Builder $query): Builder
+    {
+        $now = now(self::TIMEZONE);
+        $startOfToday = $now->copy()->startOfDay();
+
+        return $query
+            ->whereNotNull('confirmed_at')
+            ->whereNull('laboratory_purchase_id')
+            ->whereNotNull('appointment_date')
+            ->where(function (Builder $query) use ($now, $startOfToday) {
+                $query->where(function (Builder $query) use ($now) {
+                    $query->whereRaw("TIME(appointment_date) <> '00:00:00'")
+                        ->where('appointment_date', '<', $now);
+                })->orWhere(function (Builder $query) use ($startOfToday) {
+                    $query->whereRaw("TIME(appointment_date) = '00:00:00'")
+                        ->where('appointment_date', '<', $startOfToday);
+                });
+            });
     }
 
     private function treatsAsDateOnly(CarbonInterface $scheduled): bool

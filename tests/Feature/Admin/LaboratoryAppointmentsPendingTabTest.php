@@ -1365,3 +1365,115 @@ test('usuario no autenticado no puede ejecutar bulk delete', function () {
 
     expect($appointment->fresh())->not->toBeNull();
 });
+
+
+test('pestaña obsoletas lista citas confirmadas sin compra con fecha vencida', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00', 'America/Monterrey'));
+
+    $admin = pendingTabConciergeAdmin();
+    $obsolete = pendingTabAppointment([
+        'confirmed_at' => Carbon::parse('2025-12-05 15:26:20', 'America/Monterrey'),
+        'appointment_date' => Carbon::parse('2025-12-10 14:00:00', 'America/Monterrey'),
+        'created_at' => Carbon::parse('2025-12-04 11:37:28', 'America/Monterrey'),
+        'patient_name' => 'teresa de jesus',
+        'patient_paternal_lastname' => 'perez',
+        'patient_maternal_lastname' => 'velazquez',
+        'brand' => LaboratoryBrand::OLAB,
+    ]);
+
+    $stillValid = pendingTabAppointment([
+        'confirmed_at' => now(),
+        'appointment_date' => now()->addDays(3)->setTime(10, 0),
+    ]);
+
+    $unconfirmed = pendingTabAppointment([
+        'confirmed_at' => null,
+        'appointment_date' => Carbon::parse('2025-01-01 10:00:00', 'America/Monterrey'),
+    ]);
+
+    $paidUser = User::factory()->withRegularCustomer()->create();
+    $paid = pendingTabAppointmentForCustomer($paidUser, [
+        'confirmed_at' => Carbon::parse('2025-12-05 15:26:20', 'America/Monterrey'),
+        'appointment_date' => Carbon::parse('2025-12-10 14:00:00', 'America/Monterrey'),
+        'laboratory_purchase_id' => pendingTabPurchase($paidUser->customer->id)->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.laboratory-appointments.index', ['view' => 'obsolete']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.view', 'obsolete')
+            ->where('obsoleteCount', 1)
+            ->has('laboratoryAppointments.data', 1)
+            ->where('laboratoryAppointments.data.0.id', $obsolete->id));
+
+    expect([$stillValid->id, $unconfirmed->id, $paid->id])->not->toContain($obsolete->id);
+
+    $this->actingAs($admin)
+        ->get(route('admin.laboratory-appointments.show', $obsolete))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('laboratoryAppointment.is_obsolete', true));
+
+    Carbon::setTestNow();
+});
+
+test('pestaña obsoletas encuentra por la cuenta aunque el paciente de la cita sea otro', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00', 'America/Monterrey'));
+
+    $admin = pendingTabConciergeAdmin();
+    $obsolete = pendingTabAppointment([
+        'confirmed_at' => Carbon::parse('2025-12-05 15:26:20', 'America/Monterrey'),
+        'appointment_date' => Carbon::parse('2025-12-10 14:00:00', 'America/Monterrey'),
+        'created_at' => Carbon::parse('2025-12-04 11:37:28', 'America/Monterrey'),
+        'patient_name' => 'teresa de jesus',
+        'patient_paternal_lastname' => 'perez',
+        'patient_maternal_lastname' => 'velazquez',
+    ]);
+    $obsolete->customer->user->forceFill([
+        'name' => 'samai',
+        'email' => 'samai.rios@example.test',
+    ])->save();
+
+    $this->actingAs($admin)
+        ->get(route('admin.laboratory-appointments.index', [
+            'view' => 'obsolete',
+            'search' => 'samai',
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.view', 'obsolete')
+            ->has('laboratoryAppointments.data', 1)
+            ->where('laboratoryAppointments.data.0.id', $obsolete->id));
+
+    $this->actingAs($admin)
+        ->get(route('admin.laboratory-appointments.index', [
+            'view' => 'list',
+            'date_range' => 'last_7_days',
+            'completed' => 'true',
+            'search' => 'samai',
+        ]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('laboratoryAppointments.total', 0));
+
+    Carbon::setTestNow();
+});
+
+test('eliminar una cita obsoleta confirmada regresa a la pestaña obsoletas', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:00', 'America/Monterrey'));
+
+    $admin = pendingTabConciergeAdmin();
+    $obsolete = pendingTabAppointment([
+        'confirmed_at' => Carbon::parse('2025-12-05 15:26:20', 'America/Monterrey'),
+        'appointment_date' => Carbon::parse('2025-12-10 14:00:00', 'America/Monterrey'),
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.laboratory-appointments.destroy', $obsolete))
+        ->assertRedirect(route('admin.laboratory-appointments.index', ['view' => 'obsolete']));
+
+    expect(LaboratoryAppointment::withTrashed()->find($obsolete->id)?->trashed())->toBeTrue();
+
+    Carbon::setTestNow();
+});

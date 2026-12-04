@@ -25,6 +25,7 @@ use App\Models\LaboratoryAppointment;
 use App\Models\LaboratoryStore;
 use App\Notifications\LaboratoryAppointmentConfirmedPendingPayment;
 use App\Notifications\LaboratoryAppointmentUpdatedByConcierge;
+use App\Services\Laboratory\LaboratoryAppointmentPaymentValidity;
 use App\Services\Laboratory\LaboratoryCheckoutFlowEligibility;
 use App\Services\LaboratoryAppointments\PendingConciergeAppointmentQuery;
 use Carbon\Carbon;
@@ -43,6 +44,7 @@ class LaboratoryAppointmentController extends Controller
         BuildLaboratoryAppointmentDashboardDataAction $buildLaboratoryAppointmentDashboardDataAction,
         EnrichLaboratoryAppointmentIndexRowAction $enrichIndexRow,
         EnrichLaboratoryAppointmentPendingRowAction $enrichPendingRow,
+        LaboratoryAppointmentPaymentValidity $appointmentPaymentValidity,
     ) {
         $view = $request->get('view', 'list');
 
@@ -63,6 +65,9 @@ class LaboratoryAppointmentController extends Controller
         $filters['view'] = $view;
 
         $pendingCount = LaboratoryAppointment::query()->awaitingConcierge()->count();
+        $obsoleteCount = $appointmentPaymentValidity
+            ->applyObsoleteUnpaid(LaboratoryAppointment::query())
+            ->count();
         $appointmentSummary = null;
 
         $dashboard = null;
@@ -147,6 +152,23 @@ class LaboratoryAppointmentController extends Controller
             if ($priorityFilter) {
                 $filters['priority_filter'] = $priorityFilter;
             }
+        } elseif ($view === 'obsolete') {
+            $queryFilters = collect($request->only(['search', 'brand']))->filter()->all();
+
+            $appointmentsQuery = LaboratoryAppointment::query()
+                ->with([
+                    'customer.user',
+                    'laboratoryStore',
+                ])
+                ->filter($queryFilters);
+
+            $appointmentPaymentValidity->applyObsoleteUnpaid($appointmentsQuery);
+
+            $laboratoryAppointments = $appointmentsQuery
+                ->orderBy('appointment_date')
+                ->orderBy('id')
+                ->paginate()
+                ->withQueryString();
         } else {
             $queryFilters = collect($request->only([
                 'search',
@@ -211,6 +233,7 @@ class LaboratoryAppointmentController extends Controller
             'dashboard' => $dashboard,
             'appointmentSummary' => $appointmentSummary,
             'pendingCount' => $pendingCount,
+            'obsoleteCount' => $obsoleteCount,
             'canDeleteOld' => (bool) $request->user()->administrator?->hasRole('Administrador'),
             'brands' => collect(LaboratoryBrand::cases())
                 ->map(fn (LaboratoryBrand $brand) => [
@@ -413,6 +436,11 @@ class LaboratoryAppointmentController extends Controller
         $checkoutProgress = $buildCheckoutProgress($laboratoryAppointment);
         $prepareCheckoutPaymentLink = app(PrepareLaboratoryCheckoutPaymentLinkAction::class);
 
+        $laboratoryAppointment->setAttribute(
+            'is_obsolete',
+            app(LaboratoryAppointmentPaymentValidity::class)->isObsoleteUnpaid($laboratoryAppointment),
+        );
+
         return Inertia::render('Admin/LaboratoryAppointment', [
             'laboratoryAppointment' => $laboratoryAppointment,
             'laboratoryStores' => LaboratoryStore::ofBrand($laboratoryAppointment->brand)->orderBy('name')->get(),
@@ -591,12 +619,19 @@ class LaboratoryAppointmentController extends Controller
         return true;
     }
 
-    public function destroy(DestroyLaboratoryAppointmentRequest $request, LaboratoryAppointment $laboratoryAppointment)
-    {
+    public function destroy(
+        DestroyLaboratoryAppointmentRequest $request,
+        LaboratoryAppointment $laboratoryAppointment,
+        LaboratoryAppointmentPaymentValidity $appointmentPaymentValidity,
+    ) {
+        $returnToObsolete = $appointmentPaymentValidity->isObsoleteUnpaid($laboratoryAppointment);
+
         $laboratoryAppointment->delete();
 
-        return redirect()->route('admin.laboratory-appointments.index')
-            ->flashMessage('Cita eliminada exitosamente.');
+        return redirect()->route(
+            'admin.laboratory-appointments.index',
+            $returnToObsolete ? ['view' => 'obsolete'] : [],
+        )->flashMessage('Cita eliminada exitosamente.');
     }
 
     public function bulkDelete(

@@ -17,7 +17,7 @@ class IndexLaboratoryAppointmentRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:255'],
             'completed' => ['nullable', 'in:,true,false'],
-            'view' => ['nullable', 'in:list,dashboard,pending'],
+            'view' => ['nullable', 'in:list,dashboard,pending,obsolete'],
             'pending_sort' => ['nullable', 'in:priority,oldest,newest'],
             'priority_filter' => ['nullable', 'in:recent,active_cart,without_recent_activity'],
             'start_date' => ['nullable', 'date'],

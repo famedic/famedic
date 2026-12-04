@@ -292,7 +292,7 @@ export default function LaboratoryAppointment({
 				hasPaidLaboratoryPurchase={hasPaidLaboratoryPurchase}
 				compact
 			/>
-			{!laboratoryAppointment.confirmed_at && (
+			{(!laboratoryAppointment.confirmed_at || laboratoryAppointment.is_obsolete) && (
 				<Button
 					outline
 					dusk="deleteLaboratoryAppointment"

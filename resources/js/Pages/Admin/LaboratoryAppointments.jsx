@@ -12,6 +12,7 @@ import {
 	ChatBubbleLeftRightIcon,
 	FunnelIcon,
 	EyeIcon,
+	TrashIcon,
 } from "@heroicons/react/16/solid";
 import { BuildingStorefrontIcon } from "@heroicons/react/24/solid";
 import { PresentationChartLineIcon } from "@heroicons/react/24/outline";
@@ -51,6 +52,7 @@ import FilterCountBadge from "@/Components/Admin/FilterCountBadge";
 import StatusBadge from "@/Components/StatusBadge";
 import DateFilter from "@/Components/Filters/DateFilter";
 import LaboratoryAppointmentsDashboard from "@/Components/Admin/LaboratoryAppointmentsDashboard";
+import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
 
 function dateRangePresetLabel(preset) {
 	switch (preset) {
@@ -94,6 +96,7 @@ export default function LaboratoryAppointments({
 	appointmentSummary,
 	brands,
 	pendingCount = 0,
+	obsoleteCount = 0,
 	canDeleteOld = false,
 }) {
 	const { auth } = usePage().props;
@@ -150,7 +153,7 @@ export default function LaboratoryAppointments({
 	const updateResults = (e) => {
 		e.preventDefault();
 		if (!processing && showUpdateButton) {
-			const query = Object.fromEntries(
+			let query = Object.fromEntries(
 				Object.entries(data).filter(
 					([key, value]) =>
 						value !== "" &&
@@ -159,6 +162,14 @@ export default function LaboratoryAppointments({
 						key !== "page",
 				),
 			);
+
+			if (data.view === "obsolete") {
+				query = {
+					view: "obsolete",
+					...(data.search ? { search: data.search } : {}),
+					...(data.brand ? { brand: data.brand } : {}),
+				};
+			}
 
 			get(route("admin.laboratory-appointments.index", query), {
 				replace: true,
@@ -177,6 +188,12 @@ export default function LaboratoryAppointments({
 
 		if (view === "pending") {
 			return PENDING_FILTER_KEYS.some(
+				(key) => (data[key] || "") !== (filters[key] || ""),
+			);
+		}
+
+		if (view === "obsolete") {
+			return ["search", "brand"].some(
 				(key) => (data[key] || "") !== (filters[key] || ""),
 			);
 		}
@@ -330,6 +347,10 @@ export default function LaboratoryAppointments({
 			return ["start_date", "end_date"].filter((key) => filters[key]).length;
 		}
 
+		if (view === "obsolete") {
+			return ["search", "brand"].filter((key) => filters[key]).length;
+		}
+
 		if (view === "pending") {
 			return PENDING_FILTER_KEYS.filter((key) => {
 				if (!filters[key]) {
@@ -373,6 +394,12 @@ export default function LaboratoryAppointments({
 		pending_sort: data.pending_sort || "priority",
 		priority_filter: data.priority_filter || undefined,
 		view: "pending",
+	});
+
+	const obsoleteTabHref = route("admin.laboratory-appointments.index", {
+		search: data.search || undefined,
+		brand: data.brand || undefined,
+		view: "obsolete",
 	});
 
 	const dashboardTabHref = route("admin.laboratory-appointments.index", {
@@ -433,6 +460,18 @@ export default function LaboratoryAppointments({
 								)}
 							</Button>
 							<Button
+								href={obsoleteTabHref}
+								outline={view !== "obsolete"}
+								className="shrink-0 rounded-lg !border-0"
+							>
+								Obsoletas
+								{obsoleteCount > 0 && (
+									<Badge color="amber" className="ml-1.5">
+										{obsoleteCount}
+									</Badge>
+								)}
+							</Button>
+							<Button
 								href={dashboardTabHref}
 								outline={view !== "dashboard"}
 								className="shrink-0 rounded-lg !border-0"
@@ -442,6 +481,15 @@ export default function LaboratoryAppointments({
 							</Button>
 						</div>
 					</div>
+
+					{view === "obsolete" && (
+						<Text className="mt-4 max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
+							Citas confirmadas, sin compra y con la fecha ya vencida.
+							No aparecen en Solicitadas ni en Confirmadas porque quedaron
+							fuera del periodo. Ábrelas aquí para eliminarlas y que el
+							checkout deje de usarlas.
+						</Text>
+					)}
 
 					{(view === "list" || view === "pending") && (
 						<AppointmentKpiStrip
@@ -500,6 +548,12 @@ export default function LaboratoryAppointments({
 						</div>
 					)}
 
+					{view === "obsolete" && (
+						<div className="mt-5 border-t border-zinc-100 pt-5 dark:border-zinc-800">
+							<ObsoleteFilters data={data} setData={setData} brands={brands} />
+						</div>
+					)}
+
 					{view === "dashboard" && (
 						<div className="mt-5 space-y-4 border-t border-zinc-100 pt-5 dark:border-zinc-800">
 							<Text className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -539,6 +593,13 @@ export default function LaboratoryAppointments({
 					<LaboratoryAppointmentsList
 						laboratoryAppointments={laboratoryAppointments}
 						filters={filters}
+						filterBadges={filterBadges}
+					/>
+				)}
+
+				{view === "obsolete" && (
+					<LaboratoryAppointmentsObsoleteList
+						laboratoryAppointments={laboratoryAppointments}
 						filterBadges={filterBadges}
 					/>
 				)}
@@ -1540,6 +1601,187 @@ function LaboratoryAppointmentsPendingList({
 					</Button>
 				</DialogActions>
 			</Dialog>
+		</>
+	);
+}
+
+
+function ObsoleteFilters({ data, setData, brands }) {
+	return (
+		<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+			<ListboxFilter
+				label="Marca de laboratorio"
+				value={data.brand}
+				onChange={(value) => setData("brand", value)}
+			>
+				<ListboxOption value="" className="group">
+					<ArchiveBoxIcon />
+					<ListboxLabel>Todas</ListboxLabel>
+				</ListboxOption>
+				{(brands || []).map((brand) => (
+					<ListboxOption
+						key={brand.value}
+						value={brand.value}
+						className="group"
+					>
+						<BuildingStorefrontIcon />
+						<ListboxLabel>{brand.label}</ListboxLabel>
+					</ListboxOption>
+				))}
+			</ListboxFilter>
+		</div>
+	);
+}
+
+function LaboratoryAppointmentsObsoleteList({
+	laboratoryAppointments,
+	filterBadges,
+}) {
+	const [appointmentToDelete, setAppointmentToDelete] = useState(null);
+	const { delete: destroy, processing } = useForm({});
+
+	const deleteAppointment = () => {
+		if (!appointmentToDelete || processing) {
+			return;
+		}
+
+		destroy(
+			route("admin.laboratory-appointments.destroy", appointmentToDelete.id),
+			{
+				preserveScroll: true,
+				onFinish: () => setAppointmentToDelete(null),
+			},
+		);
+	};
+
+	if (laboratoryAppointments.data.length === 0) {
+		return (
+			<EmptyListCard
+				heading="No hay citas obsoletas."
+				message="Aquí aparecen las citas confirmadas sin compra cuya fecha ya pasó."
+			/>
+		);
+	}
+
+	return (
+		<>
+			<SearchResultsWithFilters
+				paginatedData={laboratoryAppointments}
+				filterBadges={filterBadges}
+			/>
+
+			<PaginatedTable paginatedData={laboratoryAppointments}>
+				<Table className="[--gutter:theme(spacing.4)] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+					<TableHead>
+						<TableRow>
+							<TableHeader>Paciente</TableHeader>
+							<TableHeader>Cita</TableHeader>
+							<TableHeader>Cuenta</TableHeader>
+							<TableHeader>Laboratorio</TableHeader>
+							<TableHeader className="text-right">Acción</TableHeader>
+						</TableRow>
+					</TableHead>
+					<TableBody>
+						{laboratoryAppointments.data.map((laboratoryAppointment) => (
+							<TableRow
+								key={laboratoryAppointment.id}
+								href={route(
+									"admin.laboratory-appointments.show",
+									laboratoryAppointment.id,
+								)}
+								title={`Cita #${laboratoryAppointment.id}`}
+								dusk={`obsoleteLaboratoryAppointment-${laboratoryAppointment.id}`}
+							>
+								<TableCell>
+									<Text>
+										<Strong>
+											{laboratoryAppointment.patient_full_name ||
+												laboratoryAppointment.customer?.user
+													?.full_name ||
+												"—"}
+										</Strong>
+									</Text>
+									<Text className="text-xs text-zinc-500">
+										Cita #{laboratoryAppointment.id}
+									</Text>
+								</TableCell>
+								<TableCell>
+									<Text className="text-sm">
+										{laboratoryAppointment.formatted_appointment_date ||
+											"—"}
+									</Text>
+									<Text className="text-xs text-zinc-500">
+										Confirmada{" "}
+										{laboratoryAppointment.formatted_confirmed_at ||
+											"—"}
+									</Text>
+								</TableCell>
+								<TableCell>
+									<Text className="text-sm">
+										{laboratoryAppointment.customer?.user?.email ||
+											"—"}
+									</Text>
+									{laboratoryAppointment.patient_full_phone && (
+										<Text className="text-xs text-zinc-500">
+											{laboratoryAppointment.patient_full_phone}
+										</Text>
+									)}
+								</TableCell>
+								<TableCell>
+									<LaboratoryBrandCard
+										className="w-24 p-2"
+										src={
+											"/images/gda/GDA-" +
+											String(laboratoryAppointment.brand).toUpperCase() +
+											".png"
+										}
+									/>
+								</TableCell>
+								<TableCell className="text-right">
+									<span
+										className="relative z-10 inline-flex gap-2"
+										onClick={(event) => event.stopPropagation()}
+									>
+										<Button
+											href={route(
+												"admin.laboratory-appointments.show",
+												laboratoryAppointment.id,
+											)}
+											outline
+										>
+											<EyeIcon />
+											Ver
+										</Button>
+										<Button
+											type="button"
+											color="red"
+											onClick={() =>
+												setAppointmentToDelete(laboratoryAppointment)
+											}
+										>
+											<TrashIcon />
+											Eliminar
+										</Button>
+									</span>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</PaginatedTable>
+
+			<DeleteConfirmationModal
+				isOpen={!!appointmentToDelete}
+				close={() => setAppointmentToDelete(null)}
+				title="Eliminar cita obsoleta"
+				description={
+					appointmentToDelete
+						? `La cita #${appointmentToDelete.id} de ${appointmentToDelete.patient_full_name || "este paciente"} dejará de usarse en el checkout.`
+						: "¿Eliminar esta cita?"
+				}
+				processing={processing}
+				destroy={deleteAppointment}
+			/>
 		</>
 	);
 }
