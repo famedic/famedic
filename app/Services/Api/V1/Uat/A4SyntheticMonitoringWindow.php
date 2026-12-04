@@ -119,12 +119,40 @@ final class A4SyntheticMonitoringWindow
             return null;
         }
 
+        $ledger = self::readAuthoritativeLedger($namespace);
+        if (($ledger['status'] ?? null) === 'completed') {
+            return null;
+        }
+
         $membershipNone = (int) data_get($manifest->metadata, 'ids.customers.membership_none', 0);
         if ($membershipNone < 1 || $membershipNone !== (int) $customer->id) {
             return null;
         }
 
         return new self($manifest, $customer);
+    }
+
+    /**
+     * Reopen a completed A4 cycle before a fixture write can trigger the
+     * laboratory observer. The enclosing DB transaction rolls this marker
+     * back if materialization or ledger persistence fails.
+     */
+    public static function reopenForApply(string $namespace): void
+    {
+        $ledger = self::readAuthoritativeLedger($namespace);
+        if (($ledger['status'] ?? null) !== 'completed') {
+            return;
+        }
+
+        $historical = $ledger;
+        unset($historical['previous_completed_ledger']);
+        $ledger['previous_completed_ledger'] = $historical;
+        $ledger['status'] = 'active';
+        $ledger['resources_absent'] = false;
+        unset($ledger['category_id'], $ledger['category_created'], $ledger['test_id'], $ledger['item_id']);
+        $ledger['monitoring_cart_id'] = null;
+        $ledger['monitoring_cart_item_ids'] = [];
+        self::persistLedger($namespace, $ledger);
     }
 
     /**
