@@ -581,6 +581,14 @@ def run(plan: Path, base_url: str, output: Path, timeout: float = 5.0, mode: str
             raise RunnerError("LEO_NEGATIVE_WRITES_NOT_AUTHORIZED")
     if mode == "qa" and any(case.writes for case in requests) and not cleanup:
         raise RunnerError("CLEANUP_PLAN_REQUIRED")
+    output.write_text(json.dumps({
+        "schema": "it0061-functional-window-2-http.v1",
+        "state": "IN_PROGRESS",
+        "cleanup_status": "UNVERIFIED",
+        "requests": [],
+        "cleanup": [],
+        "comparisons": [],
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     aliases = {alias for case in requests + cleanup for alias in (case.bearer_alias, case.machine_alias) if alias}
     credential_scenario = data.get("credential_scenario", "functional-window-2")
     if not isinstance(credential_scenario, str):

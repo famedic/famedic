@@ -344,6 +344,22 @@ class HttpRunnerTests(unittest.TestCase):
                 load_plan(plan)
             self.assertEqual(Handler.calls, [])
 
+    def test_in_progress_report_is_written_before_requests_or_credentials(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            plan = root / "plan.json"
+            output = root / "missing" / "report.json"
+            plan.write_text(json.dumps({
+                "requests": [{
+                    "id": "B19", "method": "POST", "path": "/b19",
+                    "expected_status": 201,
+                }],
+                "cleanup": [],
+            }), encoding="utf-8")
+            with self.assertRaises(FileNotFoundError):
+                run(plan, self.base, output)
+            self.assertEqual(Handler.calls, [])
+
     def test_b19_201_captures_items_id_and_registers_cleanup_id(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
