@@ -434,7 +434,7 @@ final class AkubicaUatAccessProvisioner
         $ids = (array) data_get($manifest->metadata, 'ids.users', []);
         $roles = match ($scenario) {
             self::WINDOW2_MEMBERSHIP_SCENARIO => ['membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'],
-            self::WINDOW2_INDEPENDENT_SCENARIO => ['membership_regular'],
+            self::WINDOW2_INDEPENDENT_SCENARIO => ['membership_regular', 'membership_none'],
             default => ['membership_regular', 'membership_none'],
         };
         $userIds = collect($roles)->mapWithKeys(fn (string $role): array => [$role => (int) ($ids[$role] ?? 0)])->all();
@@ -506,6 +506,7 @@ final class AkubicaUatAccessProvisioner
         if ($scenario === self::WINDOW2_INDEPENDENT_SCENARIO) {
             return [
                 ['key' => 'native_membership_regular', 'kind' => 'native', 'role' => 'membership_regular', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_regular'], 'brands' => ['olab']],
+                ['key' => 'native_membership_none', 'kind' => 'native', 'role' => 'membership_none', 'caps' => self::WINDOW2_CAPABILITIES['native_membership_none'], 'brands' => ['olab']],
             ];
         }
 

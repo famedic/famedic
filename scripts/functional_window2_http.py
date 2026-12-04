@@ -174,6 +174,7 @@ class Case:
     headers: dict[str, str] | None = None
     register_id_path: str | None = None
     functional_case: bool = False
+    readback: dict[str, Any] | None = None
 
 
 def _origin(url: str) -> tuple[str, str, int | None]:
@@ -210,6 +211,7 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
                 raise RunnerError("METHOD_INVALID")
             if not isinstance(path_value, str) or not path_value.startswith("/") or "//" in path_value:
                 raise RunnerError("PATH_INVALID")
+            _validate_cart_route(method.upper(), path_value)
             if isinstance(expected, int):
                 expected = [expected]
             if not isinstance(expected, list) or not expected or any(type(x) is not int or x < 100 or x > 599 for x in expected):
@@ -263,7 +265,28 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
             functional_case = raw.get("functional_case", False)
             if type(functional_case) is not bool:
                 raise RunnerError("FUNCTIONAL_CASE_FLAG_INVALID")
-            result.append(Case(case_id, method.upper(), path_value, tuple(expected), body, writes, bearer_alias, machine_alias, assertions, inventory_ref, source_case, register_after_success, unregister_after_success, headers, register_id_path, functional_case))
+            readback = raw.get("readback")
+            if readback is not None:
+                if not isinstance(readback, dict):
+                    raise RunnerError("READBACK_INVALID")
+                rb_method = readback.get("method", "GET")
+                rb_path = readback.get("path")
+                rb_expected = readback.get("expected_status")
+                if rb_method != "GET" or not isinstance(rb_path, str) or not rb_path.startswith("/") or "//" in rb_path:
+                    raise RunnerError("READBACK_INVALID")
+                _validate_cart_route("GET", rb_path)
+                if isinstance(rb_expected, int):
+                    rb_expected = [rb_expected]
+                if not isinstance(rb_expected, list) or not rb_expected or any(type(x) is not int or x < 100 or x > 599 for x in rb_expected):
+                    raise RunnerError("READBACK_INVALID")
+                rb_assertions = readback.get("assertions")
+                if rb_assertions is not None and not isinstance(rb_assertions, dict):
+                    raise RunnerError("READBACK_INVALID")
+                rb_id_path = readback.get("id_path")
+                if rb_id_path is not None and (not isinstance(rb_id_path, str) or not re.fullmatch(r"[A-Za-z0-9_.]+", rb_id_path)):
+                    raise RunnerError("READBACK_INVALID")
+                readback = {"method": "GET", "path": rb_path, "expected": tuple(rb_expected), "assertions": rb_assertions, "id_path": rb_id_path}
+            result.append(Case(case_id, method.upper(), path_value, tuple(expected), body, writes, bearer_alias, machine_alias, assertions, inventory_ref, source_case, register_after_success, unregister_after_success, headers, register_id_path, functional_case, readback))
             seen.add(case_id)
         return result
 
@@ -284,6 +307,13 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
             raise RunnerError("SELECTION_COUNT_MISMATCH")
     _validate_comparisons(data.get("comparisons", []), {case.case_id for case in requests})
     return requests, cleanup
+
+
+def _validate_cart_route(method: str, path: str) -> None:
+    """Require explicit service-line URLs for laboratory and medical carts."""
+    parsed = urlsplit(path)
+    if parsed.path == "/cart" and method == "GET" and parsed.query == "service_line=laboratory":
+        raise RunnerError("LAB_CART_BRAND_REQUIRED")
 
 
 def _validate_comparisons(raw: Any, request_ids: set[str]) -> None:
@@ -458,6 +488,20 @@ def _observed_asserted_headers(
     return observed
 
 
+def _project_response_error(body: Any) -> dict[str, Any]:
+    """Project only the sanitised error metadata needed for QA evidence."""
+    if not isinstance(body, dict) or not isinstance(body.get("error"), dict):
+        return {}
+    error = body["error"]
+    projected: dict[str, Any] = {}
+    if isinstance(error.get("code"), str):
+        projected["error_code"] = error["code"]
+    fields = error.get("fields")
+    if isinstance(fields, dict):
+        projected["error_fields"] = sorted(key for key in fields if isinstance(key, str))
+    return projected
+
+
 def _assert_response(body: Any, assertions: dict[str, Any] | None, response_headers: dict[str, str] | None = None) -> str | None:
     if not assertions:
         return None
@@ -581,6 +625,14 @@ def run(plan: Path, base_url: str, output: Path, timeout: float = 5.0, mode: str
             raise RunnerError("LEO_NEGATIVE_WRITES_NOT_AUTHORIZED")
     if mode == "qa" and any(case.writes for case in requests) and not cleanup:
         raise RunnerError("CLEANUP_PLAN_REQUIRED")
+    output.write_text(json.dumps({
+        "schema": "it0061-functional-window-2-http.v1",
+        "state": "IN_PROGRESS",
+        "cleanup_status": "UNVERIFIED",
+        "requests": [],
+        "cleanup": [],
+        "comparisons": [],
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     aliases = {alias for case in requests + cleanup for alias in (case.bearer_alias, case.machine_alias) if alias}
     credential_scenario = data.get("credential_scenario", "functional-window-2")
     if not isinstance(credential_scenario, str):
@@ -611,24 +663,75 @@ def run(plan: Path, base_url: str, output: Path, timeout: float = 5.0, mode: str
                     resource_id = int(urlsplit(case.path).path.rsplit("/", 1)[-1])
                     inventory_provider.verify(data.get("inventory", {}).get("namespace", ""), resource_id, ref, metadata.get("expected_release_sha", ""))
                 status, duration, body, assertion_error, response_headers = _request(base_url, case, timeout, tls_context, credentials)
+                # Project the primary response before any optional readback.
+                # This preserves the POST HTTP/error even when the follow-up
+                # GET is needed to recover an omitted resource ID.
                 response_bodies[case.case_id] = body
                 ok = status in case.expected and assertion_error is None
+                result = {"id": case.case_id, "method": case.method, "path": case.path, "http_status": status, "ok": ok, "duration_ms": duration}
+                result.update(_project_response_error(body))
+                if assertion_error:
+                    result["assertion_error"] = assertion_error
+                observed_headers = _observed_asserted_headers(case.assertions, response_headers)
+                if observed_headers:
+                    result["observed_headers"] = observed_headers
+
+                recovered_id = None
+                if case.readback is not None:
+                    readback_case = Case(
+                        case_id=f"{case.case_id}.readback",
+                        method=case.readback["method"],
+                        path=case.readback["path"],
+                        expected=case.readback["expected"],
+                        bearer_alias=case.bearer_alias,
+                        machine_alias=case.machine_alias,
+                        assertions=case.readback["assertions"],
+                    )
+                    rb_status, rb_duration, rb_body, rb_assertion_error, _rb_headers = _request(base_url, readback_case, timeout, tls_context, credentials)
+                    response_bodies[readback_case.case_id] = rb_body
+                    rb_ok = rb_status in readback_case.expected and rb_assertion_error is None
+                    rb_result = {"id": readback_case.case_id, "method": "GET", "path": readback_case.path, "http_status": rb_status, "ok": rb_ok, "duration_ms": rb_duration}
+                    rb_result.update(_project_response_error(rb_body))
+                    if rb_assertion_error:
+                        rb_result["assertion_error"] = rb_assertion_error
+                    if case.readback.get("id_path"):
+                        candidate = _path_value(rb_body, case.readback["id_path"])
+                        if type(candidate) is int and candidate > 0:
+                            recovered_id = candidate
+                            rb_result["recovered_id"] = candidate
+                            if type(_path_value(body, case.register_id_path or "data.item.id")) is not int:
+                                resolved_body = body if isinstance(body, dict) else {}
+                                resolved_body.setdefault("data", {}).setdefault("item", {})["id"] = candidate
+                                response_bodies[case.case_id] = resolved_body
+                    result["readback"] = rb_result
+                    # A successful readback never upgrades a failed POST.
+                    if ok and not rb_ok:
+                        ok = False
+                        result["ok"] = False
+
                 if ok and case.register_after_success:
                     if inventory_provider is None or not case.inventory_ref:
                         raise InventoryProviderError("INVENTORY_PROVIDER_REQUIRED")
                     ref = data.get("inventory_records", {}).get(case.inventory_ref)
                     if not isinstance(ref, dict):
                         raise InventoryProviderError("INVENTORY_RECORD_MISSING")
-                    dynamic_id = _path_value(body, case.register_id_path or "data.item.id")
+                    primary_id = _path_value(body, case.register_id_path or "data.item.id")
+                    dynamic_id = primary_id
+                    if (type(dynamic_id) is not int or dynamic_id <= 0) and recovered_id is not None:
+                        dynamic_id = recovered_id
                     if type(dynamic_id) is not int or dynamic_id <= 0:
                         raise InventoryProviderError("HTTP_RESOURCE_ID_MISSING")
-                    inventory_provider.register(data.get("inventory", {}).get("namespace", ""), dynamic_id, ref, case.case_id, metadata.get("expected_release_sha", ""))
-                result = {"id": case.case_id, "method": case.method, "path": case.path, "http_status": status, "ok": ok, "duration_ms": duration}
-                if assertion_error:
-                    result["assertion_error"] = assertion_error
-                observed_headers = _observed_asserted_headers(case.assertions, response_headers)
-                if observed_headers:
-                    result["observed_headers"] = observed_headers
+                    inventory_provider.register(data.get("inventory", {}).get("namespace", ""), dynamic_id, ref, case.source_case or case.case_id, metadata.get("expected_release_sha", ""))
+                    if recovered_id is not None and (type(primary_id) is not int or primary_id <= 0):
+                        result["recovered_id"] = recovered_id
+                if ok and case.unregister_after_success:
+                    if inventory_provider is None or not case.inventory_ref:
+                        raise InventoryProviderError("INVENTORY_PROVIDER_REQUIRED")
+                    ref = data.get("inventory_records", {}).get(case.inventory_ref)
+                    if not isinstance(ref, dict):
+                        raise InventoryProviderError("INVENTORY_RECORD_MISSING")
+                    resource_id = int(urlsplit(case.path).path.rsplit("/", 1)[-1])
+                    inventory_provider.unregister(data.get("inventory", {}).get("namespace", ""), resource_id, ref, metadata.get("expected_release_sha", ""))
                 results.append(result)
                 if not ok:
                     exit_code = 1
