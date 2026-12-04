@@ -388,3 +388,16 @@ legacy permanecen sin cambios.
 El plan operativo requiere `credential_scenario=functional-window-2-memberships`
 para este bloque y no puede reutilizar aliases Leo del escenario general. R08
 permanece pendiente por falta de decisión de alcance aprobada.
+
+### Reintento B19/B21r con `membership_none`
+
+La ventana `QA-B2-B19-B21R-20261203-02` se activó para `84805018 /
+da6fddd5d363eaf2dd83f0cc0378fd3374935151`, con `native_membership_none` y
+cliente `13613`. El preflight pasó: `status=none`,
+`purchase_eligible=true`, `basic_annual` y carrito médico vacío.
+
+La línea de laboratorio `7710` se creó con HTTP `201`, pero el registro en
+ledger falló antes del POST de B19 (`LAB_LEDGER_REGISTER_FAILED`, salida 1).
+B19 quedó `BLOCKED_BEFORE_B19_POST`; B21r quedó `NOT_RUN`. Cleanup de
+fixtures y revocación terminaron con código 0 y el carrito médico quedó en
+0 líneas/total 0. No se suma `PASS_QA`.
