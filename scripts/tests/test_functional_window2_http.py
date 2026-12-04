@@ -77,7 +77,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.calls.append(("POST", self.path))
+        if self.path == "/b19":
+            payload = json.dumps({"data": {"items": [{"id": 4281, "item_type": "membership"}]}}).encode()
+            self.send_response(201)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         self.send_response(500 if self.path == "/cleanup-fail" else 204)
+        self.end_headers()
+
+    def do_DELETE(self):
+        self.calls.append(("DELETE", self.path))
+        self.send_response(204)
         self.end_headers()
 
 
@@ -96,7 +109,7 @@ class HttpRunnerTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.server.server_close()
 
-    def run_plan(self, plan, timeout=1, provider=None):
+    def run_plan(self, plan, timeout=1, provider=None, inventory_provider=None):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             plan_path = root / "plan.json"
@@ -105,6 +118,8 @@ class HttpRunnerTests(unittest.TestCase):
             command = [sys.executable, str(RUNNER), str(plan_path), "--base-url", self.base, "--output", str(out), "--timeout", str(timeout)]
             if provider:
                 command.extend(["--credential-command", str(provider)])
+            if inventory_provider:
+                command.extend(["--inventory-command", str(inventory_provider)])
             proc = subprocess.run(command, capture_output=True, text=True)
             return proc, json.loads(out.read_text(encoding="utf-8"))
 
@@ -328,6 +343,37 @@ class HttpRunnerTests(unittest.TestCase):
                 from scripts.functional_window2_http import load_plan
                 load_plan(plan)
             self.assertEqual(Handler.calls, [])
+
+    def test_b19_201_captures_items_id_and_registers_cleanup_id(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            inventory = root / "inventory.py"
+            inventory.write_text(
+                "import json,sys; x=json.load(sys.stdin); "
+                "record={'purpose':'cart-item-created-by-B19','owner':'customer:membership_regular'}; "
+                "print(json.dumps({'status': 'registered' if x['action']=='register' else ('verified' if x['action']=='verify' else 'unregistered'), 'namespace': x['namespace'], 'resource_id': x['resource_id'], **({} if x['action']=='unregister' else record), **({'purpose':record['purpose'],'owner':record['owner']} if x['action'] in ('register','verify') else {})}))\n",
+                encoding="utf-8",
+            )
+            plan = {
+                "inventory": {"namespace": "synthetic-b19"},
+                "inventory_records": {"B19": {"purpose": "cart-item-created-by-B19", "owner": "customer:membership_regular", "created": True}},
+                "requests": [{
+                    "id": "B19", "method": "POST", "path": "/b19", "expected_status": 201,
+                    "writes": True, "inventory_ref": "B19", "register_after_success": True,
+                    "register_id_path": "data.items.0.id",
+                }],
+                "cleanup": [{
+                    "id": "cleanup-b19", "method": "DELETE", "path": "/cart/items/{{B19.data.items.0.id}}",
+                    "expected_status": 204, "writes": True, "inventory_ref": "B19", "source_case": "B19",
+                    "unregister_after_success": True,
+                }],
+            }
+            proc, report = self.run_plan(plan, inventory_provider=f"{sys.executable} {inventory}")
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(Handler.calls, [("POST", "/b19"), ("DELETE", "/cart/items/4281")])
+            self.assertTrue(report["requests"][0]["ok"])
+            self.assertTrue(report["cleanup"][0]["ok"])
+            self.assertEqual(report["cleanup_status"], "PASS")
 
     def test_interrupt_keeps_failure_and_runs_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
