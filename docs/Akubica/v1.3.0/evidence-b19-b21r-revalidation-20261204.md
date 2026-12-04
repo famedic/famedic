@@ -53,3 +53,25 @@ lo cubra explícitamente, o proporcionar un namespace/carrito limpio para
 de laboratorio de la corrida quede atribuida al ledger antes de ejecutar el
 único POST de B19. Solo entonces puede continuar B21r con la comparación del
 mismo ID y estado médico antes y después del DELETE de laboratorio.
+
+## Revisión posterior — 2026-12-04 11:50 America/Mexico_City
+
+- `current` resolvió a `releases/84876981` y `REVISION` coincidió con
+  `a249228d258f39f980ba7c6b6803c0b571e3146e`.
+- El inventario oficial devolvió `INVENTORY_VERIFICATION_FAILED`: la
+  configuración cacheada de Laravel todavía esperaba `84701921` /
+  `da6fddd5d363eaf2dd83f0cc0378fd3374935151`. No se abrió una ventana ni se
+  ejecutó `apply`, `reset` de fixtures, custodia ni POST.
+- Los dry-runs de acceso, fixtures y B21r continuaron siendo de solo lectura y
+  reportaron plan válido; el dry-run de B21r identificó otro carrito/titular,
+  por lo que no se usó para B19/B21r.
+- En Docker local, con MySQL desechable autorizado, `APP_KEY` efímera y
+  `SCOUT_DRIVER=null`, la suite B19/B21/B26 terminó en `10 failed, 1 warning`;
+  las rutas reales respondieron `403` antes de las aserciones funcionales.
+  No hubo `500`, no se relajaron aserciones y el stack fue detenido.
+
+Este resultado no modifica la clasificación: B19 y B21r permanecen bloqueados
+y `10817` permanece intacto. Acción mínima: alinear por el procedimiento de QA
+la autorización/cache con `84876981` / `a249228d258f39f980ba7c6b6803c0b571e3146e`,
+o emitir una nueva autorización para ese candidato; después repetir el
+preflight antes de cualquier escritura.
