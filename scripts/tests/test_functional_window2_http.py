@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.calls.append(("GET", self.path))
         if self.path in {
-            "/cart?service_line=laboratory&brand=olab",
+            "/cart?brand=olab",
             "/cart?service_line=medical_services",
         }:
             payload = b'{"data":{"items":[{"id":5110,"status":"active"}],"totals":{"item_count":1}}}'
@@ -133,7 +133,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         self.calls.append(("DELETE", self.path))
-        if self.path == "/cart/items/5110":
+        if self.path == "/cart/items/5110?brand=olab":
             self.send_response(200)
             self.end_headers()
             return
@@ -492,7 +492,7 @@ class HttpRunnerTests(unittest.TestCase):
                 {
                     "id": "B21-lab-snapshot-before",
                     "method": "GET",
-                    "path": "/cart?service_line=laboratory",
+                    "path": "/cart?brand=olab",
                     "expected_status": 200,
                     "assertions": {"required_paths": ["data.items"]},
                 },
@@ -506,7 +506,7 @@ class HttpRunnerTests(unittest.TestCase):
                 {
                     "id": "B19-lab-snapshot-after",
                     "method": "GET",
-                    "path": "/cart?service_line=laboratory&brand=olab",
+                    "path": "/cart?brand=olab",
                     "expected_status": 200,
                     "assertions": {"required_paths": ["data.items"]},
                 },
@@ -520,7 +520,7 @@ class HttpRunnerTests(unittest.TestCase):
                 {
                     "id": "B21r-lab-delete",
                     "method": "DELETE",
-                    "path": "/cart/items/5110?service_line=laboratory",
+                    "path": "/cart/items/5110?brand=olab",
                     "expected_status": 200,
                     "inventory_ref": "LAB",
                 },
@@ -539,15 +539,36 @@ class HttpRunnerTests(unittest.TestCase):
             Handler.calls,
             [
                 ("POST", "/cart/items"),
-                ("GET", "/cart?service_line=laboratory&brand=olab"),
+                ("GET", "/cart?brand=olab"),
                 ("POST", "/cart/items"),
-                ("GET", "/cart?service_line=laboratory&brand=olab"),
+                ("GET", "/cart?brand=olab"),
                 ("GET", "/cart?service_line=medical_services"),
-                ("DELETE", "/cart/items/5110"),
+                ("DELETE", "/cart/items/5110?brand=olab"),
                 ("GET", "/cart?service_line=medical_services"),
             ],
         )
         self.assertTrue(all(item["ok"] for item in report["requests"]))
+
+    def test_invalid_laboratory_get_is_rejected_and_b16_keeps_medical_query(self):
+        from scripts.functional_window2_http import load_plan
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            invalid = root / "invalid.json"
+            invalid.write_text(json.dumps({
+                "requests": [{"id": "lab", "method": "GET", "path": "/cart?service_line=laboratory", "expected_status": 200}],
+                "cleanup": [],
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(RunnerError, "LAB_CART_BRAND_REQUIRED"):
+                load_plan(invalid)
+
+            valid = root / "valid.json"
+            valid.write_text(json.dumps({
+                "requests": [{"id": "B16", "method": "DELETE", "path": "/cart/items/5110?service_line=medical_services", "expected_status": 200}],
+                "cleanup": [],
+            }), encoding="utf-8")
+            requests, _ = load_plan(valid)
+            self.assertEqual(requests[0].path, "/cart/items/5110?service_line=medical_services")
 
     def test_interrupt_keeps_failure_and_runs_cleanup(self):
         with tempfile.TemporaryDirectory() as d:

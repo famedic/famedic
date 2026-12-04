@@ -24,7 +24,7 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -211,7 +211,7 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
                 raise RunnerError("METHOD_INVALID")
             if not isinstance(path_value, str) or not path_value.startswith("/") or "//" in path_value:
                 raise RunnerError("PATH_INVALID")
-            path_value = _canonicalize_cart_path(method.upper(), path_value)
+            _validate_cart_route(method.upper(), path_value)
             if isinstance(expected, int):
                 expected = [expected]
             if not isinstance(expected, list) or not expected or any(type(x) is not int or x < 100 or x > 599 for x in expected):
@@ -274,7 +274,7 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
                 rb_expected = readback.get("expected_status")
                 if rb_method != "GET" or not isinstance(rb_path, str) or not rb_path.startswith("/") or "//" in rb_path:
                     raise RunnerError("READBACK_INVALID")
-                rb_path = _canonicalize_cart_path("GET", rb_path)
+                _validate_cart_route("GET", rb_path)
                 if isinstance(rb_expected, int):
                     rb_expected = [rb_expected]
                 if not isinstance(rb_expected, list) or not rb_expected or any(type(x) is not int or x < 100 or x > 599 for x in rb_expected):
@@ -309,25 +309,11 @@ def load_plan(path: Path) -> tuple[list[Case], list[Case]]:
     return requests, cleanup
 
 
-def _canonicalize_cart_path(method: str, path: str) -> str:
-    """Use the API's exact laboratory-cart URLs.
-
-    The laboratory cart read requires the brand discriminator. Item DELETEs
-    are identified by path only; sending service_line as a query parameter is
-    rejected by the deployed route. Keep other paths and query parameters
-    unchanged.
-    """
+def _validate_cart_route(method: str, path: str) -> None:
+    """Require explicit service-line URLs for laboratory and medical carts."""
     parsed = urlsplit(path)
-    if parsed.path == "/cart" and method == "GET":
-        query = parse_qsl(parsed.query, keep_blank_values=True)
-        values = dict(query)
-        if values.get("service_line") == "laboratory" and "brand" not in values:
-            query.append(("brand", "olab"))
-            return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
-    if parsed.path.startswith("/cart/items/") and method == "DELETE":
-        query = [(key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True) if key != "service_line"]
-        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
-    return path
+    if parsed.path == "/cart" and method == "GET" and parsed.query == "service_line=laboratory":
+        raise RunnerError("LAB_CART_BRAND_REQUIRED")
 
 
 def _validate_comparisons(raw: Any, request_ids: set[str]) -> None:
