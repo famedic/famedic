@@ -401,3 +401,11 @@ ledger falló antes del POST de B19 (`LAB_LEDGER_REGISTER_FAILED`, salida 1).
 B19 quedó `BLOCKED_BEFORE_B19_POST`; B21r quedó `NOT_RUN`. Cleanup de
 fixtures y revocación terminaron con código 0 y el carrito médico quedó en
 0 líneas/total 0. No se suma `PASS_QA`.
+
+La ampliación posterior del mismo folio incorporó B12/B12r/B16/B21. El
+fixture de laboratorio usó el origen admitido de B21 (`purpose=cart-item-
+created-by-B21`, `source_case=B21`) y el prefijo de ventana correspondiente,
+pero su alta devolvió `422 VALIDATION_ERROR`. El POST único de membresía no
+se envió; B19 permanece `BLOCKED_BEFORE_B19_POST` y B21r `NOT_RUN`. Custodia,
+limpieza de fixtures y baseline finalizaron correctamente. No se suma
+`PASS_QA`.
