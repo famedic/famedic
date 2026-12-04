@@ -75,3 +75,15 @@ y `10817` permanece intacto. Acción mínima: alinear por el procedimiento de QA
 la autorización/cache con `84876981` / `a249228d258f39f980ba7c6b6803c0b571e3146e`,
 o emitir una nueva autorización para ese candidato; después repetir el
 preflight antes de cualquier escritura.
+
+## Readback de autorización — 2026-12-04 12:27 America/Mexico_City
+
+- `current`, `REVISION` e inventario volvieron a coincidir en
+  `84876981 / a249228d258f39f980ba7c6b6803c0b571e3146e` y el inventario
+  devolvió `status=verified`.
+- Laravel consume `QA-B2-B19-B21R-20261204-01`, vigente hasta las 12:35:28,
+  con alcance exclusivo B19/B21r/B21, `membership_none`, custodia, limpieza y
+  revocación. No incluye B09, B14 ni B26.
+- Por el alcance y el margen restante no se ejecutaron escrituras. El registro
+  consolidado para B09/B14/B26 y, si procede, B19/B21r debe activarse después
+  del cierre formal de este folio, con TTL de 45 minutos como máximo.
