@@ -12,6 +12,18 @@ SHA vigente. La conciliación actual separa evidencia del candidato
 `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` de antecedentes de
 otros releases.
 
+### Revalidación B09/B14/B26 — candidato 84876981
+
+La evidencia consolidada está en
+[`evidence-b09-b14-b26-20261204.md`](evidence-b09-b14-b26-20261204.md).
+Para el candidato `84876981 / a249228d258f39f980ba7c6b6803c0b571e3146e`,
+los tres casos quedan registrados como `PASS_QA`: B09 HTTP `200`
+`active/individual`; B14 HTTP `409 MEMBERSHIP_ALREADY_ACTIVE` sin cambio
+en carrito; y B26 HTTP `200` posterior a `checkout/prepare`, con
+`status=none` y `expires_at=null`. La custodia fue revocada y el baseline
+quedó verificado; B26 además conserva el registro/desregistro del ID de la
+línea médica y cleanup por B16.
+
 ## Estado de cierre — revalidación del 2 de diciembre de 2026
 
 La ventana QA independiente del PR #116 acreditó B04, B05 y B21r sobre
