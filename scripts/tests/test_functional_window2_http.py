@@ -33,6 +33,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.calls.append(("GET", self.path))
+        if self.path in {
+            "/cart?service_line=laboratory&brand=olab",
+            "/cart?service_line=medical_services",
+        }:
+            payload = b'{"data":{"items":[{"id":5110,"status":"active"}],"totals":{"item_count":1}}}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if self.path in {"/b19-readback", "/b19-failed-readback"}:
             payload = json.dumps({"data": {"items": [{"id": 4281, "status": "pending"}]}}).encode()
             self.send_response(200)
@@ -109,11 +120,23 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        if self.path == "/cart/items":
+            payload = b'{"data":{"items":[{"id":34,"status":"active"}]}}'
+            self.send_response(201)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         self.send_response(500 if self.path == "/cleanup-fail" else 204)
         self.end_headers()
 
     def do_DELETE(self):
         self.calls.append(("DELETE", self.path))
+        if self.path == "/cart/items/5110":
+            self.send_response(200)
+            self.end_headers()
+            return
         self.send_response(204)
         self.end_headers()
 
@@ -447,6 +470,84 @@ class HttpRunnerTests(unittest.TestCase):
         self.assertFalse(report["requests"][0]["ok"])
         self.assertEqual(report["requests"][0]["readback"]["http_status"], 200)
         self.assertEqual(report["requests"][0]["readback"]["recovered_id"], 4281)
+
+    def test_b19_b21r_uses_exact_laboratory_cart_urls_and_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            provider = Path(d) / "inventory.py"
+            provider.write_text(
+                "import json,sys; x=json.load(sys.stdin); a=x['action']; out={'status':{'verify':'verified','register':'registered','unregister':'unregistered'}[a],'namespace':x['namespace'],'resource_id':x['resource_id']}; out.update({k:x[k] for k in ('purpose','owner') if a in ('verify','register')}); print(json.dumps(out))\n",
+                encoding="utf-8",
+            )
+            proc, report = self.run_plan({
+                "inventory": {"namespace": "synthetic-b19-b21r"},
+                "inventory_records": {"LAB": {"purpose": "cart-item-created-by-B21", "owner": "customer:membership_none", "created": True}},
+                "requests": [
+                {
+                    "id": "B21-lab",
+                    "method": "POST",
+                    "path": "/cart/items",
+                    "json": {"laboratory_test_id": 5110, "brand": "olab"},
+                    "expected_status": 201,
+                },
+                {
+                    "id": "B21-lab-snapshot-before",
+                    "method": "GET",
+                    "path": "/cart?service_line=laboratory",
+                    "expected_status": 200,
+                    "assertions": {"required_paths": ["data.items"]},
+                },
+                {
+                    "id": "B19",
+                    "method": "POST",
+                    "path": "/cart/items",
+                    "json": {"service_line": "medical_services", "item_type": "membership", "membership_plan_code": "basic_annual"},
+                    "expected_status": 201,
+                },
+                {
+                    "id": "B19-lab-snapshot-after",
+                    "method": "GET",
+                    "path": "/cart?service_line=laboratory&brand=olab",
+                    "expected_status": 200,
+                    "assertions": {"required_paths": ["data.items"]},
+                },
+                {
+                    "id": "B21r-medical-before",
+                    "method": "GET",
+                    "path": "/cart?service_line=medical_services",
+                    "expected_status": 200,
+                    "assertions": {"required_paths": ["data.items"]},
+                },
+                {
+                    "id": "B21r-lab-delete",
+                    "method": "DELETE",
+                    "path": "/cart/items/5110?service_line=laboratory",
+                    "expected_status": 200,
+                    "inventory_ref": "LAB",
+                },
+                {
+                    "id": "B21r-medical-after",
+                    "method": "GET",
+                    "path": "/cart?service_line=medical_services",
+                    "expected_status": 200,
+                    "assertions": {"required_paths": ["data.items"]},
+                },
+                ],
+                "cleanup": [],
+            }, inventory_provider=f"{sys.executable} {provider}")
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(
+            Handler.calls,
+            [
+                ("POST", "/cart/items"),
+                ("GET", "/cart?service_line=laboratory&brand=olab"),
+                ("POST", "/cart/items"),
+                ("GET", "/cart?service_line=laboratory&brand=olab"),
+                ("GET", "/cart?service_line=medical_services"),
+                ("DELETE", "/cart/items/5110"),
+                ("GET", "/cart?service_line=medical_services"),
+            ],
+        )
+        self.assertTrue(all(item["ok"] for item in report["requests"]))
 
     def test_interrupt_keeps_failure_and_runs_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
