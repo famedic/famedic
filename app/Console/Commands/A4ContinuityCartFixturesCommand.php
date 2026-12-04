@@ -146,7 +146,8 @@ final class A4ContinuityCartFixturesCommand extends Command
         A4SyntheticMonitoringWindow::resetCapture();
         $existingLedger = $this->readLedger($namespace);
         if (($existingLedger['status'] ?? null) === 'completed') {
-            $existingLedger = null;
+            A4SyntheticMonitoringWindow::reopenForApply($namespace);
+            $existingLedger = $this->readLedger($namespace);
         }
         if ($existingTest !== null && $existingTest->trashed()) {
             $existingTest->restore();
@@ -189,7 +190,9 @@ final class A4ContinuityCartFixturesCommand extends Command
         if ((int) $item->customer_id !== $customerId || (int) $item->laboratory_test_id !== (int) $test->id) {
             throw new \DomainException('A4_FIXTURE_RESOURCE_COLLISION');
         }
-        if ($existingLedger !== null && ($existingLedger['category_id'] ?? null) !== (int) $category->id) {
+        if ($existingLedger !== null
+            && isset($existingLedger['category_id'])
+            && (int) $existingLedger['category_id'] !== (int) $category->id) {
             throw new \DomainException('A4_FIXTURE_LEDGER_COLLISION');
         }
         $captured = A4SyntheticMonitoringWindow::capturedLedger();
@@ -208,7 +211,7 @@ final class A4ContinuityCartFixturesCommand extends Command
         if ($monitoringCartId === null || $monitoringItemIds === []) {
             throw new \DomainException(A4SyntheticMonitoringWindow::TRACE_MISSING);
         }
-        $this->writeLedger($namespace, [
+        $nextLedger = [
             'namespace' => $namespace,
             'status' => 'active',
             'category_id' => (int) $category->id,
@@ -218,7 +221,11 @@ final class A4ContinuityCartFixturesCommand extends Command
             'item_id' => (int) $item->id,
             'monitoring_cart_id' => (int) $monitoringCartId,
             'monitoring_cart_item_ids' => $monitoringItemIds,
-        ]);
+        ];
+        if (isset($existingLedger['previous_completed_ledger'])) {
+            $nextLedger['previous_completed_ledger'] = $existingLedger['previous_completed_ledger'];
+        }
+        $this->writeLedger($namespace, $nextLedger);
 
         return $this->outcome('ok', [
             'mode' => 'apply',

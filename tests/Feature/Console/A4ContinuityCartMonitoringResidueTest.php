@@ -807,6 +807,93 @@ test('A4 apply rejects unaccredited Active-cart content before modifying it', fu
         ->and(a4ReadWindowLedger())->toBeNull();
 });
 
+test('completed A4 ledger does not intercept a normal laboratory add and remains historical', function () {
+    $user = a4MonitoringResidueCustomer();
+    $args = a4MonitoringCleanupArgs();
+
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--cleanup' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+
+    $historical = a4ReadWindowLedger();
+    expect($historical['status'])->toBe('completed');
+
+    $test = createOlabTest(['requires_appointment' => false]);
+    // This regression isolates the post-observer lifecycle; the registered
+    // consumer grant matrix is covered by the dedicated auth tests.
+    $this->withoutMiddleware();
+    $this->actingAs($user);
+    $response = $this->postJson('/api/v1/cart/items', [
+        'laboratory_test_id' => $test->id,
+        'brand' => 'olab',
+    ]);
+
+    $response->assertCreated();
+    expect(a4ReadWindowLedger())->toEqual($historical);
+});
+
+test('A4 apply reopens a completed ledger and preserves the previous cycle', function () {
+    $user = a4MonitoringResidueCustomer();
+    $args = a4MonitoringCleanupArgs();
+
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--cleanup' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    $historical = a4ReadWindowLedger();
+
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+
+    $reopened = a4ReadWindowLedger();
+    expect($reopened['status'])->toBe('active')
+        ->and($reopened['monitoring_cart_item_ids'])->not->toBeEmpty()
+        ->and($reopened['previous_completed_ledger']['status'])->toBe('completed')
+        ->and($reopened['previous_completed_ledger']['monitoring_cart_item_ids'])
+        ->toBe($historical['monitoring_cart_item_ids']);
+});
+
+test('failed A4 reopen rolls back the completed ledger before a successful retry', function () {
+    $user = a4MonitoringResidueCustomer();
+    $args = a4MonitoringCleanupArgs();
+
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--cleanup' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    $historical = a4ReadWindowLedger();
+
+    A4SyntheticMonitoringWindow::failNextDatabasePersist();
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertFailed();
+
+    expect(a4ReadWindowLedger())->toEqual($historical)
+        ->and(LaboratoryCartItem::query()->where('customer_id', $user->customer->id)->count())->toBe(0);
+
+    $this->artisan('akubica:a4-continuity-cart', $args + [
+        '--apply' => true,
+        '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+    ])->assertSuccessful();
+    expect(a4ReadWindowLedger()['status'])->toBe('active');
+});
+
 test('A4 issue rejects unaccredited Active-cart content before modifying it', function () {
     $user = a4MonitoringResidueCustomer();
     $this->artisan('akubica:a4-continuity-cart', a4MonitoringCleanupArgs([
