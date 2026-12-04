@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Data\Api\V1\Uat\AkubicaUatFixtureContract;
 use App\Models\Api\V1\AkubicaUatFixtureManifest;
 use App\Models\LaboratoryCartItem;
+use App\Models\MedicalServiceCartItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -32,6 +33,10 @@ final class FunctionalWindow2InventoryCommand extends Command
         'cart-item-created-by-B06b' => 'B06b',
         'cart-item-created-by-B20' => 'B20',
         'cart-item-created-by-B21' => 'B21',
+        'B12' => 'B12',
+        'B26' => 'B26',
+        'cart-item-created-by-B12' => 'B12',
+        'cart-item-created-by-B26' => 'B26',
     ];
     private const OWNERS = ['customer-dedicated', 'customer:primary', 'customer:membership_regular', 'customer:membership_none'];
 
@@ -82,7 +87,7 @@ final class FunctionalWindow2InventoryCommand extends Command
             }
             if (($input['action'] ?? null) === 'unregister') {
                 $this->verifyLedger((int) $resourceId, $purpose, $owner);
-                $this->assertResourceGone((int) $resourceId);
+                $this->assertResourceGone((int) $resourceId, $purpose);
                 $this->removeLedger((int) $resourceId);
                 return $this->json(['status' => 'unregistered', 'namespace' => self::NAMESPACE, 'resource_id' => (int) $resourceId]);
             }
@@ -123,6 +128,24 @@ final class FunctionalWindow2InventoryCommand extends Command
         $testIds = array_map('intval', array_values((array) Arr::get($ids, 'tests', [])));
         if ($primaryCustomerId < 1 || $testIds === []) {
             throw new \DomainException('MANIFEST_INVENTORY_INCOMPLETE');
+        }
+
+        if ($this->isMedicalPurpose($purpose)) {
+            $item = MedicalServiceCartItem::query()->with('cart')->find($resourceId);
+            if ($item === null) {
+                throw new \DomainException('RESOURCE_NOT_FOUND');
+            }
+            if ((int) $item->cart?->customer_id !== $ownerCustomerId) {
+                throw new \DomainException('RESOURCE_OWNER_MISMATCH');
+            }
+            if ($scenario === null) {
+                throw new \DomainException('RESOURCE_PURPOSE_MISMATCH');
+            }
+            if (str_starts_with($purpose, 'cart-item-created-by-')) {
+                $this->verifyLedger($resourceId, $purpose, $owner);
+            }
+
+            return;
         }
 
         $item = LaboratoryCartItem::query()->with('laboratoryTest')->find($resourceId);
@@ -182,9 +205,9 @@ final class FunctionalWindow2InventoryCommand extends Command
 
     private function registerResource(int $resourceId, string $purpose, string $owner, string $sourceCase): void
     {
-        if (! in_array($purpose, ['cart-item-created-by-B06b', 'cart-item-created-by-B20', 'cart-item-created-by-B21'], true)) throw new \DomainException('RESOURCE_PURPOSE_NOT_REGISTERABLE');
+        if (! in_array($purpose, ['cart-item-created-by-B06b', 'cart-item-created-by-B20', 'cart-item-created-by-B21', 'cart-item-created-by-B12', 'cart-item-created-by-B26'], true)) throw new \DomainException('RESOURCE_PURPOSE_NOT_REGISTERABLE');
         if ($sourceCase !== substr($purpose, strlen('cart-item-created-by-'))) throw new \DomainException('RESOURCE_SOURCE_MISMATCH');
-        $this->verifyTemporaryResource($resourceId, $owner);
+        $this->verifyTemporaryResource($resourceId, $owner, $purpose);
         $resources = $this->readLedger();
         $key = (string) $resourceId;
         if (isset($resources[$key]) && $resources[$key] !== ['purpose' => $purpose, 'owner' => $owner]) throw new \DomainException('RESOURCE_LEDGER_COLLISION');
@@ -209,19 +232,38 @@ final class FunctionalWindow2InventoryCommand extends Command
         $this->writeLedger($resources);
     }
 
-    private function assertResourceGone(int $resourceId): void
+    private function assertResourceGone(int $resourceId, string $purpose): void
     {
+        if ($this->isMedicalPurpose($purpose)) {
+            if (MedicalServiceCartItem::query()->find($resourceId) !== null) throw new \DomainException('RESOURCE_STILL_PRESENT');
+
+            return;
+        }
+
         $item = LaboratoryCartItem::withTrashed()->find($resourceId);
         if ($item !== null && $item->deleted_at === null) throw new \DomainException('RESOURCE_STILL_PRESENT');
     }
 
-    private function verifyTemporaryResource(int $resourceId, string $owner): void
+    private function verifyTemporaryResource(int $resourceId, string $owner, string $purpose): void
     {
         $manifest = AkubicaUatFixtureManifest::query()->where('namespace', self::NAMESPACE)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->first();
-        $primaryCustomerId = (int) Arr::get((array) ($manifest?->metadata ?? []), 'ids.customers.primary', 0);
-        $item = LaboratoryCartItem::query()->with('laboratoryTest')->find($resourceId);
         $ownerCustomerId = $this->customerIdForOwner($owner, (array) ($manifest?->metadata['ids'] ?? []));
+        if ($this->isMedicalPurpose($purpose)) {
+            $medicalItem = MedicalServiceCartItem::query()->with('cart')->find($resourceId);
+            if (! $manifest || $ownerCustomerId < 1 || ! $medicalItem || (int) $medicalItem->cart?->customer_id !== $ownerCustomerId) {
+                throw new \DomainException('RESOURCE_NOT_WINDOW_CREATED');
+            }
+
+            return;
+        }
+
+        $item = LaboratoryCartItem::query()->with('laboratoryTest')->find($resourceId);
         if (! $manifest || $ownerCustomerId < 1 || ! $item || (int) $item->customer_id !== $ownerCustomerId || ! $item->laboratoryTest || ! str_starts_with((string) $item->laboratoryTest->gda_id, 'RC2-PRICE-FIX-'.self::NAMESPACE.'-')) throw new \DomainException('RESOURCE_NOT_WINDOW_CREATED');
+    }
+
+    private function isMedicalPurpose(string $purpose): bool
+    {
+        return in_array($purpose, ['B12', 'B26', 'cart-item-created-by-B12', 'cart-item-created-by-B26'], true);
     }
 
     private function customerIdForOwner(string $owner, array $ids): int
