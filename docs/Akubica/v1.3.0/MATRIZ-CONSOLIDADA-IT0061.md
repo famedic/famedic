@@ -83,6 +83,13 @@ propio permanece pendiente mientras no exista el reporte final correspondiente.
 La matriz conserva el pase de las lecturas sin convertirlo en PASS del flujo
 completo.
 
+Addendum específico de R02c: [`evidence-r02c-addendum-20261203.md`](evidence-r02c-addendum-20261203.md).
+Sobre `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151`, R02c queda
+`PASS_LOCAL / BLOCKED_STAGING_OTP`; el resultado Docker fue 34 pruebas y 168
+aserciones con código 0. No se suma a `PASS_QA`. La custodia remota y su
+readback final quedaron sin confirmación verificable, por lo que la limpieza
+de staging no se presenta como cerrada.
+
 El plan selectivo para cerrar estas brechas está en
 [`PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md`](PLAN-CIERRE-SELECTIVO-B06-R02-R03-B19-B21-B23.md).
 
