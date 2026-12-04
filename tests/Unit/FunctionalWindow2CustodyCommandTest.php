@@ -5,6 +5,7 @@ use App\Models\Administrator;
 use App\Models\Permission;
 use App\Models\User;
 use App\Models\Api\V1\AkubicaUatFixtureManifest;
+use App\Models\ApiConsumerTokenBinding;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -257,7 +258,36 @@ test('independent B04/B05/B21r scenario is namespace-scoped and revocable', func
             ->and($state['scenario'])->toBe($scenario)
             ->and($state['scenario_token_ids'])->not->toBeEmpty()
             ->and(array_keys($state['encrypted_secrets']))->toContain('machine_native')
-            ->and(array_keys($state['scenario_encrypted_secrets']))->toContain('native_membership_regular');
+            ->and(array_keys($state['scenario_encrypted_secrets']))->toContain('native_membership_regular', 'native_membership_none');
+
+        $none = new Process([PHP_BINARY, base_path('artisan'), 'functional-window2:custody', '--private', '--no-ansi'], base_path(), [
+            'APP_ENV' => 'testing',
+            'APP_KEY' => config('app.key') ?: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+            'DB_CONNECTION' => getenv('DB_CONNECTION') ?: 'mysql',
+            'DB_HOST' => getenv('DB_HOST') ?: 'mysql',
+            'DB_PORT' => getenv('DB_PORT') ?: '3306',
+            'DB_DATABASE' => config('database.connections.mysql.database') ?: 'famedic_rc2_it0061_window2_testing',
+            'DB_USERNAME' => config('database.connections.mysql.username') ?: 'famedic_rc2_test',
+            'DB_PASSWORD' => config('database.connections.mysql.password') ?: 'famedic_rc2_test_pw',
+            'CACHE_STORE' => 'array',
+            'SESSION_DRIVER' => 'array',
+            'QUEUE_CONNECTION' => 'sync',
+        ]);
+        $none->setInput(json_encode([
+            'action' => 'read',
+            'scenario' => $scenario,
+            'namespace' => $namespace,
+            'aliases' => ['native_membership_none'],
+        ], JSON_THROW_ON_ERROR));
+        $none->run();
+        expect($none->getExitCode())->toBe(0)
+            ->and(json_decode($none->getOutput(), true))->toHaveKey('native_membership_none');
+
+        $state = json_decode(Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace)), true, 512, JSON_THROW_ON_ERROR);
+        $noneBinding = ApiConsumerTokenBinding::query()->findOrFail($state['scenario_binding_ids']['native_membership_none']);
+        expect($noneBinding->capabilities)
+            ->toContain('cart:membership:write', 'cart:laboratory:write')
+            ->not->toContain('cart:write');
     } finally {
         app(App\Services\Api\V1\Uat\AkubicaUatAccessProvisioner::class)->reset($namespace, $operator, $scenario);
         $this->artisan('akubica:uat-fixtures', [
