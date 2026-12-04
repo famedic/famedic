@@ -33,6 +33,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.calls.append(("GET", self.path))
+        if self.path in {"/b19-readback", "/b19-failed-readback"}:
+            payload = json.dumps({"data": {"items": [{"id": 4281, "status": "pending"}]}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if self.path in {"/id/b12", "/id/b12r", "/id/b17"}:
             payload = json.dumps({"data": {"item": {"id": 1201}}}).encode()
             self.send_response(200)
@@ -77,6 +85,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.calls.append(("POST", self.path))
+        if self.path == "/b19-readback":
+            payload = b'{"data":{"status":"created"}}'
+            self.send_response(201)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if self.path == "/b19-failed-readback":
+            payload = b'{"error":{"code":"VALIDATION_ERROR","fields":{"membership_plan_code":"invalid"}}}'
+            self.send_response(422)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if self.path == "/b19":
             payload = json.dumps({"data": {"items": [{"id": 4281, "item_type": "membership"}]}}).encode()
             self.send_response(201)
@@ -390,6 +414,39 @@ class HttpRunnerTests(unittest.TestCase):
             self.assertTrue(report["requests"][0]["ok"])
             self.assertTrue(report["cleanup"][0]["ok"])
             self.assertEqual(report["cleanup_status"], "PASS")
+
+    def test_b19_post_201_without_id_keeps_post_and_readback_separate(self):
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "B19", "method": "POST", "path": "/b19-readback",
+                "expected_status": 201,
+                "readback": {"method": "GET", "path": "/b19-readback", "expected_status": 200, "id_path": "data.items.0.id"},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(Handler.calls, [("POST", "/b19-readback"), ("GET", "/b19-readback")])
+        self.assertEqual(report["requests"][0]["http_status"], 201)
+        self.assertTrue(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["readback"]["http_status"], 200)
+        self.assertEqual(report["requests"][0]["readback"]["recovered_id"], 4281)
+
+    def test_b19_failed_post_stays_failed_when_readback_is_200(self):
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "B19", "method": "POST", "path": "/b19-failed-readback",
+                "expected_status": 201,
+                "readback": {"method": "GET", "path": "/b19-failed-readback", "expected_status": 200, "id_path": "data.items.0.id"},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(Handler.calls, [("POST", "/b19-failed-readback"), ("GET", "/b19-failed-readback")])
+        self.assertEqual(report["requests"][0]["http_status"], 422)
+        self.assertEqual(report["requests"][0]["error_code"], "VALIDATION_ERROR")
+        self.assertFalse(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["readback"]["http_status"], 200)
+        self.assertEqual(report["requests"][0]["readback"]["recovered_id"], 4281)
 
     def test_interrupt_keeps_failure_and_runs_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
