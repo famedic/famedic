@@ -113,6 +113,23 @@ La ventana `QA-B2-B06-B19-B21-B21R-20261203-01` se ejecutó sobre
 | B21 | PASS_QA | Alta de laboratorio `201`, retiro `200`, readback `200`, custodia revocada y baseline restaurado. |
 | B21r | BLOCKED_MISSING_BEFORE_AFTER_READBACK | Rev7 espera una línea médica de membresía preexistente; el fixture con `medical_item_id=28` es compatible. Falta comparar ID/estado antes y después del DELETE de laboratorio en una nueva corrida de solo lectura. La incidencia `B21R_CART_CHANGED` y el reset final `completed` se conservan por separado. |
 
+### Reintento diagnóstico B19/B21r — mismo folio
+
+El reintento sobre `84805018 / da6fddd5d363eaf2dd83f0cc0378fd3374935151`,
+folio `QA-B2-B06-B19-B21-B21R-20261203-01`, no suma PASS_QA. El POST único
+de B19 devolvió HTTP `409`; el `error.code` no quedó conservado en el
+envelope sanitizado ni en los logs autorizados. El titular usado fue
+`membership_regular` (cliente 13614), cuyo estado era `active` y
+`purchase_eligible=false`, por lo que no cumplía la precondición de alta
+`201`. El perfil separado `membership_none` (cliente 13613) sí devolvió en
+solo lectura `status=none`, `purchase_eligible=true` y `basic_annual`.
+
+La línea de laboratorio `7709` recibió HTTP `403` al DELETE; tampoco se
+conservó su `error.code`. El alias tenía `cart:laboratory:write`; el cleanup
+oficial posterior y el readback dejaron ambos carritos vacíos y la custodia
+revocada. B21r no se ejecutó y permanece pendiente de una corrida autorizada
+con el titular/perfil correcto y comparación de ID/estado antes y después.
+
 No se suman R02c ni R03: permanecen pendientes del canal OTP QA. El manifiesto
 legacy `id=2` y los casos fuera de esta ventana no fueron objeto de reset.
 
