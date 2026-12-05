@@ -8,6 +8,20 @@ permisos o deploy.
 La clasificación canónica de 45 filas es `A01–A12`, `B01–B26` y
 `R01–R07`; `R08` y `X01` quedan fuera de este conteo. El corte histórico
 El antecedente histórico `39/45 PASS_QA` se conserva sin recalcular ni promover automáticamente al
+
+### Revalidación B19/B21r — candidato 84942952
+
+La corrida conjunta de staging queda registrada como `PASS_QA` para ambos casos sobre el
+release `84942952`, SHA `d145caf48812a28218fbf320aa6fdc2c565813e7`, bajo el folio
+`QA-B2-B19-B21R-20261205-01` y el namespace `akubica-uat-batch2-independent-v1`.
+La evidencia sanitizada está publicada en el
+[comentario 7443698595](https://github.com/famedic/famedic/pull/117#issuecomment-7443698595).
+
+| Caso | Estado | Resultado |
+|---|---|---|
+| B19 | PASS_QA | Alta médica HTTP `201`; la línea OLAB conserva el mismo ID en los snapshots anterior y posterior. |
+| B21r | PASS_QA | DELETE de laboratorio HTTP `200`; la línea médica conserva el mismo ID y estado antes y después; cleanup por ID y revocación verificados. |
+
 SHA vigente. La conciliación actual separa evidencia del candidato
 `84701921 / da6fddd5d363eaf2dd83f0cc0378fd3374935151` de antecedentes de
 otros releases.
