@@ -3,6 +3,18 @@
 Conciliación focalizada de una ventana QA autorizada; sin cambios de código,
 permisos o deploy.
 
+## Revalidación R02c y R03b del 5 de diciembre de 2026
+
+| Caso | Estado QA | Resultado |
+|---|---|---|
+| R02c | PASS_QA | Descarga del resultado propio con HTTP `200`. |
+| R03b | PASS_QA | Descarga de la factura propia con HTTP `200 application/pdf`. Leo recibió `403 CONSUMER_NOT_AUTHORIZED`. |
+
+Se restauró el teléfono original con su verificación. Se revocaron 32 accesos temporales, 3 grants y 2 ligas. El cierre dejó 0 grants y 0 ligas activos. El reset de fixtures se mantiene como seguimiento separado.
+
+[Resultado publicado en el PR #117](https://github.com/famedic/famedic/pull/117#issuecomment-7447993160).
+Queda pendiente adjuntar `r02c-r03b-staging-20261205-04.md` y registrar el folio, release y SHA del reporte.
+
 ## Alcance canónico y corte pendiente
 
 La clasificación canónica de 45 filas es `A01–A12`, `B01–B26` y
