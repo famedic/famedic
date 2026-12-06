@@ -15,6 +15,16 @@ Se restauró el teléfono original con su verificación. Se revocaron 32 accesos
 [Resultado publicado en el PR #117](https://github.com/famedic/famedic/pull/117#issuecomment-7447993160).
 Queda pendiente adjuntar `r02c-r03b-staging-20261205-04.md` y registrar el folio, release y SHA del reporte.
 
+## Decisiones de Leo para la entrega de Batch 2
+
+| Punto | Decisión comunicada por QA | Seguimiento |
+|---|---|---|
+| B02 | Leo acepta la evidencia histórica para la entrega. | Leo revisará la evidencia y se repetirá la corrida si la revisión lo requiere. |
+| B23 | Leo acepta la documentación para evaluación. | Conserva `PASS_QA_FUNCTIONAL / PAT_TRACEABILITY_LIMITED`. Se hará una corrida si la evaluación lo requiere. |
+| BLQ-A1-01 | Eulalio Medina Barragán queda como responsable. Leo autorizó iniciar el seguimiento cuanto antes. | Conciliar los registros con su fuente y documentar la disposición de los ambiguos y sin fuente. El bloqueo sigue abierto hasta su resolución. |
+
+AJ-B y los 98 fallos históricos siguen pendientes de decisión. B02 y B23 conservan la trazabilidad a sus releases originales.
+
 ## Alcance canónico y corte pendiente
 
 La clasificación canónica de 45 filas es `A01–A12`, `B01–B26` y
