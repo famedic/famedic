@@ -50,7 +50,13 @@ createInertiaApp({
 			return;
 		}
 
-		hydrateRoot(el, <App {...props} />);
+		// El blog puede imprimir un HTML inicial acotado sin SSR (ver
+		// resources/views/blog/inertia-root.blade.php): React lo reemplaza.
+		if (el.dataset.serverFallback) {
+			createRoot(el).render(<App {...props} />);
+		} else {
+			hydrateRoot(el, <App {...props} />);
+		}
 		queueMicrotask(() => {
 			initZohoSalesIQIfEnabled();
 			initSupportWidgetVisibilityController();
