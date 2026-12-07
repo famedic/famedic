@@ -114,6 +114,11 @@ return [
         'automation' => [
             ['manage' => 'Monitorear Automation Operations Center'],
         ],
+        'blog' => [
+            ['manage' => 'Acceder al blog: crear y publicar artículos propios y editar su perfil público'],
+            ['manage.categories' => 'Crear y editar categorías del blog'],
+            ['manage.all' => 'Gestionar todos los artículos, autores y categorías del blog'],
+        ],
         /*
          * Permisos con nombres que no siguen category.action (legacy).
          * La clave del arreglo es el nombre exacto del permiso en BD.
