@@ -39,7 +39,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title inertia>{{ config('app.name', 'Famedic Mexico') }}</title>
+    <title inertia>{{ $page['props']['meta_title'] ?? config('app.name', 'Famedic Mexico') }}</title>
 
     @include('partials.meta-tags', [
         'description' => $page['props']['description'] ?? null,
@@ -58,6 +58,8 @@
         'twitterDescription' => $page['props']['twitter_description'] ?? null,
         'twitterImage' => $page['props']['twitter_image'] ?? null,
         'structuredData' => $page['props']['structured_data'] ?? null,
+        'canonicalUrl' => $page['props']['canonical_url'] ?? null,
+        'robots' => $page['props']['robots'] ?? null,
     ])
 
     <!-- Fonts -->
@@ -121,7 +123,11 @@
 </head>
 
 <body class="font-sans antialiased">
-    @inertia
+    @if (isset($blogFallback))
+        @include('blog.inertia-root')
+    @else
+        @inertia
+    @endif
 
         @env('production', 'testing')
         <!-- Facebook Pixel Code -->

@@ -90,6 +90,7 @@ if (app()->environment('local')) {
     )->name('debug.laboratory-purchase-pdf');
 }
 
+require __DIR__.'/blog.php';
 require __DIR__.'/odessa.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/settings.php';

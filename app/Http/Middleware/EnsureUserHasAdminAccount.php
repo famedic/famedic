@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CouponAuthorizationInboxService;
 use App\Services\LaboratoryPreparation\Admin\LaboratoryPreparationMonitorAccess;
+use App\Support\Blog\BlogAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,17 @@ class EnsureUserHasAdminAccount
         }
 
         $administrator = $request->user()->administrator;
+
+        // Cuentas sólo-blog (p. ej. rol Escritor): acceso exclusivo a /admin/blog.
+        $isBlogOnlyAdministrator = BlogAccess::isBlogOnlyAdministrator($administrator);
+        if ($isBlogOnlyAdministrator && ! str_starts_with((string) Route::currentRouteName(), 'admin.blog.')) {
+            if (Route::currentRouteName() === 'admin.admin') {
+                return redirect()->route('admin.blog.articles.index');
+            }
+
+            abort(403);
+        }
+
         $canViewPreparationMonitor = app(LaboratoryPreparationMonitorAccess::class)->allows($request->user());
         $isAuthorizer = $administrator->hasRole('autorizador');
         $pendingAuthorizationsCount = 0;
@@ -211,6 +223,37 @@ class EnsureUserHasAdminAccount
             $operationItems,
             fn (array $item) => ! empty($item['url']) || ! empty($item['items'])
         ));
+
+        $blogNavItem = BlogAccess::canAccess($request->user()) ? [
+            'label' => 'Blog',
+            'icon' => 'NewspaperIcon',
+            'items' => array_values(array_filter([
+                [
+                    'label' => 'Artículos',
+                    'url' => route('admin.blog.articles.index'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.articles.'),
+                ],
+                BlogAccess::canManageCategories($request->user()) ? [
+                    'label' => 'Categorías',
+                    'url' => route('admin.blog.categories.index'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.categories.'),
+                ] : null,
+                BlogAccess::canManageAll($request->user()) ? [
+                    'label' => 'Escritores',
+                    'url' => route('admin.blog.authors.index'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.authors.'),
+                ] : [
+                    'label' => 'Mi perfil público',
+                    'url' => route('admin.blog.profile'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.authors.')
+                        || Route::currentRouteName() === 'admin.blog.profile',
+                ],
+            ])),
+        ] : null;
+
+        if ($blogNavItem) {
+            $operationItems[] = $blogNavItem;
+        }
 
         $currentRoute = (string) Route::currentRouteName();
         $workspaceActive = str_starts_with($currentRoute, 'admin.workspace.')
@@ -473,6 +516,21 @@ class EnsureUserHasAdminAccount
                 'items' => $adminItems,
             ] : null,
         ]));
+
+        if ($isBlogOnlyAdministrator) {
+            $sections = $blogNavItem ? [[
+                'type' => 'section',
+                'label' => 'CONTENIDO',
+                'items' => [$blogNavItem],
+            ]] : [];
+            $workspaceNavItem = null;
+            $integrationsItems = [];
+            $laboratoryTopItems = [];
+            $simulatorsNavItem = null;
+            $personalNavItem = null;
+            $legalDocumentationNavItem = null;
+            $monitoringTopItems = [];
+        }
 
         Inertia::share([
             'couponAuthorizerNav' => [

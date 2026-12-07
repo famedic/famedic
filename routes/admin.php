@@ -6,6 +6,11 @@ use App\Http\Controllers\Admin\ActiveCampaignOperationsController;
 use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
+use App\Http\Controllers\Admin\Blog\BlogArticleController;
+use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
+use App\Http\Controllers\Admin\Blog\BlogCategoryController;
+use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
+use App\Http\Controllers\Admin\Blog\BlogMediaController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
 use App\Http\Controllers\Admin\ConfigMonitorController;
@@ -128,6 +133,39 @@ Route::prefix('admin')->middleware([
             return redirect()->route('admin.workspace.show', $map[$suite] ?? 'customers');
         })->where('suite', 'customer|marketing|executive|business|ai-operations|operations|governance')
             ->name('intelligence.suite');
+
+        // Blog: autorización por políticas (BlogArticlePolicy, etc.) en cada acción.
+        Route::prefix('blog')->name('blog.')->group(function () {
+            Route::redirect('/', '/admin/blog/articles')->name('index');
+
+            Route::get('articles', [BlogArticleController::class, 'index'])->name('articles.index');
+            Route::get('articles/create', [BlogArticleController::class, 'create'])->name('articles.create');
+            Route::post('articles', [BlogArticleController::class, 'store'])->name('articles.store');
+            Route::get('articles/{article}/edit', [BlogArticleController::class, 'edit'])->name('articles.edit');
+            Route::put('articles/{article}', [BlogArticleController::class, 'update'])->name('articles.update');
+            Route::delete('articles/{article}', [BlogArticleController::class, 'destroy'])->name('articles.destroy');
+            Route::post('articles/{article}/unpublish', [BlogArticleController::class, 'unpublish'])->name('articles.unpublish');
+            Route::get('articles/{article}/preview', [BlogArticleController::class, 'preview'])->name('articles.preview');
+
+            Route::get('categories', [BlogCategoryController::class, 'index'])->name('categories.index');
+            Route::post('categories', [BlogCategoryController::class, 'store'])->name('categories.store');
+            Route::put('categories/{category}', [BlogCategoryController::class, 'update'])->name('categories.update');
+            Route::delete('categories/{category}', [BlogCategoryController::class, 'destroy'])->name('categories.destroy');
+
+            Route::get('profile', [BlogAuthorProfileController::class, 'own'])->name('profile');
+            Route::get('authors', [BlogAuthorProfileController::class, 'index'])->name('authors.index');
+            Route::get('authors/create', [BlogAuthorProfileController::class, 'create'])->name('authors.create');
+            Route::post('authors', [BlogAuthorProfileController::class, 'store'])->name('authors.store');
+            Route::get('authors/{author}/edit', [BlogAuthorProfileController::class, 'edit'])->name('authors.edit');
+            Route::put('authors/{author}', [BlogAuthorProfileController::class, 'update'])->name('authors.update');
+            Route::delete('authors/{author}', [BlogAuthorProfileController::class, 'destroy'])->name('authors.destroy');
+
+            Route::post('media/sign', [BlogMediaController::class, 'sign'])->middleware('throttle:60,1')->name('media.sign');
+            Route::post('media/{media}/confirm', [BlogMediaController::class, 'confirm'])->middleware('throttle:60,1')->name('media.confirm');
+
+            Route::get('cta-destinations', [BlogCtaDestinationController::class, 'search'])->name('cta-destinations.search');
+            Route::post('cta-destinations/resolve', [BlogCtaDestinationController::class, 'resolve'])->name('cta-destinations.resolve');
+        });
 
         Route::resource('administrators', AdministratorController::class)->except(['show']);
         Route::post('administrators/export', ExportAdministratorsController::class)->name('administrators.export');

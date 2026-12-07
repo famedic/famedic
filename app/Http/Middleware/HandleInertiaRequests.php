@@ -93,6 +93,11 @@ class HandleInertiaRequests extends Middleware
                     'url' => route('laboratory-brand-selection'),
                     'current' => Route::currentRouteName() === 'laboratory-brand-selection' || Route::currentRouteName() === 'laboratory-stores.index' || Route::currentRouteName() === 'laboratory-tests' || Route::currentRouteName() === 'laboratory.shopping-cart',
                 ],
+                [
+                    'label' => 'Blog',
+                    'url' => route('blog.index'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'blog.'),
+                ],
                 /*[
                     'label' => 'Farmacía en línea',
                     'url' => route('online-pharmacy'),
