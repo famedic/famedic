@@ -351,6 +351,10 @@ function CustomersList({ customers, filters, filterBadges, canExport }) {
 				filters={filters}
 				exportUrl={route("admin.customers.export")}
 				exportTitle="Descargar clientes"
+				patientsExport={{
+					exportUrl: route("admin.customers.export-with-patients"),
+					initialFilters: filters,
+				}}
 			/>
 
 			<PaginatedTable paginatedData={customers}>

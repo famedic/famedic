@@ -5,6 +5,8 @@ namespace App\Exports;
 use App\Models\Customer;
 use App\Models\FamilyAccount;
 use App\Models\OdessaAfiliateAccount;
+use App\Models\User;
+use App\Support\PersonNameTitle;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -85,13 +87,13 @@ class CustomersExport implements FromQuery, ShouldAutoSize, WithChunkReading, Wi
     public function map($customer): array
     {
         return [
-            $customer->customerable_type === FamilyAccount::class ? $customer->customerable?->name : $customer->user?->name,
-            $customer->customerable_type === FamilyAccount::class ? $customer->customerable?->paternal_lastname : $customer->user?->paternal_lastname,
-            $customer->customerable_type === FamilyAccount::class ? $customer->customerable?->maternal_lastname : $customer->user?->maternal_lastname,
+            PersonNameTitle::format($customer->customerable_type === FamilyAccount::class ? $customer->customerable?->name : $customer->user?->name),
+            PersonNameTitle::format($customer->customerable_type === FamilyAccount::class ? $customer->customerable?->paternal_lastname : $customer->user?->paternal_lastname),
+            PersonNameTitle::format($customer->customerable_type === FamilyAccount::class ? $customer->customerable?->maternal_lastname : $customer->user?->maternal_lastname),
             $customer->customerable_type === FamilyAccount::class ? $customer->customerable?->formatted_gender : $customer->user?->formatted_gender,
             ($customer->customerable_type === FamilyAccount::class ? $customer->customerable?->birth_date : $customer->user?->birth_date) ? Date::dateTimeToExcel(localizedDate($customer->customerable_type === FamilyAccount::class ? $customer->customerable->birth_date : $customer->user->birth_date)) : null,
             $customer->user?->email,
-            $customer->user?->phone?->formatNational(),
+            $this->exportPhone($customer->user),
             $customer->formatted_account_type,
             $customer->medical_attention_identifier,
             $customer->customerable_type === FamilyAccount::class ? $customer->customerable->parentCustomer->medical_attention_identifier : null,
@@ -120,6 +122,21 @@ class CustomersExport implements FromQuery, ShouldAutoSize, WithChunkReading, Wi
             'P' => NumberFormat::FORMAT_DATE_XLSX15,
             'Q' => NumberFormat::FORMAT_DATE_XLSX15,
         ];
+    }
+
+    private function exportPhone(?User $user): ?string
+    {
+        $raw = $user?->getRawOriginal('phone');
+
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        try {
+            return $user->phone?->formatNational();
+        } catch (\Throwable) {
+            return $raw;
+        }
     }
 
     private function resolveFirstPurchaseAt(Customer $customer): ?Carbon

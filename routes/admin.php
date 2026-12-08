@@ -82,6 +82,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ExportAdministratorsController;
 use App\Http\Controllers\ExportCartsController;
 use App\Http\Controllers\ExportCustomersController;
+use App\Http\Controllers\ExportCustomersWithPatientsController;
 use App\Http\Controllers\ExportLaboratoryPurchasesController;
 use App\Http\Controllers\ExportLaboratoryTestsController;
 // === IMPORTACIONES NUEVAS ===
@@ -152,6 +153,7 @@ Route::prefix('admin')->middleware([
         });
         Route::resource('customers', CustomerController::class)->only(['index', 'show', 'destroy']);
         Route::post('customers/export', ExportCustomersController::class)->name('customers.export');
+        Route::post('customers/export-with-patients', ExportCustomersWithPatientsController::class)->name('customers.export-with-patients');
         Route::post('customers/{customer}/tax-profiles/extract-data', [CustomerTaxProfileController::class, 'extractData'])
             ->name('customers.tax-profiles.extract-data');
         Route::post('customers/{customer}/tax-profiles', [CustomerTaxProfileController::class, 'store'])
