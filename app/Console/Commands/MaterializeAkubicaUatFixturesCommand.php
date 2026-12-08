@@ -7,6 +7,7 @@ use App\Exceptions\AkubicaUatFixtureException;
 use App\Services\Api\V1\Uat\AkubicaUatFixtureMaterializer;
 use App\Services\Api\V1\Uat\AkubicaUatFixturePlanner;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -80,6 +81,8 @@ class MaterializeAkubicaUatFixturesCommand extends Command
             }
         }
 
+        $materializer = null;
+
         try {
             $plan = $planner->buildPlan($reset ? 'reset' : 'apply', true, $namespace);
 
@@ -102,6 +105,31 @@ class MaterializeAkubicaUatFixturesCommand extends Command
                 'namespace' => $namespace,
                 'action' => $apply ? 'apply' : 'reset',
                 'error_code' => $exception->errorCode,
+            ]));
+
+            return self::FAILURE;
+        } catch (QueryException $throwable) {
+            $errorReference = (string) Str::uuid();
+            $errorInfo = is_array($throwable->errorInfo ?? null) ? $throwable->errorInfo : [];
+            $sqlState = isset($errorInfo[0]) && is_string($errorInfo[0]) ? $errorInfo[0] : null;
+            $driverCode = isset($errorInfo[1]) && (is_int($errorInfo[1]) || (is_string($errorInfo[1]) && ctype_digit($errorInfo[1])))
+                ? (int) $errorInfo[1]
+                : null;
+            Log::error('akubica_uat_fixture_unexpected_error', [
+                'error_reference' => $errorReference,
+                'exception_class' => $throwable::class,
+                'phase' => $apply ? 'apply' : 'reset',
+                'namespace' => $namespace,
+                'sqlstate' => $sqlState,
+                'driver_code' => $driverCode,
+                'reset_stage' => $reset ? ($materializer?->resetStage() ?? 'command') : null,
+            ]);
+
+            $this->line($this->jsonPayload('error', [
+                'namespace' => $namespace,
+                'action' => $apply ? 'apply' : 'reset',
+                'error_code' => 'UAT_FIXTURE_UNEXPECTED_ERROR',
+                'error_reference' => $errorReference,
             ]));
 
             return self::FAILURE;

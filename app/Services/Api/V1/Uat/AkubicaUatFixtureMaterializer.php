@@ -54,6 +54,12 @@ use Throwable;
 
 class AkubicaUatFixtureMaterializer
 {
+    private string $resetStage = 'not_started';
+
+    public function resetStage(): string
+    {
+        return $this->resetStage;
+    }
     private const STATUS_RESET = AkubicaUatFixtureContract::STATUS_RESETTING;
 
     private const RESERVED_NONEXISTENT_COUPON_HASH = 'reserved_nonexistent_coupon_hash';
@@ -628,6 +634,7 @@ class AkubicaUatFixtureMaterializer
 
     public function reset(AkubicaUatFixturePlan $plan): AkubicaUatFixtureResult
     {
+        $this->resetStage = 'prepare_reset';
         $this->neutralizeSideEffects();
 
         return LaboratoryTest::withoutSyncingToSearch(function () use ($plan): AkubicaUatFixtureResult {
@@ -644,6 +651,7 @@ class AkubicaUatFixtureMaterializer
                 ];
 
                 DB::transaction(function () use ($plan, &$counts, &$shouldDeleteStorage, &$idempotencyCleanup): void {
+                    $this->resetStage = 'load_manifest';
                     $manifest = AkubicaUatFixtureManifest::query()
                         ->where('namespace', $plan->namespace)
                         ->first();
@@ -652,12 +660,15 @@ class AkubicaUatFixtureMaterializer
                         return;
                     }
 
+                    $this->resetStage = 'validate_manifest';
                     $this->assertManifestIsResettable($manifest, $plan);
+                    $this->resetStage = 'validate_idempotency';
                     $idempotencyCleanup = $this->assertResettableIdempotencyRecords($manifest);
                     $shouldDeleteStorage = true;
 
                     $ids = (array) Arr::get($manifest->metadata, 'ids', []);
 
+                    $this->resetStage = 'delete_verified_records';
                     $this->deleteVerifiedRecords(PersonalAccessToken::query(), [], $counts, fn ($query) => $query
                         ->where('tokenable_type', User::class)
                         ->whereIn('tokenable_id', $this->userIdsFromMetadata($ids)));
@@ -698,12 +709,14 @@ class AkubicaUatFixtureMaterializer
                     $this->deleteVerifiedRecords(User::query(), array_values((array) Arr::get($ids, 'users', [])), $counts);
                     $this->deleteVerifiedRecords(User::query(), array_values((array) Arr::get($ids, 'membership_users', [])), $counts);
 
+                    $this->resetStage = 'delete_manifest';
                     $manifest->beginReset();
                     $manifest->delete();
                     $counts['deleted']++;
                 });
 
                 if ($shouldDeleteStorage) {
+                    $this->resetStage = 'delete_storage';
                     $disk = Storage::disk(AkubicaUatFixtureContract::STORAGE_DISK);
                     foreach ($plan->storagePaths as $path) {
                         if ($disk->exists($path)) {
@@ -712,6 +725,8 @@ class AkubicaUatFixtureMaterializer
                         }
                     }
                 }
+
+                $this->resetStage = 'complete';
 
                 return new AkubicaUatFixtureResult(
                     status: 'ok',
