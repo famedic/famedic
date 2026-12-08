@@ -246,6 +246,8 @@ class CustomersWithPatientsExport implements FromGenerator, WithColumnFormatting
             $only[$parentId] = array_values(array_unique($familyIds));
         }
 
+        $only = $this->onlyParentsCreatedInRange($only);
+
         $titularIds = array_keys($expandAll + $only);
 
         usort($titularIds, function (int $left, int $right) use ($sortAt) {
@@ -921,7 +923,30 @@ class CustomersWithPatientsExport implements FromGenerator, WithColumnFormatting
 
     private function dateBasis(): string
     {
-        return ($this->filters['date_basis'] ?? 'purchased') === 'registered' ? 'registered' : 'purchased';
+        return 'registered';
+    }
+
+    /**
+     * @param  array<int, array<int>>  $only
+     * @return array<int, array<int>>
+     */
+    private function onlyParentsCreatedInRange(array $only): array
+    {
+        if ($only === [] || ! $this->hasDateRange()) {
+            return $only;
+        }
+
+        [$start, $end] = $this->resolvedDateRange();
+
+        $allowed = Customer::query()
+            ->whereIn('id', array_keys($only))
+            ->when($start, fn ($query) => $query->where('created_at', '>=', $start->copy()->utc()))
+            ->when($end, fn ($query) => $query->where('created_at', '<=', $end->copy()->utc()))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return array_intersect_key($only, array_flip($allowed));
     }
 
     private function hasDateRange(): bool

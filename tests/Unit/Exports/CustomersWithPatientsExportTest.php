@@ -284,7 +284,7 @@ it('writes holder and patient names with each word capitalized', function () {
         ->and($patient[25])->toBe('Solis');
 });
 
-it('can export only the holder and only purchases inside a date range', function () {
+it('keeps every purchase when the period filters the customer creation date', function () {
     $customer = patientsExportCustomer();
     $purchases = collect([
         patientsExportPurchase([
@@ -330,7 +330,7 @@ it('can export only the holder and only purchases inside a date range', function
     expect($holders)->toHaveCount(1)
         ->and($holders[0][21])->toBe('Titular')
         ->and($holders[0][35])->toBe('Biometria hematica')
-        ->and(collect($february)->pluck(35)->all())->toBe(['Glucosa'])
+        ->and(collect($february)->pluck(35)->filter()->sort()->values()->all())->toBe(['Biometria hematica', 'Glucosa'])
         ->and(collect($women)->pluck(23)->unique()->sort()->values()->all())->toBe(['Ana', 'Sofia']);
 });
 
@@ -385,4 +385,18 @@ it('attributes a purchase to the only relative who shares the first name and pat
         ->and($ana[26])->toBe('Femenino')
         ->and($ana[28])->toBe(Carbon::parse('2016-03-10')->age)
         ->and($ana[29])->toBe('El titular compró para su paciente');
+});
+
+it('applies the period to the customer creation date even if a purchase basis is sent', function () {
+    $export = new CustomersWithPatientsExport([
+        'period' => 'custom',
+        'date_basis' => 'purchased',
+        'start_date' => '2025-01-01',
+        'end_date' => '2026-11-30',
+    ]);
+
+    $filters = (new ReflectionMethod($export, 'customerQueryFilters'))->invoke($export);
+
+    expect($filters['start_date'])->toBe('2025-01-01')
+        ->and($filters['end_date'])->toBe('2026-11-30');
 });

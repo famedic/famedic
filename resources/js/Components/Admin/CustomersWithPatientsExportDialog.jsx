@@ -30,7 +30,7 @@ export default function CustomersWithPatientsExportDialog({
 	const { data, setData, post, processing, errors, transform } = useForm({
 		scope: "customers_and_patients",
 		purchase_status: "all",
-		date_basis: hasListDates ? "registered" : "purchased",
+		date_basis: "registered",
 		period: hasListDates ? "custom" : "all",
 		period_year: String(currentYear),
 		start_date: initialFilters.start_date || "",
@@ -51,11 +51,11 @@ export default function CustomersWithPatientsExportDialog({
 
 	transform((form) => {
 		const next = { ...form };
+		next.date_basis = "registered";
 
 		if (next.purchase_status === "without_purchases") {
 			next.brand = "";
 			next.purchase_origin = "";
-			next.date_basis = "registered";
 		}
 
 		if (next.period !== "custom") {
@@ -97,7 +97,7 @@ export default function CustomersWithPatientsExportDialog({
 			<Dialog open={open} onClose={setOpen} size="3xl">
 				<DialogTitle>Clientes y sus pacientes</DialogTitle>
 				<DialogDescription>
-					Configura el reporte antes de generarlo. El archivo llegará por correo.
+					Configura el reporte antes de generarlo. El periodo filtra por la fecha de alta del cliente. El archivo llegará por correo.
 				</DialogDescription>
 				<DialogBody className="max-h-[65vh] overflow-y-auto pr-1">
 					<div className="grid gap-4 sm:grid-cols-2">
@@ -142,7 +142,7 @@ export default function CustomersWithPatientsExportDialog({
 							</option>
 							<option value="custom">Rango personalizado</option>
 						</FilterSelect>
-						{seasonalPeriods.includes(data.period) ? (
+						{seasonalPeriods.includes(data.period) && (
 							<FilterSelect
 								label="Año de la temporada"
 								value={data.period_year}
@@ -153,16 +153,6 @@ export default function CustomersWithPatientsExportDialog({
 										{year}
 									</option>
 								))}
-							</FilterSelect>
-						) : (
-							<FilterSelect
-								label="La fecha corresponde a"
-								value={purchasesDisabled ? "registered" : data.date_basis}
-								disabled={purchasesDisabled}
-								onChange={(value) => setData("date_basis", value)}
-							>
-								<option value="purchased">Compra de laboratorio</option>
-								<option value="registered">Registro del cliente</option>
 							</FilterSelect>
 						)}
 						{data.period === "custom" && (
@@ -194,17 +184,6 @@ export default function CustomersWithPatientsExportDialog({
 									)}
 								</Field>
 							</>
-						)}
-						{seasonalPeriods.includes(data.period) && (
-							<FilterSelect
-								label="La fecha corresponde a"
-								value={purchasesDisabled ? "registered" : data.date_basis}
-								disabled={purchasesDisabled}
-								onChange={(value) => setData("date_basis", value)}
-							>
-								<option value="purchased">Compra de laboratorio</option>
-								<option value="registered">Registro del cliente</option>
-							</FilterSelect>
 						)}
 						<Field>
 							<Label>Buscar cliente</Label>
@@ -366,11 +345,7 @@ function describeFilters(data) {
 				: "de un rango de fechas",
 	}[data.period];
 	const basis =
-		data.purchase_status === "without_purchases" || data.period === "all"
-			? ""
-			: data.date_basis === "registered"
-				? ", según la fecha de registro"
-				: ", según la fecha de compra";
+		data.period === "all" ? "" : ", según la fecha de alta del cliente";
 
 	return `${scope}, ${purchases}, ${period}${basis}.`;
 }
