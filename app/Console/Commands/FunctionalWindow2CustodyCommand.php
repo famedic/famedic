@@ -73,10 +73,11 @@ final class FunctionalWindow2CustodyCommand extends Command
             $scenario = $input['scenario'] ?? self::SCENARIO;
             if (! is_string($scenario) || ! array_key_exists($scenario, self::SECRET_KEYS_BY_SCENARIO)) return $this->failSafe('SCENARIO_NOT_ALLOWED');
             $namespace = (string) ($input['namespace'] ?? self::NAMESPACE);
-            $expectedNamespace = $scenario === self::INDEPENDENT_SCENARIO
-                ? AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
-                : self::NAMESPACE;
-            if ($namespace !== $expectedNamespace) return $this->failSafe('NAMESPACE_NOT_ALLOWED');
+            if ($scenario === self::INDEPENDENT_SCENARIO) {
+                if ($namespace !== AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE) return $this->failSafe('NAMESPACE_NOT_ALLOWED');
+            } elseif (! AkubicaUatFixtureContract::isA4Namespace($namespace)) {
+                return $this->failSafe('NAMESPACE_NOT_ALLOWED');
+            }
             $secretKeys = self::SECRET_KEYS_BY_SCENARIO[$scenario];
             $state = $this->validatedState($namespace, $scenario, $action === 'revoke');
             $aliases = $input['aliases'] ?? null;

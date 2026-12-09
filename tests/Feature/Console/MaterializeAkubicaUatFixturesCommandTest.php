@@ -12,6 +12,7 @@ use App\Models\CouponUser;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceRequest;
+use App\Models\LaboratoryAppointment;
 use App\Models\LaboratoryCartItem;
 use App\Models\LaboratoryPurchase;
 use App\Models\LaboratoryPurchaseItem;
@@ -647,6 +648,55 @@ test('reset removes only verified namespace fixtures and storage', function () {
     expect(AkubicaUatFixtureManifest::query()->count())->toBe(0)
         ->and(User::query()->count())->toBe(0)
         ->and(Storage::disk(AkubicaUatFixtureContract::STORAGE_DISK)->allFiles())->toBe([]);
+});
+
+test('reset removes registered appointments before the store and keeps foreign keys enabled', function () {
+    $manifest = eulU01Apply($this);
+    $storeId = (int) $manifest->metadata['ids']['store'];
+    $customerId = (int) $manifest->metadata['ids']['customers']['primary'];
+    $appointment = LaboratoryAppointment::query()->create([
+        'customer_id' => $customerId,
+        'laboratory_store_id' => $storeId,
+        'brand' => 'olab',
+        'patient_name' => 'QA SYNTHETIC',
+        'patient_paternal_lastname' => 'OWNED',
+        'patient_maternal_lastname' => 'APPOINTMENT',
+        'appointment_date' => now()->addDay(),
+        'notes' => 'namespace-owned',
+    ]);
+    $manifest->forceFill(['metadata' => array_replace_recursive($manifest->metadata, [
+        'ids' => ['appointments' => [$appointment->id]],
+    ])])->save();
+
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])
+        ->assertSuccessful();
+
+    expect(LaboratoryAppointment::query()->withTrashed()->whereKey($appointment->id)->exists())->toBeFalse();
+    expect((int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS value')->value)->toBe(1);
+});
+
+test('reset blocks on an unregistered appointment without touching it or disabling foreign keys', function () {
+    $manifest = eulU01Apply($this);
+    $storeId = (int) $manifest->metadata['ids']['store'];
+    $customerId = (int) $manifest->metadata['ids']['customers']['primary'];
+    $foreignAppointment = LaboratoryAppointment::query()->create([
+        'customer_id' => $customerId,
+        'laboratory_store_id' => $storeId,
+        'brand' => 'olab',
+        'patient_name' => 'QA HISTORICAL',
+        'patient_paternal_lastname' => 'FOREIGN',
+        'patient_maternal_lastname' => 'APPOINTMENT',
+        'appointment_date' => now()->addDay(),
+        'notes' => 'unregistered-history',
+    ]);
+
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])
+        ->expectsOutputToContain('UAT_RESET_EXTERNAL_APPOINTMENTS_PRESENT')
+        ->assertFailed();
+
+    expect(LaboratoryAppointment::query()->withTrashed()->whereKey($foreignAppointment->id)->exists())->toBeTrue()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($manifest->id)->exists())->toBeTrue()
+        ->and((int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS value')->value)->toBe(1);
 });
 
 test('second reset is no op', function () {

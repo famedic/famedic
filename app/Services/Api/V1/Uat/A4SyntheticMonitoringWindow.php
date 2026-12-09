@@ -104,16 +104,21 @@ final class A4SyntheticMonitoringWindow
         return self::$capturedLedger;
     }
 
+    public function namespace(): string
+    {
+        return $this->manifest->namespace;
+    }
+
     public static function forCustomer(Customer $customer): ?self
     {
         if (! app()->environment((array) config('akubica_uat.allowed_environments', ['testing', 'staging']))) {
             return null;
         }
 
-        $namespace = AkubicaUatFixtureContract::DEDICATED_NAMESPACE;
         $manifest = AkubicaUatFixtureManifest::query()
-            ->where('namespace', $namespace)
+            ->whereIn('namespace', AkubicaUatFixtureContract::A4_NAMESPACES)
             ->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)
+            ->where('metadata->ids->customers->membership_none', (int) $customer->id)
             ->first();
         if ($manifest === null) {
             return null;
@@ -176,7 +181,8 @@ final class A4SyntheticMonitoringWindow
             return;
         }
 
-        $ledger = self::readAuthoritativeLedger(AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+        $namespace = $this->manifest->namespace;
+        $ledger = self::readAuthoritativeLedger($namespace);
         foreach ($items as $item) {
             if (! self::itemMatchesLedger($item, $ledger, (int) $this->customer->id)) {
                 throw new \DomainException(self::UNACCREDITED_CONTENT);
@@ -222,7 +228,8 @@ final class A4SyntheticMonitoringWindow
             throw new \DomainException(self::CONTEXT_MISMATCH);
         }
 
-        $expectedGda = A4ContinuityCartFixturesCommand::TEST_PREFIX.AkubicaUatFixtureContract::DEDICATED_NAMESPACE.'-OLAB';
+        $namespace = $this->manifest->namespace;
+        $expectedGda = A4ContinuityCartFixturesCommand::TEST_PREFIX.$namespace.'-OLAB';
         $ids = [];
         $testId = null;
         $windowLabSeen = false;
@@ -256,17 +263,18 @@ final class A4SyntheticMonitoringWindow
             return;
         }
 
-        $existing = self::readAuthoritativeLedger(AkubicaUatFixtureContract::DEDICATED_NAMESPACE) ?? [];
+        $namespace = $this->manifest->namespace;
+        $existing = self::readAuthoritativeLedger($namespace) ?? [];
         $status = ($existing['status'] ?? 'active') === 'completed' ? 'active' : ($existing['status'] ?? 'active');
         $ledger = array_merge($existing, [
-            'namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+            'namespace' => $namespace,
             'status' => $status,
             'customer_id' => (int) $customer->id,
             'test_id' => $testId,
             'monitoring_cart_id' => (int) $cart->id,
             'monitoring_cart_item_ids' => $ids,
         ]);
-        self::persistLedger(AkubicaUatFixtureContract::DEDICATED_NAMESPACE, $ledger);
+        self::persistLedger($namespace, $ledger);
         self::$capturedLedger = $ledger;
     }
 
@@ -302,7 +310,7 @@ final class A4SyntheticMonitoringWindow
      */
     public static function readAuthoritativeLedger(string $namespace): ?array
     {
-        if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) {
+        if (! AkubicaUatFixtureContract::isA4Namespace($namespace)) {
             return null;
         }
 
@@ -322,7 +330,7 @@ final class A4SyntheticMonitoringWindow
      */
     public static function persistLedger(string $namespace, array $ledger): void
     {
-        if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE || ($ledger['namespace'] ?? null) !== $namespace) {
+        if (! AkubicaUatFixtureContract::isA4Namespace($namespace) || ($ledger['namespace'] ?? null) !== $namespace) {
             throw new \DomainException('A4_FIXTURE_LEDGER_INVALID');
         }
         if (self::$failNextDatabasePersist) {
@@ -370,20 +378,20 @@ final class A4SyntheticMonitoringWindow
                 throw new \DomainException(self::REPLICA_PENDING);
             }
         } catch (\DomainException $exception) {
-            self::deleteOwnTemporary($disk, $temporary);
+            self::deleteOwnTemporary($disk, $temporary, $namespace);
             if ($exception->getMessage() === self::REPLICA_PENDING) {
                 throw $exception;
             }
             throw new \DomainException(self::REPLICA_PENDING, previous: $exception);
         } catch (\Throwable $exception) {
-            self::deleteOwnTemporary($disk, $temporary);
+            self::deleteOwnTemporary($disk, $temporary, $namespace);
             throw new \DomainException(self::REPLICA_PENDING, previous: $exception);
         }
     }
 
-    private static function deleteOwnTemporary(object $disk, string $temporary): void
+    private static function deleteOwnTemporary(object $disk, string $temporary, string $namespace): void
     {
-        $base = AkubicaUatFixtureContract::storagePath('a4-continuity-cart.json', AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+        $base = AkubicaUatFixtureContract::storagePath('a4-continuity-cart.json', $namespace);
         if ($temporary === '' || ! str_starts_with($temporary, $base.'.tmp.')) {
             return;
         }
