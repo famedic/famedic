@@ -9,6 +9,7 @@ use App\Models\LaboratoryCartItem;
 use App\Models\LaboratoryTest;
 use App\Models\LaboratoryTestCategory;
 use App\Models\User;
+use App\Services\Api\V1\Uat\A4SyntheticMonitoringWindow;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Storage;
@@ -173,5 +174,50 @@ final class A4ContinuityCartFixturesCommandTest extends TestCase
         self::assertSame(0, LaboratoryCartItem::query()->count());
         self::assertSame(0, LaboratoryTest::query()->where('gda_id', 'like', A4ContinuityCartFixturesCommand::TEST_PREFIX.'%')->count());
         $manifest->delete();
+    }
+
+    public function test_real_cart_prepare_reads_the_client_namespace_ledger_with_both_manifests_present(): void
+    {
+        [$dedicatedManifest, $dedicatedUser] = $this->manifest(AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+        [$isolatedManifest, $isolatedUser] = $this->manifest(AkubicaUatFixtureContract::ISOLATED_NAMESPACE);
+
+        A4SyntheticMonitoringWindow::persistLedger(AkubicaUatFixtureContract::DEDICATED_NAMESPACE, [
+            'namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+            'status' => 'completed',
+            'resources_absent' => true,
+        ]);
+        A4SyntheticMonitoringWindow::persistLedger(AkubicaUatFixtureContract::ISOLATED_NAMESPACE, [
+            'namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+            'status' => 'active',
+            'resources_absent' => false,
+        ]);
+
+        self::assertNull(A4SyntheticMonitoringWindow::forCustomer($dedicatedUser->customer));
+
+        $args = [
+            '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+            '--apply' => true,
+            '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+        ];
+        $this->artisan('akubica:a4-continuity-cart', $args)->assertSuccessful();
+
+        $item = LaboratoryCartItem::query()->with('laboratoryTest')->sole();
+        self::assertSame($isolatedUser->customer->id, $item->customer_id);
+        self::assertSame(
+            AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+            A4SyntheticMonitoringWindow::readAuthoritativeLedger(AkubicaUatFixtureContract::ISOLATED_NAMESPACE)['namespace']
+        );
+        self::assertSame('active', A4SyntheticMonitoringWindow::readAuthoritativeLedger(AkubicaUatFixtureContract::ISOLATED_NAMESPACE)['status']);
+
+        $this->artisan('akubica:a4-continuity-cart', [
+            '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+            '--cleanup' => true,
+            '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+        ])->assertSuccessful();
+
+        self::assertSame('completed', A4SyntheticMonitoringWindow::readAuthoritativeLedger(AkubicaUatFixtureContract::DEDICATED_NAMESPACE)['status']);
+        self::assertSame(0, LaboratoryCartItem::query()->count());
+        $dedicatedManifest->delete();
+        $isolatedManifest->delete();
     }
 }

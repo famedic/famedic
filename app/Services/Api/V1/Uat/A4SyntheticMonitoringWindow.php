@@ -124,7 +124,7 @@ final class A4SyntheticMonitoringWindow
             return null;
         }
 
-        $ledger = self::readAuthoritativeLedger($namespace);
+        $ledger = self::readAuthoritativeLedger($manifest->namespace);
         if (($ledger['status'] ?? null) === 'completed') {
             return null;
         }
