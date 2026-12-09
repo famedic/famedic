@@ -1,4 +1,5 @@
 import { Badge } from "@/Components/Catalyst/badge";
+import { formatDaysLeft } from "@/lib/cfdiUses";
 import { Button } from "@/Components/Catalyst/button";
 import {
 	BeakerIcon,
@@ -58,6 +59,7 @@ export default function Header({
 	brand,
 	canRequestInvoice,
 	invoiceDaysLeft,
+	invoiceDeadlineLabel = null,
 	gdaOrderId,
 	gdaConsecutivo,
 	onRequestInvoice,
@@ -174,7 +176,9 @@ export default function Header({
 								Solicitar factura
 							</Button>
 							<p className="text-center text-xs text-zinc-500 dark:text-slate-400 sm:text-left">
-								{invoiceDaysLeft} días restantes para solicitar factura
+								{invoiceDeadlineLabel
+									? `Hasta el ${invoiceDeadlineLabel} · ${formatDaysLeft(invoiceDaysLeft).toLowerCase()}`
+									: `${formatDaysLeft(invoiceDaysLeft)} para solicitar factura`}
 							</p>
 						</div>
 					)}

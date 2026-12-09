@@ -94,6 +94,7 @@ export default function LaboratoryOrderDetail({
 	};
 	const {
 		daysLeftToRequestInvoice = 0,
+		invoiceDeadlineLabel = null,
 		errors: pageErrors = {},
 		activeLaboratoryPurchaseShare = null,
 		...pageProps
@@ -426,6 +427,7 @@ export default function LaboratoryOrderDetail({
 			orderType={orderType}
 			canRequestInvoice={canRequestInvoice}
 			invoiceDaysLeft={daysLeftToRequestInvoice}
+			invoiceDeadlineLabel={invoiceDeadlineLabel}
 			gdaOrderId={laboratoryPurchase?.gda_order_id}
 			gdaConsecutivo={laboratoryPurchase?.gda_consecutivo}
 			isCancelled={orderIsCancelled}
