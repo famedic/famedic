@@ -85,6 +85,27 @@ function eulU01ConfigureIndependentIdentities(?array $override = null): void
     config()->set('akubica_uat.independent_identities', $override ?? eulU01IndependentIdentities());
 }
 
+function eulU01IsolatedIdentities(): array
+{
+    $roles = ['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'];
+    $identities = [];
+
+    foreach ($roles as $index => $role) {
+        $identities[$role] = [
+            'email' => 'it0061-'.$role.'@isolated.example.invalid',
+            'phone' => (string) (8410000001 + $index),
+            'country' => 'MX',
+        ];
+    }
+
+    return $identities;
+}
+
+function eulU01ConfigureIsolatedIdentities(?array $override = null): void
+{
+    config()->set('akubica_uat.isolated_identities', $override ?? eulU01IsolatedIdentities());
+}
+
 function eulU01ConfigureIdentities(?array $override = null): void
 {
     foreach ($override ?? eulU01Identities() as $role => $identity) {
@@ -418,6 +439,42 @@ test('independent identities are required without falling back to legacy config'
 
     eulU01ConfigureIdentities();
     $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])->assertSuccessful();
+});
+
+test('isolated namespace uses private identities while general identities are already occupied', function () {
+    eulU01ConfigureIdentities(eulU01Identities());
+    eulU01ConfigureIsolatedIdentities();
+    $occupied = User::factory()->create([
+        'email' => eulU01Identities()['primary']['email'],
+        'phone' => eulU01Identities()['primary']['phone'],
+        'phone_country' => 'MX',
+    ]);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--apply' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    $manifest = AkubicaUatFixtureManifest::query()
+        ->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)
+        ->firstOrFail();
+    $isolated = eulU01IsolatedIdentities();
+
+    expect($manifest->status)->toBe(AkubicaUatFixtureContract::STATUS_ACTIVE)
+        ->and(User::query()->where('id', $occupied->id)->exists())->toBeTrue()
+        ->and(User::query()->whereIn('email', array_column($isolated, 'email'))->count())->toBe(6);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)->exists())->toBeFalse()
+        ->and(User::query()->where('id', $occupied->id)->exists())->toBeTrue();
+
+    DB::table('users')->where('id', $occupied->id)->delete();
 });
 
 test('independent user collision is rejected while legacy remains intact', function () {
