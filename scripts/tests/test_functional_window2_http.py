@@ -7,7 +7,14 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from scripts.functional_window2_http import RunnerError, run, validate_mode
+from scripts.functional_window2_http import (
+    RunnerError,
+    _assert_response,
+    _header_value_matches,
+    _observed_asserted_headers,
+    run,
+    validate_mode,
+)
 from scripts.functional_window2_preconditions import validate
 
 
@@ -18,17 +25,39 @@ RUNNER = ROOT / "scripts" / "functional_window2_http.py"
 class Handler(BaseHTTPRequestHandler):
     calls = []
     mode = "ok"
+    cache_control = "no-store, private"
+    extra_headers = {}
 
     def log_message(self, *_args):
         return
 
     def do_GET(self):
         self.calls.append(("GET", self.path))
+        if self.path in {"/id/b12", "/id/b12r", "/id/b17"}:
+            payload = json.dumps({"data": {"item": {"id": 1201}}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if self.path == "/assert":
             payload = b'{"data":{"status":"ok"},"secret":"synthetic-secret"}'
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        if self.path == "/cache-control":
+            payload = b'{"data":{"status":"ok"}}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            if self.cache_control is not None:
+                self.send_header("Cache-Control", self.cache_control)
+            for name, value in self.extra_headers.items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(payload)
             return
@@ -55,6 +84,8 @@ class Handler(BaseHTTPRequestHandler):
 class HttpRunnerTests(unittest.TestCase):
     def setUp(self):
         Handler.calls = []
+        Handler.cache_control = "no-store, private"
+        Handler.extra_headers = {}
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -83,6 +114,17 @@ class HttpRunnerTests(unittest.TestCase):
         self.assertEqual(Handler.calls, [("GET", "/a"), ("POST", "/b"), ("POST", "/cleanup")])
         self.assertTrue(all(x["ok"] for x in report["requests"] + report["cleanup"]))
         self.assertEqual(report["cleanup_status"], "PASS")
+
+    def test_functional_cleanup_case_is_reported_separately_and_as_functional_result(self):
+        proc, report = self.run_plan({
+            "requests": [{"id": "B12", "method": "POST", "path": "/b", "expected_status": 204}],
+            "cleanup": [{"id": "B16", "method": "POST", "path": "/cleanup", "expected_status": 204, "functional_case": True}],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(report["cleanup"][0]["id"], "B16")
+        self.assertEqual(report["cleanup"][0]["ok"], True)
+        self.assertEqual([item["id"] for item in report["requests"]], ["B12", "B16"])
+        self.assertEqual(report["requests"][1]["phase"], "cleanup")
 
     def test_http_failure_keeps_failure_and_runs_cleanup(self):
         proc, report = self.run_plan({"requests": [{"id": "B22", "method": "GET", "path": "/fail", "expected_status": 200}], "cleanup": [{"id": "cleanup", "method": "POST", "path": "/cleanup", "expected_status": 204}]})
@@ -146,6 +188,51 @@ class HttpRunnerTests(unittest.TestCase):
         self.assertNotIn("Authorization", json.dumps(report))
         self.assertNotIn("Bearer", json.dumps(report))
 
+    def test_projects_only_synthetic_ids_and_boolean_comparison_outcomes(self):
+        proc, report = self.run_plan({
+            "requests": [
+                {"id": "B12", "method": "GET", "path": "/id/b12", "expected_status": 200},
+                {"id": "B12r", "method": "GET", "path": "/id/b12r", "expected_status": 200},
+                {"id": "B17", "method": "GET", "path": "/id/b17", "expected_status": 200},
+            ],
+            "comparisons": [
+                {"id": "B12r_id_matches_B12", "left_case": "B12", "left_path": "data.item.id", "right_case": "B12r", "right_path": "data.item.id"},
+                {"id": "B17_id_matches_B12", "left_case": "B12", "left_path": "data.item.id", "right_case": "B17", "right_path": "data.item.id"},
+            ],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(report["comparisons"], [
+            {"id": "B12r_id_matches_B12", "left_case": "B12", "right_case": "B12r", "left_id": 1201, "right_id": 1201, "equal": True, "status": "COMPARABLE"},
+            {"id": "B17_id_matches_B12", "left_case": "B12", "right_case": "B17", "left_id": 1201, "right_id": 1201, "equal": True, "status": "COMPARABLE"},
+        ])
+        serialized = json.dumps(report)
+        self.assertNotIn('"data"', serialized)
+        self.assertNotIn('"body"', serialized)
+
+    def test_non_comparable_projection_is_not_a_pass(self):
+        proc, report = self.run_plan({
+            "requests": [{"id": "B12", "method": "GET", "path": "/a", "expected_status": 200}],
+            "comparisons": [{"id": "missing", "left_case": "B12", "left_path": "data.item.id", "right_case": "B12", "right_path": "data.missing.id"}],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(report["comparisons"][0]["equal"], False)
+        self.assertEqual(report["comparisons"][0]["status"], "NOT_COMPARABLE")
+
+    def test_failed_source_request_cannot_produce_comparable_pass(self):
+        proc, report = self.run_plan({
+            "requests": [
+                {"id": "B12", "method": "GET", "path": "/fail", "expected_status": 200},
+                {"id": "B12r", "method": "GET", "path": "/id/b12r", "expected_status": 200},
+            ],
+            "comparisons": [{"id": "failed_source", "left_case": "B12", "left_path": "data.item.id", "right_case": "B12r", "right_path": "data.item.id"}],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(report["comparisons"][0]["equal"], False)
+        self.assertEqual(report["comparisons"][0]["status"], "NOT_COMPARABLE")
+
     def test_custody_injects_headers_and_assertions_without_projecting_secret(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -173,6 +260,50 @@ class HttpRunnerTests(unittest.TestCase):
             self.assertNotIn("synthetic-machine", serialized)
             self.assertNotIn("synthetic-secret", serialized)
             self.assertNotIn("synthetic-stderr-secret", proc.stderr)
+
+    def test_membership_scenario_is_sent_to_custody_read_and_revoke(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            provider = root / "provider.py"
+            provider.write_text(
+                "import json,sys; x=json.load(sys.stdin); "
+                "assert x['scenario']=='functional-window-2-memberships'; "
+                "print(json.dumps({'revoked':x['aliases']} if x['action']=='revoke' else {'bearer':'synthetic-bearer','machine':'synthetic-machine'}))\n",
+                encoding="utf-8",
+            )
+            proc, report = self.run_plan({
+                "credential_scenario": "functional-window-2-memberships",
+                "requests": [{
+                    "id": "B08", "method": "GET", "path": "/assert", "expected_status": 200,
+                    "auth": {"bearer_alias": "bearer", "machine_alias": "machine"},
+                    "assertions": {"equals": {"data.status": "ok"}},
+                }],
+                "cleanup": [],
+            }, provider=f"{sys.executable} {provider}")
+            self.assertEqual(proc.returncode, 0)
+            self.assertTrue(report["requests"][0]["ok"])
+
+    def test_continuity_scenario_is_sent_to_custody_read_and_revoke(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            provider = root / "provider.py"
+            provider.write_text(
+                "import json,sys; x=json.load(sys.stdin); "
+                "assert x['scenario']=='functional-window-2-continuity'; "
+                "print(json.dumps({'revoked':x['aliases']} if x['action']=='revoke' else {'bearer':'synthetic-bearer'}))\n",
+                encoding="utf-8",
+            )
+            proc, report = self.run_plan({
+                "credential_scenario": "functional-window-2-continuity",
+                "requests": [{
+                    "id": "B24", "method": "GET", "path": "/assert", "expected_status": 200,
+                    "auth": {"bearer_alias": "bearer"},
+                    "assertions": {"equals": {"data.status": "ok"}},
+                }],
+                "cleanup": [],
+            }, provider=f"{sys.executable} {provider}")
+            self.assertEqual(proc.returncode, 0)
+            self.assertTrue(report["requests"][0]["ok"])
 
     def test_assertion_failure_is_not_pass(self):
         proc, report = self.run_plan({
@@ -219,6 +350,136 @@ class HttpRunnerTests(unittest.TestCase):
             self.assertEqual(exit_code, 130)
             self.assertTrue(report["interrupted"])
             self.assertEqual(report["cleanup_status"], "PASS")
+
+
+    def test_cache_control_order_swap_passes(self):
+        Handler.cache_control = "no-store, private"
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "A4-L05a",
+                "method": "GET",
+                "path": "/cache-control",
+                "expected_status": 200,
+                "assertions": {"headers_equals": {"cache-control": "private, no-store"}, "equals": {"data.status": "ok"}},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertTrue(report["requests"][0]["ok"])
+        self.assertNotIn("assertion_error", report["requests"][0])
+        self.assertEqual(report["requests"][0]["observed_headers"], {"cache-control": "no-store, private"})
+
+    def test_cache_control_missing_directive_fails(self):
+        Handler.cache_control = "private"
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "A4-L05a",
+                "method": "GET",
+                "path": "/cache-control",
+                "expected_status": 200,
+                "assertions": {"headers_equals": {"cache-control": "private, no-store"}},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 1)
+        self.assertFalse(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["assertion_error"], "ASSERTION_HEADER_MISMATCH")
+        self.assertEqual(report["requests"][0]["observed_headers"], {"cache-control": "private"})
+
+    def test_cache_control_extra_directive_fails(self):
+        Handler.cache_control = "private, no-store, no-cache"
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "A4-L05a",
+                "method": "GET",
+                "path": "/cache-control",
+                "expected_status": 200,
+                "assertions": {"headers_equals": {"cache-control": "private, no-store"}},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 1)
+        self.assertFalse(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["assertion_error"], "ASSERTION_HEADER_MISMATCH")
+        self.assertEqual(report["requests"][0]["observed_headers"], {"cache-control": "private, no-store, no-cache"})
+
+    def test_non_cache_control_header_remains_exact(self):
+        Handler.extra_headers = {"Idempotency-Replayed": "True"}
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "B17",
+                "method": "GET",
+                "path": "/cache-control",
+                "expected_status": 200,
+                "assertions": {"headers_equals": {"Idempotency-Replayed": "true"}},
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 1)
+        self.assertFalse(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["assertion_error"], "ASSERTION_HEADER_MISMATCH")
+        self.assertEqual(report["requests"][0]["observed_headers"], {"Idempotency-Replayed": "True"})
+
+    def test_observed_headers_are_recorded_and_sanitized(self):
+        Handler.cache_control = "no-store, private"
+        Handler.extra_headers = {
+            "Authorization": "Bearer synthetic-secret-token",
+            "Set-Cookie": "session=synthetic-cookie",
+            "X-Debug": "continuity_url=https://staging.example/checkout/continue/abc",
+        }
+        proc, report = self.run_plan({
+            "requests": [{
+                "id": "A4-L05a",
+                "method": "GET",
+                "path": "/cache-control",
+                "expected_status": 200,
+                "assertions": {
+                    "headers_equals": {
+                        "cache-control": "private, no-store",
+                        "Authorization": "Bearer synthetic-secret-token",
+                    }
+                },
+            }],
+            "cleanup": [],
+        })
+        self.assertEqual(proc.returncode, 0)
+        self.assertTrue(report["requests"][0]["ok"])
+        self.assertEqual(report["requests"][0]["observed_headers"], {
+            "cache-control": "no-store, private",
+            "Authorization": "[REDACTED]",
+        })
+        serialized = json.dumps(report)
+        self.assertNotIn("synthetic-secret-token", serialized)
+        self.assertNotIn("synthetic-cookie", serialized)
+        self.assertNotIn("Bearer ", serialized)
+        self.assertNotIn("continuity_url=", serialized)
+        self.assertNotIn("session=", serialized)
+
+    def test_header_helpers_compare_sets_and_sanitize(self):
+        self.assertTrue(_header_value_matches("cache-control", "no-store, private", "private, no-store"))
+        self.assertTrue(_header_value_matches("Cache-Control", "Private, No-Store", "private, no-store"))
+        self.assertFalse(_header_value_matches("cache-control", "private", "private, no-store"))
+        self.assertFalse(_header_value_matches("cache-control", "private, no-store, no-cache", "private, no-store"))
+        self.assertFalse(_header_value_matches("Idempotency-Replayed", "True", "true"))
+        self.assertIsNone(_assert_response(
+            {"data": {"status": "ok"}},
+            {"headers_equals": {"cache-control": "private, no-store"}},
+            {"Cache-Control": "no-store, private"},
+        ))
+        self.assertEqual(
+            _assert_response(
+                {"data": {"status": "ok"}},
+                {"headers_equals": {"cache-control": "private, no-store"}},
+                {"Cache-Control": "private"},
+            ),
+            "ASSERTION_HEADER_MISMATCH",
+        )
+        observed = _observed_asserted_headers(
+            {"headers_equals": {"cache-control": "private, no-store", "Authorization": "secret"}},
+            {"Cache-Control": "no-store, private", "Authorization": "Bearer synthetic-secret-token"},
+        )
+        self.assertEqual(observed, {"cache-control": "no-store, private", "Authorization": "[REDACTED]"})
+
 
     def test_synthetic_blocked_preconditions_are_namespace_isolated_and_literal(self):
         result = validate(ROOT / "docs" / "Akubica" / "v1.3.0" / "functional-window-2-preconditions.synthetic.json")

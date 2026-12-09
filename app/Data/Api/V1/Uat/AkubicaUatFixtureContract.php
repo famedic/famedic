@@ -8,9 +8,21 @@ final class AkubicaUatFixtureContract
 
     public const DEDICATED_NAMESPACE = 'akubica-uat-batch2-a4-v1';
 
+    /** Namespace for independent Batch 2 fixture runs; never reuse the A4/B10-B15 namespace. */
+    public const INDEPENDENT_NAMESPACE = 'akubica-uat-batch2-independent-v1';
+
+    public const ISOLATED_NAMESPACE = 'akubica-uat-batch2-a4-isolated-v1';
+
+    public const A4_NAMESPACES = [
+        self::DEDICATED_NAMESPACE,
+        self::ISOLATED_NAMESPACE,
+    ];
+
     public const ALLOWED_NAMESPACES = [
         self::NAMESPACE,
         self::DEDICATED_NAMESPACE,
+        self::INDEPENDENT_NAMESPACE,
+        self::ISOLATED_NAMESPACE,
     ];
 
     public const FIXTURE_VERSION = 1;
@@ -47,6 +59,11 @@ final class AkubicaUatFixtureContract
     public static function isAllowedNamespace(string $namespace): bool
     {
         return in_array($namespace, self::ALLOWED_NAMESPACES, true);
+    }
+
+    public static function isA4Namespace(string $namespace): bool
+    {
+        return in_array($namespace, self::A4_NAMESPACES, true);
     }
 
     public static function storagePrefix(string $namespace = self::NAMESPACE): string

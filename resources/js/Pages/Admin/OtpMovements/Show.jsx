@@ -54,7 +54,7 @@ export default function OtpMovementsShow({
 		setRevealState({ loading: true, code: null, error: null, expiresAt: null });
 		try {
 			const response = await axios.post(
-				route("admin.otp-movements-monitor.reveal-login-otp"),
+				route("admin.otp-movements-monitor.reveal-staging-otp"),
 				{
 					challenge_id: staging_otp_reveal.challenge_id,
 					correlation_id: staging_otp_reveal.correlation_id || undefined,
@@ -159,7 +159,7 @@ export default function OtpMovementsShow({
 				{canShowRevealPanel && (
 					<div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40">
 						<Text className="text-sm font-medium text-amber-900 dark:text-amber-100">
-							Diagnóstico staging RC1 — OTP login (un solo uso)
+							Diagnóstico staging — OTP login/step-up (un solo uso)
 						</Text>
 						<Text className="mt-2 text-sm text-amber-800 dark:text-amber-200">
 							Solo ambiente staging. No copies el código en reportes Newman ni en Git.

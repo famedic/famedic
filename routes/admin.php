@@ -204,6 +204,8 @@ Route::prefix('admin')->middleware([
             ->name('otp-movements-monitor.test-sms');
         Route::post('otp-movements-monitor/reveal-login-otp', [OtpMovementsMonitorController::class, 'revealLoginOtp'])
             ->name('otp-movements-monitor.reveal-login-otp');
+        Route::post('otp-movements-monitor/reveal-staging-otp', [OtpMovementsMonitorController::class, 'revealStagingOtp'])
+            ->name('otp-movements-monitor.reveal-staging-otp');
         Route::get('otp-movements-monitor/{movementKey}', [OtpMovementsMonitorController::class, 'show'])
             ->name('otp-movements-monitor.show')
             ->where('movementKey', '.+');

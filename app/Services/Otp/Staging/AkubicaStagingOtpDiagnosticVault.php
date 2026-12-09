@@ -29,11 +29,21 @@ final class AkubicaStagingOtpDiagnosticVault
 
     public function storeLoginChallengeCode(OtpChallenge $challenge, string $plainCode): void
     {
+        $this->storeChallengeCode($challenge, $plainCode);
+    }
+
+    public function storeStepUpChallengeCode(OtpChallenge $challenge, string $plainCode): void
+    {
+        $this->storeChallengeCode($challenge, $plainCode);
+    }
+
+    private function storeChallengeCode(OtpChallenge $challenge, string $plainCode): void
+    {
         if (! $this->isFeatureEnabled()) {
             return;
         }
 
-        if ($challenge->purpose !== P0aOtpPurpose::AkubicaLogin->value) {
+        if (! $this->isRevealablePurpose((string) $challenge->purpose)) {
             return;
         }
 
@@ -71,7 +81,7 @@ final class AkubicaStagingOtpDiagnosticVault
             throw new NotFoundHttpException;
         }
 
-        if ($challenge->purpose !== P0aOtpPurpose::AkubicaLogin->value) {
+        if (! $this->isRevealablePurpose((string) $challenge->purpose)) {
             throw new NotFoundHttpException;
         }
 
@@ -127,5 +137,14 @@ final class AkubicaStagingOtpDiagnosticVault
                 'expires_at' => $challenge->expires_at?->utc()->format('Y-m-d\TH:i:s\Z') ?? $vault->expires_at->utc()->format('Y-m-d\TH:i:s\Z'),
             ];
         });
+    }
+
+    private function isRevealablePurpose(string $purpose): bool
+    {
+        return in_array($purpose, [
+            P0aOtpPurpose::AkubicaLogin->value,
+            P0aOtpPurpose::StepUpResults->value,
+            P0aOtpPurpose::StepUpInvoices->value,
+        ], true);
     }
 }

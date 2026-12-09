@@ -12,6 +12,7 @@ use App\Models\CouponUser;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceRequest;
+use App\Models\LaboratoryAppointment;
 use App\Models\LaboratoryCartItem;
 use App\Models\LaboratoryPurchase;
 use App\Models\LaboratoryPurchaseItem;
@@ -63,6 +64,48 @@ function eulU01DedicatedIdentities(): array
     return $identities;
 }
 
+function eulU01IndependentIdentities(): array
+{
+    $roles = ['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'];
+    $identities = [];
+
+    foreach ($roles as $index => $role) {
+        $identities[$role] = [
+            'email' => 'it0061-'.$role.'@independent.example.invalid',
+            'phone' => (string) (8310000001 + $index),
+            'country' => 'MX',
+        ];
+    }
+
+    return $identities;
+}
+
+function eulU01ConfigureIndependentIdentities(?array $override = null): void
+{
+    config()->set('akubica_uat.independent_identities', $override ?? eulU01IndependentIdentities());
+}
+
+function eulU01IsolatedIdentities(): array
+{
+    $roles = ['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'];
+    $identities = [];
+
+    foreach ($roles as $index => $role) {
+        $identities[$role] = [
+            'email' => 'it0061-'.$role.'@isolated.example.invalid',
+            'phone' => (string) (8410000001 + $index),
+            'country' => 'MX',
+        ];
+    }
+
+    return $identities;
+}
+
+function eulU01ConfigureIsolatedIdentities(?array $override = null): void
+{
+    config()->set('akubica_uat.isolated_identities', $override ?? eulU01IsolatedIdentities());
+}
+
 function eulU01ConfigureIdentities(?array $override = null): void
 {
     foreach ($override ?? eulU01Identities() as $role => $identity) {
@@ -72,14 +115,15 @@ function eulU01ConfigureIdentities(?array $override = null): void
     }
 }
 
-function eulU01Apply($test): AkubicaUatFixtureManifest
+function eulU01Apply($test, string $namespace = AkubicaUatFixtureContract::NAMESPACE): AkubicaUatFixtureManifest
 {
     $test->artisan('akubica:uat-fixtures', [
         '--apply' => true,
-        '--confirm' => AkubicaUatFixtureContract::NAMESPACE,
+        '--namespace' => $namespace,
+        '--confirm' => $namespace,
     ])->assertSuccessful();
 
-    return AkubicaUatFixtureManifest::query()->firstOrFail();
+    return AkubicaUatFixtureManifest::query()->where('namespace', $namespace)->firstOrFail();
 }
 
 function eulU01Ids(): array
@@ -332,6 +376,171 @@ test('dedicated natural keys isolate namespaces and reset preserves legacy names
     $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])->assertSuccessful();
 });
 
+test('independent namespace uses private identities and reset preserves active legacy manifest', function () {
+    eulU01ConfigureIdentities(eulU01Identities());
+    $legacy = eulU01Apply($this, AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+    $legacyIds = $legacy->metadata['ids'];
+    $legacyCouponIds = array_values($legacyIds['coupons']);
+    eulU01ConfigureIndependentIdentities();
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--apply' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->assertSuccessful();
+
+    $independent = AkubicaUatFixtureManifest::query()
+        ->where('namespace', AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE)
+        ->firstOrFail();
+    $independentIdentities = eulU01IndependentIdentities();
+
+    expect(AkubicaUatFixtureManifest::query()->whereKey($legacy->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())
+        ->toBeTrue()
+        ->and(User::query()->whereIn('email', array_column($independentIdentities, 'email'))->count())->toBe(6)
+        ->and($independent->metadata['ids']['users'])->not->toEqual($legacyIds['users']);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->assertSuccessful();
+
+    expect(AkubicaUatFixtureManifest::query()->whereKey($legacy->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())
+        ->toBeTrue()
+        ->and(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE)->exists())->toBeFalse()
+        ->and(User::query()->whereIn('id', array_values($legacyIds['users']))->count())->toBe(6)
+        ->and(Coupon::query()->whereIn('id', $legacyCouponIds)->count())->toBe(3)
+        ->and(User::query()->whereIn('email', array_column($independentIdentities, 'email'))->count())->toBe(0);
+
+    eulU01ConfigureIdentities(eulU01Identities());
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+    ])->assertSuccessful();
+});
+
+test('independent identities are required without falling back to legacy config', function () {
+    $legacy = eulU01Apply($this);
+    eulU01ConfigureIndependentIdentities(array_fill_keys(['primary', 'foreign', 'disposable', 'membership_none', 'membership_regular', 'membership_institutional', 'membership_expired'], [
+        'email' => null,
+        'phone' => null,
+        'country' => null,
+    ]));
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--apply' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->expectsOutputToContain('UAT_CONFIG_REQUIRED')->assertFailed();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE)->exists())->toBeFalse()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($legacy->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue();
+
+    eulU01ConfigureIdentities();
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])->assertSuccessful();
+});
+
+test('isolated coupon prefix stays distinct with original A4 and independent fixtures present', function () {
+    eulU01ConfigureIdentities(eulU01Identities());
+    $original = eulU01Apply($this, AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+
+    eulU01ConfigureIndependentIdentities();
+    $independent = eulU01Apply($this, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE);
+
+    eulU01ConfigureIsolatedIdentities();
+    $isolated = eulU01Apply($this, AkubicaUatFixtureContract::ISOLATED_NAMESPACE);
+
+    $originalCodes = array_values($original->metadata['natural_key_hashes']['coupons'] ?? []);
+    $independentCodes = array_values($independent->metadata['natural_key_hashes']['coupons'] ?? []);
+    $isolatedCodes = array_values($isolated->metadata['natural_key_hashes']['coupons'] ?? []);
+
+    expect($isolated->status)->toBe(AkubicaUatFixtureContract::STATUS_ACTIVE)
+        ->and(array_intersect($isolatedCodes, $originalCodes))->toBe([])
+        ->and(array_intersect($isolatedCodes, $independentCodes))->toBe([]);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)->exists())->toBeFalse()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($original->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($independent->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue();
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->assertSuccessful();
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+    ])->assertSuccessful();
+});
+
+test('isolated namespace uses private identities while general identities are already occupied', function () {
+    eulU01ConfigureIdentities(eulU01Identities());
+    eulU01ConfigureIsolatedIdentities();
+    $occupied = User::factory()->create([
+        'email' => eulU01Identities()['primary']['email'],
+        'phone' => eulU01Identities()['primary']['phone'],
+        'phone_country' => 'MX',
+    ]);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--apply' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    $manifest = AkubicaUatFixtureManifest::query()
+        ->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)
+        ->firstOrFail();
+    $isolated = eulU01IsolatedIdentities();
+
+    expect($manifest->status)->toBe(AkubicaUatFixtureContract::STATUS_ACTIVE)
+        ->and(User::query()->where('id', $occupied->id)->exists())->toBeTrue()
+        ->and(User::query()->whereIn('email', array_column($isolated, 'email'))->count())->toBe(6);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)->exists())->toBeFalse()
+        ->and(User::query()->where('id', $occupied->id)->exists())->toBeTrue();
+
+    DB::table('users')->where('id', $occupied->id)->delete();
+});
+
+test('independent user collision is rejected while legacy remains intact', function () {
+    $legacy = eulU01Apply($this);
+    $independent = eulU01IndependentIdentities();
+    eulU01ConfigureIndependentIdentities($independent);
+    $user = User::factory()->create([
+        'email' => $independent['primary']['email'],
+        'phone' => $independent['primary']['phone'],
+        'phone_country' => $independent['primary']['country'],
+    ]);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--apply' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->expectsOutputToContain('UAT_COLLISION_USER')->assertFailed();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE)->exists())->toBeFalse()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($legacy->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue();
+
+    DB::table('users')->where('id', $user->id)->delete();
+    eulU01ConfigureIdentities();
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])->assertSuccessful();
+});
+
 test('foreign dedicated contact collision is rejected without altering existing resources', function () {
     eulU01ConfigureIdentities(eulU01DedicatedIdentities());
     $user = User::factory()->create();
@@ -536,6 +745,55 @@ test('reset removes only verified namespace fixtures and storage', function () {
     expect(AkubicaUatFixtureManifest::query()->count())->toBe(0)
         ->and(User::query()->count())->toBe(0)
         ->and(Storage::disk(AkubicaUatFixtureContract::STORAGE_DISK)->allFiles())->toBe([]);
+});
+
+test('reset removes registered appointments before the store and keeps foreign keys enabled', function () {
+    $manifest = eulU01Apply($this);
+    $storeId = (int) $manifest->metadata['ids']['store'];
+    $customerId = (int) $manifest->metadata['ids']['customers']['primary'];
+    $appointment = LaboratoryAppointment::query()->create([
+        'customer_id' => $customerId,
+        'laboratory_store_id' => $storeId,
+        'brand' => 'olab',
+        'patient_name' => 'QA SYNTHETIC',
+        'patient_paternal_lastname' => 'OWNED',
+        'patient_maternal_lastname' => 'APPOINTMENT',
+        'appointment_date' => now()->addDay(),
+        'notes' => 'namespace-owned',
+    ]);
+    $manifest->forceFill(['metadata' => array_replace_recursive($manifest->metadata, [
+        'ids' => ['appointments' => [$appointment->id]],
+    ])])->save();
+
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])
+        ->assertSuccessful();
+
+    expect(LaboratoryAppointment::query()->withTrashed()->whereKey($appointment->id)->exists())->toBeFalse();
+    expect((int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS value')->value)->toBe(1);
+});
+
+test('reset blocks on an unregistered appointment without touching it or disabling foreign keys', function () {
+    $manifest = eulU01Apply($this);
+    $storeId = (int) $manifest->metadata['ids']['store'];
+    $customerId = (int) $manifest->metadata['ids']['customers']['primary'];
+    $foreignAppointment = LaboratoryAppointment::query()->create([
+        'customer_id' => $customerId,
+        'laboratory_store_id' => $storeId,
+        'brand' => 'olab',
+        'patient_name' => 'QA HISTORICAL',
+        'patient_paternal_lastname' => 'FOREIGN',
+        'patient_maternal_lastname' => 'APPOINTMENT',
+        'appointment_date' => now()->addDay(),
+        'notes' => 'unregistered-history',
+    ]);
+
+    $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])
+        ->expectsOutputToContain('UAT_RESET_EXTERNAL_APPOINTMENTS_PRESENT')
+        ->assertFailed();
+
+    expect(LaboratoryAppointment::query()->withTrashed()->whereKey($foreignAppointment->id)->exists())->toBeTrue()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($manifest->id)->exists())->toBeTrue()
+        ->and((int) DB::selectOne('SELECT @@FOREIGN_KEY_CHECKS AS value')->value)->toBe(1);
 });
 
 test('second reset is no op', function () {

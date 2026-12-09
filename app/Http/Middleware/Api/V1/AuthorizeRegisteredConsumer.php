@@ -26,11 +26,13 @@ final class AuthorizeRegisteredConsumer
         'api.v1.user.tax-profiles' => 'api:operation:api:v1:user:tax-profiles',
         'api.v1.orders.results.index' => 'api:operation:api:v1:orders:results:index',
         'api.v1.orders.results' => 'api:operation:api:v1:orders:results',
+        'api.v1.orders.results.download' => 'api:operation:api:v1:orders:results:download',
         'api.v1.orders.invoices.index' => 'api:operation:api:v1:orders:invoices:index',
         'api.v1.orders.invoices' => 'api:operation:api:v1:orders:invoices',
+        'api.v1.orders.invoices.download' => 'api:operation:api:v1:orders:invoices:download',
         'api.v1.user.family' => 'api:operation:api:v1:user:family',
         // RC2 Batch 2 · A3 (rev7 L10, L13, L14): step-up, secure links and invoice request; same literal names as the
-        // native-only gate, so native keeps its capability. Downloads stay out of this list (native-only, Leo 403).
+        // native-only gate, so native keeps its capability. The capability policy still denies document downloads to Leo.
         'api.v1.orders.results.step-up.request' => 'api:operation:api:v1:orders:results:step-up:request',
         'api.v1.orders.results.step-up.verify' => 'api:operation:api:v1:orders:results:step-up:verify',
         'api.v1.orders.results.secure-link' => 'api:operation:api:v1:orders:results:secure-link',
