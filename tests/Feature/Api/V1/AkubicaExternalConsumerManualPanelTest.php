@@ -92,6 +92,13 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $second->assertOk()->assertJsonPath('status', 'ok');
         self::assertNotSame($credentialId, $second->json('metadata.credential_id'));
         self::assertNotSame($machine, $second->json('credential'));
+
+        $secondCredentialId = $second->json('metadata.credential_id');
+        $pat->delete();
+        $reloadedAfterPatDelete = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
+        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $reloadedAfterPatDelete->json('active.id')), ['approval_ref' => 'QA_MANUAL_03'])
+            ->assertOk()->assertJsonPath('action', 'revoked');
+        self::assertNotNull(ApiConsumerCredential::findOrFail($secondCredentialId)->fresh()->revoked_at);
     }
 
     #[Test]

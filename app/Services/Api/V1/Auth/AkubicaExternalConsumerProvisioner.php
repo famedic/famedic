@@ -44,11 +44,19 @@ final class AkubicaExternalConsumerProvisioner
             if ($consumer->kind !== ConsumerRegistryWriter::AKUBICA_KIND) {
                 throw new \DomainException('EXTERNAL_CONSUMER_KIND_INVALID');
             }
-            $binding = ApiConsumerTokenBinding::query()
-                ->where('consumer_id', $credential->consumer_id)
-                ->where('channel_id', $credential->channel_id)
-                ->where('personal_access_token_id', $credential->qa_personal_access_token_id)
-                ->first();
+            $binding = $credential->qa_binding_id
+                ? ApiConsumerTokenBinding::query()->whereKey($credential->qa_binding_id)->first()
+                : null;
+            if (! $binding && $credential->qa_personal_access_token_id) {
+                $binding = ApiConsumerTokenBinding::query()
+                    ->where('consumer_id', $credential->consumer_id)
+                    ->where('channel_id', $credential->channel_id)
+                    ->where('personal_access_token_id', $credential->qa_personal_access_token_id)
+                    ->first();
+            }
+            if ($binding && ((int) $binding->consumer_id !== (int) $credential->consumer_id || (int) $binding->channel_id !== (int) $credential->channel_id)) {
+                $binding = null;
+            }
             if (! $binding) {
                 throw new \DomainException('EXTERNAL_CONSUMER_QA_BINDING_NOT_FOUND');
             }
@@ -105,7 +113,7 @@ final class AkubicaExternalConsumerProvisioner
             $issued = app(ConsumerMachineCredentialIssuer::class)->issue($operator, $channel, $expiresAt);
             $binding = app(ConsumerTokenBindingWriter::class)->bind($operator, $qaPat, $delegation, $caps, $expiresAt);
             $lifecycle->transition($operator, $binding, true, $approvalRef);
-            $issued['credential']->forceFill(['qa_personal_access_token_id' => $qaPat->id])->save();
+            $issued['credential']->forceFill(['qa_personal_access_token_id' => $qaPat->id, 'qa_binding_id' => $binding->id])->save();
 
             if ($manual) {
                 $issued['credential']->forceFill(['manual_revealed_at' => now()])->save();
