@@ -6,6 +6,7 @@ use App\Exceptions\TaxProfiles\ConstanciaExtractionException;
 use App\Rules\IndividualRfc;
 use App\Services\TaxProfiles\IndividualTaxpayerValidator;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Support\TaxProfiles\CfdiCatalog;
 use Illuminate\Validation\Rule;
 
 class StoreTaxProfileRequest extends FormRequest
@@ -30,7 +31,7 @@ class StoreTaxProfileRequest extends FormRequest
                 }),
             ],
             'zipcode' => ['required', 'string', 'regex:/^\d{5}$/'],
-            'tax_regime' => ['required', 'string'],
+            'tax_regime' => ['required', 'string', Rule::in(CfdiCatalog::individualRegimeCodes())],
             'cfdi_use' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('taxregimes.uses', [])))],
             'fiscal_certificate' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             'confirm_data' => ['sometimes', 'boolean'],
@@ -47,6 +48,7 @@ class StoreTaxProfileRequest extends FormRequest
             'zipcode.required' => 'El código postal es obligatorio.',
             'zipcode.regex' => 'El código postal debe tener exactamente 5 dígitos.',
             'tax_regime.required' => 'El régimen fiscal es obligatorio.',
+            'tax_regime.in' => 'Selecciona un régimen fiscal válido para personas físicas.',
             'fiscal_certificate.required' => 'La constancia fiscal es obligatoria.',
             'fiscal_certificate.file' => 'El archivo de constancia fiscal debe ser un archivo válido.',
             'fiscal_certificate.mimes' => 'La constancia fiscal debe ser un archivo PDF.',

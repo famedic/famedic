@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\TaxProfiles\CfdiCatalog;
 use App\Actions\OnlinePharmacy\OrderAction;
 use App\Exceptions\OdessaInsufficientFundsException;
 use App\Http\Requests\OnlinePharmacy\OnlinePharmacyPurchases\StoreOnlinePharmacyPurchaseRequest;
@@ -98,6 +99,9 @@ class OnlinePharmacyPurchaseController extends Controller
             'taxProfiles' => \App\Models\TaxProfile::presentCollectionForPatient(
                 auth()->user()->customer
             ),
+            'taxRegimes' => CfdiCatalog::individualRegimes(),
+            'cfdiCatalog' => CfdiCatalog::forFrontend(),
+            'invoiceDeadlineLabel' => localizedDate($onlinePharmacyPurchase->created_at->copy()->addDays(30))->locale('es')->isoFormat('D [de] MMMM'),
             'daysLeftToRequestInvoice' => now()->lt($onlinePharmacyPurchase->created_at->addDays(30))
                 ? (int) now()->diffInDays($onlinePharmacyPurchase->created_at->addDays(30))
                 : 0,

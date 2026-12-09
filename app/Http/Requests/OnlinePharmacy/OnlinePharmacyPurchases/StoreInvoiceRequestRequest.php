@@ -3,6 +3,7 @@
 namespace App\Http\Requests\OnlinePharmacy\OnlinePharmacyPurchases;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Support\TaxProfiles\CfdiCatalog;
 use Illuminate\Validation\Rule;
 
 class StoreInvoiceRequestRequest extends FormRequest
@@ -36,5 +37,20 @@ class StoreInvoiceRequestRequest extends FormRequest
             'cfdi_use.required' => 'El uso de CFDI es obligatorio.',
             'cfdi_use.in' => 'El uso de CFDI seleccionado no es válido.',
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->hasAny(['tax_profile', 'cfdi_use'])) {
+                return;
+            }
+
+            $profile = $this->user()?->customer?->taxProfiles()->find($this->input('tax_profile'));
+
+            if ($profile && ! CfdiCatalog::isUseAllowedForRegime((string) $this->input('cfdi_use'), (string) $profile->tax_regime)) {
+                $validator->errors()->add('cfdi_use', 'Este uso de CFDI no aplica para el régimen fiscal del perfil seleccionado.');
+            }
+        });
     }
 }
