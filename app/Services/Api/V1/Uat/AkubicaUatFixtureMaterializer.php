@@ -20,6 +20,7 @@ use App\Models\CouponUser;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceRequest;
+use App\Models\LaboratoryAppointment;
 use App\Models\LaboratoryCartItem;
 use App\Models\LaboratoryCheckoutDraft;
 use App\Models\LaboratoryPurchase;
@@ -695,6 +696,7 @@ class AkubicaUatFixtureMaterializer
                     $this->deleteVerifiedRecords(LaboratoryCheckoutDraft::query(), array_filter([(int) Arr::get($ids, 'checkout_draft')]), $counts);
                     $this->deleteVerifiedRecords(LaboratoryCartItem::query()->withTrashed(), (array) Arr::get($ids, 'cart_items', []), $counts);
                     $this->deleteVerifiedRecords(Coupon::query(), array_values((array) Arr::get($ids, 'coupons', [])), $counts);
+                    $this->deleteVerifiedRecords(LaboratoryAppointment::query()->withTrashed(), array_values((array) Arr::get($ids, 'appointments', [])), $counts);
                     $this->deleteVerifiedRecords(LaboratoryStore::query()->withTrashed(), array_filter([(int) Arr::get($ids, 'store')]), $counts);
                     $this->deleteVerifiedRecords(LaboratoryTest::query()->withTrashed(), array_values((array) Arr::get($ids, 'tests', [])), $counts);
                     $this->deleteVerifiedRecords(LaboratoryTestCategory::query()->withTrashed(), array_filter([(int) Arr::get($ids, 'category')]), $counts);
@@ -1909,6 +1911,8 @@ class AkubicaUatFixtureMaterializer
             throw new AkubicaUatFixtureException('UAT_RESET_STORE_MISMATCH');
         }
 
+        $this->assertAppointmentOwnership($ids, (int) $store->id);
+
         foreach ($naturalKeys['coupon_codes'] as $slot => $code) {
             $coupon = Coupon::query()->find((int) Arr::get($ids, "coupons.{$slot}"));
             if ($coupon === null || $coupon->code !== $code) {
@@ -2286,6 +2290,40 @@ class AkubicaUatFixtureMaterializer
                 $record->delete();
             }
             $counts['deleted']++;
+        }
+    }
+
+    /**
+     * Appointments are children of the laboratory store. A namespace may only
+     * remove appointments it recorded at creation time; unregistered rows are
+     * treated as an ownership/provenance block before any parent is touched.
+     *
+     * @param array<string, mixed> $ids
+     */
+    private function assertAppointmentOwnership(array $ids, int $storeId): void
+    {
+        $registeredIds = collect((array) Arr::get($ids, 'appointments', []))
+            ->filter(fn ($id): bool => is_numeric($id))
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $appointments = LaboratoryAppointment::query()
+            ->withTrashed()
+            ->where('laboratory_store_id', $storeId)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        if (array_values(array_diff($appointments, $registeredIds)) !== []) {
+            throw new AkubicaUatFixtureException('UAT_RESET_EXTERNAL_APPOINTMENTS_PRESENT');
+        }
+
+        foreach ($registeredIds as $appointmentId) {
+            $appointment = LaboratoryAppointment::query()->withTrashed()->find($appointmentId);
+            if ($appointment === null || (int) $appointment->laboratory_store_id !== $storeId) {
+                throw new AkubicaUatFixtureException('UAT_RESET_APPOINTMENT_MISMATCH');
+            }
         }
     }
 

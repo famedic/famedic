@@ -806,7 +806,7 @@ final class AkubicaUatAccessProvisioner
     private function ttlMinutes(): int { return max(1, min(45, (int) config('akubica_uat.access_ttl_minutes', 30))); }
     private function assertNamespace(string $namespace): void
     {
-        if (! in_array($namespace, [AkubicaUatFixtureContract::DEDICATED_NAMESPACE, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE], true)) {
+        if (! AkubicaUatFixtureContract::isAllowedNamespace($namespace)) {
             throw new \DomainException('UAT_ACCESS_NAMESPACE_NOT_ALLOWED');
         }
     }

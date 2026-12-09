@@ -87,7 +87,7 @@ class SyncMonitoringCartService
 
         if ($window !== null && DB::transactionLevel() === 0) {
             A4SyntheticMonitoringWindow::writeReplica(
-                \App\Data\Api\V1\Uat\AkubicaUatFixtureContract::DEDICATED_NAMESPACE
+                $window->namespace()
             );
         }
     }

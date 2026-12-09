@@ -21,11 +21,11 @@ final class A4ContinuityCartFixturesCommandTest extends TestCase
     // test in the same transaction DatabaseTransactions used.
     use \Illuminate\Foundation\Testing\RefreshDatabase;
 
-    private function manifest(): array
+    private function manifest(string $namespace = AkubicaUatFixtureContract::DEDICATED_NAMESPACE): array
     {
         $user = User::factory()->withRegularCustomer()->create();
         $manifest = AkubicaUatFixtureManifest::query()->create([
-            'namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+            'namespace' => $namespace,
             'fixture_version' => AkubicaUatFixtureContract::FIXTURE_VERSION,
             'status' => AkubicaUatFixtureContract::STATUS_ACTIVE,
             'expires_at' => now()->addHour(),
@@ -141,6 +141,37 @@ final class A4ContinuityCartFixturesCommandTest extends TestCase
         ])->assertFailed();
 
         self::assertDatabaseHas('laboratory_cart_items', ['id' => $item->id, 'customer_id' => $foreign->customer->id]);
+        $manifest->delete();
+    }
+
+    public function test_isolated_namespace_runs_a4_cart_apply_and_cleanup(): void
+    {
+        [$manifest, $user] = $this->manifest(AkubicaUatFixtureContract::ISOLATED_NAMESPACE);
+        $args = ['--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE];
+
+        $this->artisan('akubica:a4-continuity-cart', $args)->assertSuccessful();
+        $this->artisan('akubica:a4-continuity-cart', $args + [
+            '--apply' => true,
+            '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+        ])->assertSuccessful();
+
+        $item = LaboratoryCartItem::query()->with('laboratoryTest')->sole();
+        self::assertSame($user->customer->id, $item->customer_id);
+        self::assertSame('olab', $item->laboratoryTest->brand->value);
+
+        $leo = SyntheticConsumerRegistryFixture::issue($user, 'leo', ['memberships:read', 'cart:read', 'checkout:prepare', 'cart:laboratory:read'], ['olab']);
+        $this->getJson('/api/v1/checkout/prepare?service_line=laboratory&brand=olab', [
+            'Authorization' => 'Bearer '.$leo['token']->plainTextToken,
+            'X-Synthetic-Machine-Credential' => $leo['machine']->plainTextToken,
+        ])->assertOk();
+
+        $this->artisan('akubica:a4-continuity-cart', $args + [
+            '--cleanup' => true,
+            '--confirm' => A4ContinuityCartFixturesCommand::CONFIRM,
+        ])->assertSuccessful();
+
+        self::assertSame(0, LaboratoryCartItem::query()->count());
+        self::assertSame(0, LaboratoryTest::query()->where('gda_id', 'like', A4ContinuityCartFixturesCommand::TEST_PREFIX.'%')->count());
         $manifest->delete();
     }
 }

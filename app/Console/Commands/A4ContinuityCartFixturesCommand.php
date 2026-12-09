@@ -59,7 +59,7 @@ final class A4ContinuityCartFixturesCommand extends Command
         }
 
         $namespace = (string) $this->option('namespace');
-        if ($namespace !== AkubicaUatFixtureContract::DEDICATED_NAMESPACE) {
+        if (! AkubicaUatFixtureContract::isA4Namespace($namespace)) {
             return $this->emit('error', ['error_code' => 'A4_FIXTURE_NAMESPACE_NOT_ALLOWED'], self::FAILURE);
         }
 

@@ -61,7 +61,7 @@ final class FunctionalWindow2InventoryCommand extends Command
                 ]);
             }
             $namespace = (string) ($input['namespace'] ?? self::NAMESPACE);
-            if (! in_array($namespace, [self::NAMESPACE, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE], true)) {
+            if (! in_array($namespace, [self::NAMESPACE, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE, AkubicaUatFixtureContract::ISOLATED_NAMESPACE], true)) {
                 return $this->failSafe('NAMESPACE_NOT_ALLOWED');
             }
             $this->activeNamespace = $namespace;
