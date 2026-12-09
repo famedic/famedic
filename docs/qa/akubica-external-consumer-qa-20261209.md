@@ -112,8 +112,8 @@ se recupera ni se vuelve a mostrar.
 
 Se integró la rama `prep/akubica-technical-integration-rc11` y se resolvió la
 colisión del fixture de bases de prueba conservando ambos nombres. La prueba
-focalizada se intentó en MySQL 8.0 desechable con el ciclo emisión, recarga,
-revocación, rechazo de la credencial anterior y nueva emisión. El harness
-quedó bloqueado durante el bootstrap/migraciones sin consultas activas en
-MySQL; la ejecución se detuvo y no se clasifica como PASS. PHP lint, rutas y
-`git diff --check` sí pasan.
+focalizada se ejecutó contra MySQL 8.0 desechable y las migraciones completaron,
+pero PHPUnit cargó el `APP_BASE_PATH` del worktree principal por el vendor
+compartido y no registró las rutas nuevas; terminó con `RouteNotFoundException`
+antes de ejecutar el flujo. No se clasifica como PASS. PHP lint, rutas desde
+el worktree del PR y `git diff --check` sí pasan.
