@@ -47,7 +47,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $payload = ['qa_user_id' => $qaUser->id, 'qa_pat_id' => $pat->id, 'approval_ref' => 'QA_MANUAL_01', 'expires_at' => Carbon::now()->addMinutes(30)->toIso8601String()];
 
         $first = $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.store'), $payload);
-        $first->assertOk()->assertJsonPath('status', 'ok')->assertJsonStructure(['credential', 'metadata.credential_id']);
+        $first->assertOk()->assertJsonPath('status', 'ok')->assertJsonStructure(['credential', 'metadata' => ['credential_id']]);
         self::assertSame('no-store, no-cache, must-revalidate, max-age=0', $first->headers->get('Cache-Control'));
         self::assertNotEmpty($first->json('credential'));
         self::assertNotNull(ApiConsumerCredential::firstOrFail()->manual_revealed_at);
