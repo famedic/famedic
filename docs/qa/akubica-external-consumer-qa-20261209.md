@@ -67,3 +67,37 @@ compras ni pagos.
 - La base usada fue `famedic_external_consumer_testing` sobre el contenedor
   MySQL 8.0.46 del harness. Es desechable y no corresponde a QA/staging.
 - No se desplegó QA ni se emitió ninguna credencial.
+
+## Emisión manual de contingencia (QA)
+
+La ruta administrativa `admin/akubica/external-consumer` está limitada por la
+sesión web autenticada y `api-consumers.manage`. Reutiliza las mismas
+validaciones de entorno QA, operador, usuario QA, PAT, capacidades rev7,
+referencia de aprobación, vencimiento y duplicado activo del comando.
+
+La respuesta de emisión usa `Cache-Control: no-store`, no tiene endpoint de
+lectura posterior y contiene el valor únicamente en la respuesta POST. El
+valor no se escribe en logs, archivos ni terminal. El operador debe copiarlo
+directamente a Bitwarden Send y cerrar la pestaña. Si no puede confirmar la
+entrega, debe usar la acción de revocación de esa misma respuesta; después se
+puede emitir una nueva credencial.
+
+Pasos post-deploy:
+
+1. Abrir `/admin/akubica/external-consumer` como operador con
+   `api-consumers.manage`.
+2. Ejecutar el dry-run del comando con los IDs del operador, usuario QA y PAT,
+   la aprobación y el vencimiento aprobados.
+3. En el panel introducir esos mismos datos y seleccionar **Emitir y mostrar
+   una sola vez**.
+4. Copiar el valor directamente al Send privado de Bitwarden dirigido a
+   Brayan. No usar portapapeles compartido, terminal, archivo, ticket ni
+   Postman.
+5. Si la copia se perdió o no se entregó, pulsar **Revocar: no pude
+   entregarla** y verificar el estado revocado antes de reintentar.
+6. Verificar solo metadatos: consumer/canal, binding, vencimiento, aprobación
+   y estado de revocación. Nunca solicitar ni registrar el valor otra vez.
+
+El comando `--apply` conserva su bloqueo cuando no existe un
+`ConsumerCredentialCustodian`; la ruta manual es una contingencia explícita y
+no habilita el flujo CLI sin custodio.
