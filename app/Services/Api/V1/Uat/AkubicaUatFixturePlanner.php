@@ -102,9 +102,11 @@ class AkubicaUatFixturePlanner
     /** @return array<string, array{email:mixed,phone:mixed,country:mixed}> */
     public function identityConfig(string $namespace): array
     {
-        return $namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
-            ? (array) config('akubica_uat.independent_identities', [])
-            : (array) config('akubica_uat.identities', []);
+        return match ($namespace) {
+            AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE => (array) config('akubica_uat.independent_identities', []),
+            AkubicaUatFixtureContract::ISOLATED_NAMESPACE => (array) config('akubica_uat.isolated_identities', []),
+            default => (array) config('akubica_uat.identities', []),
+        };
     }
 
     /**
