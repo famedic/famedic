@@ -16,12 +16,22 @@ use Illuminate\Support\Facades\Gate;
  */
 final class ConsumerRegistryWriter
 {
+    public const AKUBICA_KIND = 'akubica';
+
+    /** RC2 rev7 least privilege for the dedicated external QA consumer. */
+    public const AKUBICA_ALLOWED_CAPABILITIES = [
+        'api:operation:api:v1:orders:products',
+    ];
+
     public function register(User $operator, string $kind, array $capabilities, Carbon $expiresAt): ApiConsumer
     {
         Gate::forUser($operator)->authorize('manageApiConsumerRegistry');
         $caps = ConsumerRegistryState::capabilities($capabilities);
-        if (! in_array($kind, ['leo', 'native'], true) || ! $expiresAt->isFuture()) {
+        if (! in_array($kind, ['leo', 'native', self::AKUBICA_KIND], true) || ! $expiresAt->isFuture()) {
             throw new \DomainException('Invalid consumer enrollment');
+        }
+        if ($kind === self::AKUBICA_KIND && array_diff($caps, self::AKUBICA_ALLOWED_CAPABILITIES) !== []) {
+            throw new \DomainException('Forbidden external consumer grant');
         }
         foreach ($caps as $cap) {
             if ($kind === 'leo' && ($cap === PaymentLinkAccessPolicy::CAPABILITY || str_starts_with($cap, 'payments:') || str_starts_with($cap, 'legacy-benefits:'))) {
