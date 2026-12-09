@@ -36,10 +36,20 @@ final class AkubicaExternalConsumerProvisioner
         }
 
         return DB::transaction(function () use ($operator, $qaUser, $qaPat, $approvalRef, $expiresAt, $caps): array {
+            if (app(\App\Models\ApiConsumer::class)::query()
+                ->where('kind', ConsumerRegistryWriter::AKUBICA_KIND)
+                ->where('enabled', true)
+                ->whereNull('revoked_at')
+                ->where('expires_at', '>', now())
+                ->lockForUpdate()
+                ->exists()) {
+                throw new \DomainException('EXTERNAL_CONSUMER_ALREADY_ACTIVE');
+            }
             $registry = app(ConsumerRegistryWriter::class);
             $lifecycle = app(ConsumerLifecycle::class);
             $consumer = $registry->register($operator, ConsumerRegistryWriter::AKUBICA_KIND, $caps, $expiresAt);
             $consumer->refresh();
+            $expiresAt = Carbon::parse($consumer->expires_at);
             $channel = $registry->channel($operator, $consumer, $expiresAt);
             $lifecycle->transition($operator, $consumer, true, $approvalRef);
             $lifecycle->transition($operator, $channel, true, $approvalRef);

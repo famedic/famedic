@@ -2,7 +2,7 @@
 
 namespace App\Services\Api\V1\Auth;
 
-use AppContractsApi\V1\Auth\ConsumerCredentialCustodian;
+use App\Contracts\Api\V1\Auth\ConsumerCredentialCustodian;
 
 final class UnavailableConsumerCredentialCustodian implements ConsumerCredentialCustodian
 {

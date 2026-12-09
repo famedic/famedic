@@ -28,6 +28,7 @@ final class AkubicaExternalConsumerQaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config()->set('scout.driver', 'null');
         $this->app->bind(BackendCredentialSource::class, fn () => new class implements BackendCredentialSource {
             public function credentialFor(Request $request): ?string
             {
@@ -65,6 +66,50 @@ final class AkubicaExternalConsumerQaTest extends TestCase
     }
 
     #[Test]
+    public function custody_failure_rolls_back_and_retry_does_not_duplicate_active_credentials(): void
+    {
+        $operator = User::factory()->create();
+        $administrator = Administrator::create(['user_id' => $operator->id]);
+        $administrator->givePermissionTo(Permission::firstOrCreate(['name' => 'api-consumers.manage', 'guard_name' => 'web']));
+        $qaUser = User::factory()->withRegularCustomer()->create();
+        $qaPat = $qaUser->createToken('qa-user', [self::PRODUCTS], now()->addHour())->accessToken;
+        $this->app->instance(ConsumerCredentialCustodian::class, new class implements ConsumerCredentialCustodian {
+            public function store(string $consumerKey, string $plaintext, array $metadata): void
+            {
+                throw new \DomainException('TEST_CUSTODY_FAILURE');
+            }
+        });
+
+        $failure = null;
+        try {
+            app(AkubicaExternalConsumerProvisioner::class)->provision($operator, $qaUser, $qaPat, 'QA_EXT_AKUBICA_02', Carbon::now()->addMinutes(30));
+        } catch (\DomainException $exception) {
+            $failure = $exception;
+        } finally {
+            self::assertSame(0, \App\Models\ApiConsumer::query()->where('kind', ConsumerRegistryWriter::AKUBICA_KIND)->where('enabled', true)->count());
+            self::assertSame(0, \App\Models\ApiConsumerCredential::query()->where('enabled', true)->count());
+        }
+        self::assertNotNull($failure);
+        self::assertSame('TEST_CUSTODY_FAILURE', $failure->getMessage());
+
+        $custodian = new class implements ConsumerCredentialCustodian {
+            public function store(string $consumerKey, string $plaintext, array $metadata): void {}
+        };
+        $this->app->instance(ConsumerCredentialCustodian::class, $custodian);
+        $result = app(AkubicaExternalConsumerProvisioner::class)->provision($operator, $qaUser, $qaPat, 'QA_EXT_AKUBICA_03', Carbon::now()->addMinutes(30));
+        $duplicate = null;
+        try {
+            app(AkubicaExternalConsumerProvisioner::class)->provision($operator, $qaUser, $qaPat, 'QA_EXT_AKUBICA_04', Carbon::now()->addMinutes(30));
+        } catch (\DomainException $exception) {
+            $duplicate = $exception;
+        }
+        self::assertNotEmpty($result);
+        self::assertNotNull($duplicate);
+        self::assertSame('EXTERNAL_CONSUMER_ALREADY_ACTIVE', $duplicate->getMessage());
+        self::assertSame(1, \App\Models\ApiConsumerCredential::query()->where('enabled', true)->count());
+    }
+
+    #[Test]
     public function external_akubica_reads_only_its_own_products_with_bearer_and_consumer_headers(): void
     {
         $user = User::factory()->withRegularCustomer()->create();
@@ -89,7 +134,7 @@ final class AkubicaExternalConsumerQaTest extends TestCase
         $headers = ['Authorization' => 'Bearer '.$issued['token']->plainTextToken, 'X-Consumer-Credential' => $issued['machine']->plainTextToken];
         $unbound = $user->createToken('unbound', [self::PRODUCTS], now()->addHour())->plainTextToken;
         $this->getJson("/api/v1/orders/{$order->id}/products", ['Authorization' => 'Bearer '.$unbound, 'X-Consumer-Credential' => $issued['machine']->plainTextToken])->assertForbidden();
-        $issued['credential']->update(['expires_at' => now()->subMinute()]);
+        $issued['credential']->forceFill(['expires_at' => now()->subMinute()])->save();
         $this->getJson("/api/v1/orders/{$order->id}/products", $headers)->assertForbidden();
 
         $leo = SyntheticConsumerRegistryFixture::issue($user, 'leo', [self::PRODUCTS]);

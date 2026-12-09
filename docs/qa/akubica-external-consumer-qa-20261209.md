@@ -33,6 +33,10 @@ explícita.
 El release incluye un custodio por defecto que responde
 `EXTERNAL_CONSUMER_CUSTODY_UNAVAILABLE`. La integración real con el gestor de
 secretos debe implementarse y revisarse antes de activar `--apply` en QA.
+El único mecanismo localizado en el release es
+`functional-window2:custody --private`, limitado a aliases y estado del
+namespace interno de functional-window-2; no es un gestor externo ni debe
+reutilizarse para aKúbica.
 
 ## Prueba de lectura
 
@@ -52,10 +56,14 @@ compras ni pagos.
 ## Resultado local
 
 - Lint PHP: correcto en los archivos modificados.
-- La regresión focalizada quedó preparada para HTTP 200, aislamiento del pedido,
-  binding obligatorio, expiración/revocación y compatibilidad `leo`/`native`.
-- Ejecución bloqueada por infraestructura local: el harness intentó migrar
-  SQLite y la migración `2026_10_21_142000_relax_atix_operation_unique_indexes`
-  consulta `information_schema.statistics`. Se requiere el MySQL desechable
-  del harness para obtener un resultado funcional.
+- La regresión focalizada pasó en MySQL 8.0.46: `OK (4 tests, 21 assertions)`.
+- Resultado: HTTP 200 para pedido propio; pedido ajeno rechazado como
+  `ORDER_NOT_FOUND`; binding faltante y credencial expirada rechazados; `leo` y
+  `native` conservaron HTTP 200.
+- El custodio fallido produjo rollback completo: cero consumidores externos
+  activos y cero credenciales activas. Un reintento después de una activación
+  exitosa devolvió `EXTERNAL_CONSUMER_ALREADY_ACTIVE` sin duplicar la
+  credencial.
+- La base usada fue `famedic_external_consumer_testing` sobre el contenedor
+  MySQL 8.0.46 del harness. Es desechable y no corresponde a QA/staging.
 - No se desplegó QA ni se emitió ninguna credencial.

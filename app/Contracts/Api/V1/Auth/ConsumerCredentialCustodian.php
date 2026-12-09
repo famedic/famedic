@@ -1,6 +1,6 @@
 <?php
 
-namespace AppContractsApi\V1\Auth;
+namespace App\Contracts\Api\V1\Auth;
 
 interface ConsumerCredentialCustodian
 {
