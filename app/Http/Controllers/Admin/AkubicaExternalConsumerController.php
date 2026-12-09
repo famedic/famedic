@@ -67,13 +67,13 @@ final class AkubicaExternalConsumerController extends Controller
         }
     }
 
-    public function revoke(Request $request, ApiConsumerCredential $credential, AkubicaExternalConsumerProvisioner $provisioner): JsonResponse
+    public function revoke(Request $request, int $credentialId, AkubicaExternalConsumerProvisioner $provisioner): JsonResponse
     {
         $this->authorizeOperator($request);
         $validated = $request->validate(['approval_ref' => ['required', 'string', 'regex:/\A[A-Za-z0-9_-]{8,128}\z/D']]);
         try {
-            $provisioner->revokeManualDelivery($request->user(), (int) $credential->id, $validated['approval_ref']);
-            return $this->noStore(['status' => 'ok', 'action' => 'revoked', 'credential_id' => (int) $credential->id]);
+            $provisioner->revokeManualDelivery($request->user(), $credentialId, $validated['approval_ref']);
+            return $this->noStore(['status' => 'ok', 'action' => 'revoked', 'credential_id' => $credentialId]);
         } catch (\Throwable $exception) {
             $code = $exception instanceof \DomainException ? $exception->getMessage() : 'EXTERNAL_CONSUMER_MANUAL_REVOKE_FAILED';
             return $this->noStore(['status' => 'error', 'error_code' => $code], 422);

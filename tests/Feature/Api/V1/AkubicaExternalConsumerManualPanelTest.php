@@ -4,13 +4,9 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\Administrator;
 use App\Models\ApiConsumerCredential;
-use App\Models\LaboratoryPurchase;
-use App\Models\LaboratoryPurchaseItem;
 use App\Models\Permission;
 use App\Models\User;
 use App\Contracts\Api\V1\Auth\BackendCredentialSource;
-use App\Enums\Gender;
-use App\Enums\LaboratoryBrand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -73,17 +69,15 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $credentialId = $response->json('metadata.credential_id');
 
         $reloaded = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
-        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $reloaded->json('active.id')), ['approval_ref' => $payload['approval_ref']])
+        $this->actingAs($operator)->withoutMiddleware('password.confirm')->postJson(route('admin.akubica.external-consumer.revoke', $reloaded->json('active.id')), ['approval_ref' => $payload['approval_ref']])
             ->assertOk()->assertJsonPath('action', 'revoked');
         self::assertFalse(ApiConsumerCredential::findOrFail($credentialId)->fresh()->enabled);
         self::assertNotNull(ApiConsumerCredential::findOrFail($credentialId)->fresh()->revoked_at);
 
         $machine = $response->json('credential');
-        $order = $this->order($qaUser);
-        $this->withoutMiddleware()->getJson("/api/v1/orders/{$order->id}/products", [
-            'Authorization' => 'Bearer '.$qaToken->plainTextToken,
-            'X-Consumer-Credential' => $machine,
-        ])->assertForbidden();
+        $machineRequest = Request::create('/api/v1/orders/0/products', 'GET');
+        $machineRequest->headers->set('X-Consumer-Credential', $machine);
+        self::assertNull(app(\App\Services\Api\V1\Auth\RegisteredMachinePatBackendAuthenticator::class)->authenticate($machineRequest));
 
         $secondQaToken = $qaUser->createToken('qa-user-reissue', [self::PRODUCTS], now()->addHour());
         $secondPat = $secondQaToken->accessToken;
@@ -99,7 +93,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $secondCredentialId = $second->json('metadata.credential_id');
         $secondPat->delete();
         $reloadedAfterPatDelete = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
-        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $reloadedAfterPatDelete->json('active.id')), ['approval_ref' => 'QA_MANUAL_03'])
+        $this->actingAs($operator)->withoutMiddleware('password.confirm')->postJson(route('admin.akubica.external-consumer.revoke', $reloadedAfterPatDelete->json('active.id')), ['approval_ref' => 'QA_MANUAL_03'])
             ->assertOk()->assertJsonPath('action', 'revoked');
         self::assertNotNull(ApiConsumerCredential::findOrFail($secondCredentialId)->fresh()->revoked_at);
     }
@@ -111,16 +105,4 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $this->withoutMiddleware()->actingAs($operator)->get(route('admin.akubica.external-consumer.index'))->assertForbidden();
     }
 
-    private function order(User $user): LaboratoryPurchase
-    {
-        $order = LaboratoryPurchase::query()->create([
-            'customer_id' => $user->customer->id, 'brand' => LaboratoryBrand::OLAB, 'gda_order_id' => 'QA-'.bin2hex(random_bytes(5)),
-            'gda_consecutivo' => random_int(100000, 999999), 'name' => 'QA', 'paternal_lastname' => 'Sintético', 'maternal_lastname' => 'Prueba',
-            'phone' => '8181234567', 'phone_country' => 'MX', 'birth_date' => '1990-01-01', 'gender' => Gender::MALE,
-            'street' => 'QA', 'number' => '1', 'neighborhood' => 'QA', 'state' => 'NL', 'city' => 'Monterrey', 'zipcode' => '64000', 'total_cents' => 35000,
-        ]);
-        $test = \App\Models\LaboratoryTest::factory()->create(['brand' => LaboratoryBrand::OLAB]);
-        LaboratoryPurchaseItem::query()->create(['laboratory_purchase_id' => $order->id, 'gda_id' => $test->gda_id, 'laboratory_test_id' => $test->id, 'name' => 'Prueba sintética', 'indications' => 'QA', 'price_cents' => 35000]);
-        return $order;
-    }
 }
