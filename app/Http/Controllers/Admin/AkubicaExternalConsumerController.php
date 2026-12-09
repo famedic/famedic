@@ -16,18 +16,23 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 final class AkubicaExternalConsumerController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|JsonResponse
     {
         $this->authorizeOperator($request);
+        $active = ApiConsumerCredential::query()
+            ->whereHas('consumer', fn ($query) => $query->where('kind', 'akubica'))
+            ->where('enabled', true)
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->first(['id', 'expires_at', 'manual_revealed_at']);
+
+        if ($request->expectsJson()) {
+            return $this->noStore(['active' => $active]);
+        }
 
         return Inertia::render('Admin/AkubicaExternalConsumer', [
-            'active' => ApiConsumerCredential::query()
-                ->whereHas('consumer', fn ($query) => $query->where('kind', 'akubica'))
-                ->where('enabled', true)
-                ->whereNull('revoked_at')
-                ->where('expires_at', '>', now())
-                ->latest('id')
-                ->first(['id', 'expires_at', 'manual_revealed_at']),
+            'active' => $active,
         ]);
     }
 

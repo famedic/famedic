@@ -11,6 +11,6 @@ final class ApiConsumerCredential extends \Illuminate\Database\Eloquent\Model
 
     public function consumer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
-        return $this->belongsTo(ApiConsumer::class);
+        return $this->belongsTo(ApiConsumer::class, 'consumer_id');
     }
 }

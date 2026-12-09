@@ -101,3 +101,19 @@ Pasos post-deploy:
 El comando `--apply` conserva su bloqueo cuando no existe un
 `ConsumerCredentialCustodian`; la ruta manual es una contingencia explícita y
 no habilita el flujo CLI sin custodio.
+
+La credencial conserva además la referencia interna al PAT QA asociado a la
+emisión. La revocación usa esa referencia junto con consumer y canal, por lo
+que no confunde el PAT de usuario con el PAT de máquina. Al recargar el panel
+se muestra únicamente el registro activo y la acción de revocar; el secreto no
+se recupera ni se vuelve a mostrar.
+
+## Revalidación local del PR #128
+
+Se integró la rama `prep/akubica-technical-integration-rc11` y se resolvió la
+colisión del fixture de bases de prueba conservando ambos nombres. La prueba
+focalizada se intentó en MySQL 8.0 desechable con el ciclo emisión, recarga,
+revocación, rechazo de la credencial anterior y nueva emisión. El harness
+quedó bloqueado durante el bootstrap/migraciones sin consultas activas en
+MySQL; la ejecución se detuvo y no se clasifica como PASS. PHP lint, rutas y
+`git diff --check` sí pasan.

@@ -44,7 +44,14 @@ final class AkubicaExternalConsumerProvisioner
             if ($consumer->kind !== ConsumerRegistryWriter::AKUBICA_KIND) {
                 throw new \DomainException('EXTERNAL_CONSUMER_KIND_INVALID');
             }
-            $binding = ApiConsumerTokenBinding::query()->where('personal_access_token_id', $credential->personal_access_token_id)->firstOrFail();
+            $binding = ApiConsumerTokenBinding::query()
+                ->where('consumer_id', $credential->consumer_id)
+                ->where('channel_id', $credential->channel_id)
+                ->where('personal_access_token_id', $credential->qa_personal_access_token_id)
+                ->first();
+            if (! $binding) {
+                throw new \DomainException('EXTERNAL_CONSUMER_QA_BINDING_NOT_FOUND');
+            }
             $delegation = ApiConsumerDelegation::query()->findOrFail($binding->delegation_id);
             $channel = ApiConsumerChannel::query()->findOrFail($credential->channel_id);
             $lifecycle = app(ConsumerLifecycle::class);
@@ -98,6 +105,7 @@ final class AkubicaExternalConsumerProvisioner
             $issued = app(ConsumerMachineCredentialIssuer::class)->issue($operator, $channel, $expiresAt);
             $binding = app(ConsumerTokenBindingWriter::class)->bind($operator, $qaPat, $delegation, $caps, $expiresAt);
             $lifecycle->transition($operator, $binding, true, $approvalRef);
+            $issued['credential']->forceFill(['qa_personal_access_token_id' => $qaPat->id])->save();
 
             if ($manual) {
                 $issued['credential']->forceFill(['manual_revealed_at' => now()])->save();
