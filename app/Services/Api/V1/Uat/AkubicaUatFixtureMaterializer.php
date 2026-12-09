@@ -764,7 +764,9 @@ class AkubicaUatFixtureMaterializer
         $scopedLabel = $isLegacy ? '' : $namespace.' ';
         $couponPrefix = $isLegacy
             ? 'AKUATV1'
-            : ($namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE ? 'AKUATB2I' : 'AKUATB2A4');
+            : ($namespace === AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE
+                ? 'AKUATB2I'
+                : ($namespace === AkubicaUatFixtureContract::ISOLATED_NAMESPACE ? 'AKUATB2A4I' : 'AKUATB2A4'));
 
         return [
             'brand' => LaboratoryBrand::OLAB,
