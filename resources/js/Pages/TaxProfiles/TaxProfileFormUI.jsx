@@ -15,9 +15,8 @@ import {
 } from "@heroicons/react/24/outline";
 
 const STEPPER_STEPS = [
-	{ id: 1, label: "Persona física" },
-	{ id: 2, label: "Método" },
-	{ id: 3, label: "Revisar y guardar" },
+	{ id: 1, label: "Sube tu constancia" },
+	{ id: 2, label: "Revisa y guarda" },
 ];
 
 export function TaxProfileModalCloseButton({ onClose, disabled }) {
