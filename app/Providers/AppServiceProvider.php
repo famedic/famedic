@@ -215,6 +215,11 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        $this->app->bind(
+            \App\Contracts\Api\V1\Auth\ConsumerCredentialCustodian::class,
+            \App\Services\Api\V1\Auth\UnavailableConsumerCredentialCustodian::class,
+        );
+
         Gate::define('access-laboratory-billing', function ($user): bool {
             return app(\App\Services\LaboratoryBilling\LaboratoryBillingAccess::class)->allows($user);
         });

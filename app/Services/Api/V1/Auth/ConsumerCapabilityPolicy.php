@@ -31,7 +31,11 @@ final class ConsumerCapabilityPolicy
         if ($identity->status !== 'verified' || ! $context || ! $context->matches($user, $token, $now)) {
             return 'CONSUMER_NOT_AUTHORIZED';
         }
-        if (! in_array($context->consumerKind, ['leo', 'native'], true)) {
+        if (! in_array($context->consumerKind, ['leo', 'native', ConsumerRegistryWriter::AKUBICA_KIND], true)) {
+            return 'CONSUMER_NOT_AUTHORIZED';
+        }
+        if ($context->consumerKind === ConsumerRegistryWriter::AKUBICA_KIND
+            && ! in_array($capability, ConsumerRegistryWriter::AKUBICA_ALLOWED_CAPABILITIES, true)) {
             return 'CONSUMER_NOT_AUTHORIZED';
         }
         if ($context->consumerKind === 'leo' && (str_starts_with($capability, 'payments:')

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdministratorController;
+use App\Http\Controllers\Admin\AkubicaExternalConsumerController;
 use App\Http\Controllers\Admin\CouponConceptController;
 use App\Http\Controllers\Admin\CouponBeneficiaryController;
 use App\Http\Controllers\Admin\CouponAuthorizationController;
@@ -76,6 +77,9 @@ Route::prefix('admin')->middleware([
 ])->group(function () {
     Route::name('admin.')->group(function () {
         Route::get('admin', AdminController::class)->name('admin');
+        Route::get('akubica/external-consumer', [AkubicaExternalConsumerController::class, 'index'])->name('akubica.external-consumer.index');
+        Route::post('akubica/external-consumer', [AkubicaExternalConsumerController::class, 'store'])->name('akubica.external-consumer.store');
+        Route::post('akubica/external-consumer/{credential}/revoke', [AkubicaExternalConsumerController::class, 'revoke'])->name('akubica.external-consumer.revoke');
         Route::resource('administrators', AdministratorController::class)->except(['show']);
         Route::post('administrators/export', ExportAdministratorsController::class)->name('administrators.export');
         Route::get('customers/referrals', [CustomerReferralController::class, 'index'])->name('customers.referrals');

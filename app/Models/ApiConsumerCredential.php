@@ -7,5 +7,10 @@ final class ApiConsumerCredential extends \Illuminate\Database\Eloquent\Model
 {
     protected $guarded = ['*'];
 
-    protected $casts = ['enabled' => 'boolean', 'expires_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime'];
+    protected $casts = ['enabled' => 'boolean', 'expires_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'manual_revealed_at' => 'immutable_datetime'];
+
+    public function consumer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ApiConsumer::class, 'consumer_id');
+    }
 }
