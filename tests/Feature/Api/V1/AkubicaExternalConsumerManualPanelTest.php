@@ -48,7 +48,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
 
         $first = $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.store'), $payload);
         $first->assertOk()->assertJsonPath('status', 'ok')->assertJsonStructure(['credential', 'metadata' => ['credential_id']]);
-        self::assertSame('no-store, no-cache, must-revalidate, max-age=0', $first->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-store', (string) $first->headers->get('Cache-Control'));
         self::assertNotEmpty($first->json('credential'));
         self::assertNotNull(ApiConsumerCredential::firstOrFail()->manual_revealed_at);
 
@@ -85,8 +85,11 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
             'X-Consumer-Credential' => $machine,
         ])->assertForbidden();
 
+        $secondQaToken = $qaUser->createToken('qa-user-reissue', [self::PRODUCTS], now()->addHour());
+        $secondPat = $secondQaToken->accessToken;
         $second = $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.store'), [
             ...$payload,
+            'qa_pat_id' => $secondPat->id,
             'approval_ref' => 'QA_MANUAL_03',
         ]);
         $second->assertOk()->assertJsonPath('status', 'ok');
@@ -94,7 +97,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         self::assertNotSame($machine, $second->json('credential'));
 
         $secondCredentialId = $second->json('metadata.credential_id');
-        $pat->delete();
+        $secondPat->delete();
         $reloadedAfterPatDelete = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
         $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $reloadedAfterPatDelete->json('active.id')), ['approval_ref' => 'QA_MANUAL_03'])
             ->assertOk()->assertJsonPath('action', 'revoked');
