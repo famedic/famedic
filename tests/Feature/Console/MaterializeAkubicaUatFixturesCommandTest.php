@@ -441,6 +441,46 @@ test('independent identities are required without falling back to legacy config'
     $this->artisan('akubica:uat-fixtures', ['--reset' => true, '--confirm' => AkubicaUatFixtureContract::NAMESPACE])->assertSuccessful();
 });
 
+test('isolated coupon prefix stays distinct with original A4 and independent fixtures present', function () {
+    eulU01ConfigureIdentities(eulU01Identities());
+    $original = eulU01Apply($this, AkubicaUatFixtureContract::DEDICATED_NAMESPACE);
+
+    eulU01ConfigureIndependentIdentities();
+    $independent = eulU01Apply($this, AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE);
+
+    eulU01ConfigureIsolatedIdentities();
+    $isolated = eulU01Apply($this, AkubicaUatFixtureContract::ISOLATED_NAMESPACE);
+
+    $originalCodes = array_values($original->metadata['natural_key_hashes']['coupons'] ?? []);
+    $independentCodes = array_values($independent->metadata['natural_key_hashes']['coupons'] ?? []);
+    $isolatedCodes = array_values($isolated->metadata['natural_key_hashes']['coupons'] ?? []);
+
+    expect($isolated->status)->toBe(AkubicaUatFixtureContract::STATUS_ACTIVE)
+        ->and(array_intersect($isolatedCodes, $originalCodes))->toBe([])
+        ->and(array_intersect($isolatedCodes, $independentCodes))->toBe([]);
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::ISOLATED_NAMESPACE,
+    ])->assertSuccessful();
+
+    expect(AkubicaUatFixtureManifest::query()->where('namespace', AkubicaUatFixtureContract::ISOLATED_NAMESPACE)->exists())->toBeFalse()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($original->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue()
+        ->and(AkubicaUatFixtureManifest::query()->whereKey($independent->id)->where('status', AkubicaUatFixtureContract::STATUS_ACTIVE)->exists())->toBeTrue();
+
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::INDEPENDENT_NAMESPACE,
+    ])->assertSuccessful();
+    $this->artisan('akubica:uat-fixtures', [
+        '--namespace' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+        '--reset' => true,
+        '--confirm' => AkubicaUatFixtureContract::DEDICATED_NAMESPACE,
+    ])->assertSuccessful();
+});
+
 test('isolated namespace uses private identities while general identities are already occupied', function () {
     eulU01ConfigureIdentities(eulU01Identities());
     eulU01ConfigureIsolatedIdentities();
