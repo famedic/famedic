@@ -202,6 +202,8 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
 
     private function failCode(string $code): int
     {
-        return $this->json(['status' => 'error', 'error_code' => $code]);
+        $this->line(json_encode(['status' => 'error', 'error_code' => $code], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+        return self::FAILURE;
     }
 }
