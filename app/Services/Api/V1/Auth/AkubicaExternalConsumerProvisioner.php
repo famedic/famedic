@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /** QA-only administrative workflow; never returns a plaintext credential. */
@@ -29,6 +30,41 @@ final class AkubicaExternalConsumerProvisioner
     public function provisionForManualDelivery(User $operator, User $qaUser, PersonalAccessToken $qaPat, string $approvalRef, Carbon $expiresAt): array
     {
         return $this->provisionInternal($operator, $qaUser, $qaPat, $approvalRef, $expiresAt, true);
+    }
+
+    /** Bootstrap path for the dedicated Brayan fixture when no QA PAT exists yet. */
+    public function provisionBrayanBootstrap(User $operator, User $qaUser, string $approvalRef, Carbon $expiresAt): array
+    {
+        Gate::forUser($operator)->authorize('manageApiConsumerRegistry');
+        $this->assertBrayanBootstrapContext($qaUser, $approvalRef, $expiresAt);
+
+        return DB::transaction(function () use ($operator, $qaUser, $approvalRef, $expiresAt): array {
+            if (PersonalAccessToken::query()
+                ->where('tokenable_type', User::class)
+                ->where('tokenable_id', $qaUser->id)
+                ->where(function ($query): void {
+                    $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->exists()) {
+                throw new \DomainException('EXTERNAL_CONSUMER_QA_PAT_ALREADY_EXISTS');
+            }
+
+            $caps = ConsumerRegistryWriter::AKUBICA_ALLOWED_CAPABILITIES;
+            $issuedPat = $qaUser->createToken('akubica-qa-brayan', $caps, $expiresAt);
+            try {
+                $machine = $this->provisionForManualDelivery($operator, $qaUser, $issuedPat->accessToken, $approvalRef, $expiresAt);
+            } catch (\Throwable $exception) {
+                $issuedPat->accessToken->delete();
+                throw $exception;
+            }
+
+            return [
+                'qa_pat_id' => (int) $issuedPat->accessToken->id,
+                'qa_pat_expires_at' => $issuedPat->accessToken->expires_at?->toIso8601String(),
+                'qa_pat_plaintext' => $issuedPat->plainTextToken,
+                'machine' => $machine,
+            ];
+        });
     }
 
     public function revokeManualDelivery(User $operator, int $credentialId, string $approvalRef): void
@@ -69,6 +105,41 @@ final class AkubicaExternalConsumerProvisioner
                 }
             }
         });
+    }
+
+    private function assertBrayanBootstrapContext(User $qaUser, string $approvalRef, Carbon $expiresAt): void
+    {
+        if (! app()->environment((array) config('akubika_uat.allowed_environments', ['testing', 'staging']))) {
+            throw new \DomainException('EXTERNAL_CONSUMER_ENVIRONMENT_NOT_ALLOWED');
+        }
+        if (! preg_match('/\A[A-Za-z0-9_-]{8,128}\z/D', $approvalRef)) {
+            throw new \DomainException('EXTERNAL_CONSUMER_APPROVAL_INVALID');
+        }
+        if (! $expiresAt->isFuture()) {
+            throw new \DomainException('EXTERNAL_CONSUMER_EXPIRY_INVALID');
+        }
+
+        $path = \App\Data\Api\V1\Uat\AkubicaUatFixtureContract::storagePath(
+            'brayan-external-state.json',
+            \App\Data\Api\V1\Uat\AkubicaUatFixtureContract::BRAYAN_EXTERNAL_NAMESPACE,
+        );
+        if (! Storage::disk('local')->exists($path)) {
+            throw new \DomainException('EXTERNAL_CONSUMER_BRAYAN_LEDGER_REQUIRED');
+        }
+        $state = json_decode(Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
+        $ids = $state['ids'] ?? [];
+        if (($state['namespace'] ?? null) !== \App\Data\Api\V1\Uat\AkubicaUatFixtureContract::BRAYAN_EXTERNAL_NAMESPACE
+            || ($state['approval_ref'] ?? null) !== $approvalRef
+            || (int) ($ids['user'] ?? 0) !== (int) $qaUser->id) {
+            throw new \DomainException('EXTERNAL_CONSUMER_BRAYAN_LEDGER_USER_MISMATCH');
+        }
+
+        $customer = \App\Models\Customer::query()->find((int) ($ids['customer'] ?? 0));
+        $order = \App\Models\LaboratoryPurchase::query()->find((int) ($ids['order'] ?? 0));
+        if (! $customer || (int) $customer->user_id !== (int) $qaUser->id
+            || ! $order || (int) $order->customer_id !== (int) $customer->id) {
+            throw new \DomainException('EXTERNAL_CONSUMER_BRAYAN_LEDGER_ATTRIBUTION_INVALID');
+        }
     }
 
     private function provisionInternal(User $operator, User $qaUser, PersonalAccessToken $qaPat, string $approvalRef, Carbon $expiresAt, bool $manual): array

@@ -67,6 +67,47 @@ final class AkubicaExternalConsumerController extends Controller
         }
     }
 
+    public function bootstrap(Request $request, AkubicaExternalConsumerProvisioner $provisioner): JsonResponse
+    {
+        $this->authorizeOperator($request);
+        $validated = $request->validate([
+            'qa_user_id' => ['required', 'integer', 'min:1'],
+            'approval_ref' => ['required', 'string', 'regex:/\A[A-Za-z0-9_-]{8,128}\z/D'],
+            'expires_at' => ['required', 'date'],
+        ]);
+
+        try {
+            $result = $provisioner->provisionBrayanBootstrap(
+                $request->user(),
+                User::query()->findOrFail((int) $validated['qa_user_id']),
+                $validated['approval_ref'],
+                Carbon::parse($validated['expires_at']),
+            );
+            $machine = $result['machine'];
+            unset($result['machine']);
+
+            return $this->noStore([
+                'status' => 'ok',
+                'action' => 'bootstrap',
+                'qa_pat' => $result['qa_pat_plaintext'],
+                'credential' => $machine['plaintext'],
+                'metadata' => [
+                    'qa_pat_id' => $result['qa_pat_id'],
+                    'qa_pat_expires_at' => $result['qa_pat_expires_at'],
+                    'credential_id' => $machine['credential_id'],
+                    'consumer_id' => $machine['consumer_id'],
+                    'channel_id' => $machine['channel_id'],
+                    'delegation_id' => $machine['delegation_id'],
+                    'binding_id' => $machine['binding_id'],
+                    'credential_expires_at' => Carbon::parse($validated['expires_at'])->toIso8601String(),
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            $code = $exception instanceof \DomainException ? $exception->getMessage() : 'EXTERNAL_CONSUMER_BOOTSTRAP_FAILED';
+            return $this->noStore(['status' => 'error', 'error_code' => $code], 422);
+        }
+    }
+
     public function revoke(Request $request, int $credentialId, AkubicaExternalConsumerProvisioner $provisioner): JsonResponse
     {
         $this->authorizeOperator($request);

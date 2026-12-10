@@ -79,6 +79,7 @@ Route::prefix('admin')->middleware([
         Route::get('admin', AdminController::class)->name('admin');
         Route::get('akubica/external-consumer', [AkubicaExternalConsumerController::class, 'index'])->name('akubica.external-consumer.index');
         Route::post('akubica/external-consumer', [AkubicaExternalConsumerController::class, 'store'])->name('akubica.external-consumer.store');
+        Route::post('akubica/external-consumer/bootstrap', [AkubicaExternalConsumerController::class, 'bootstrap'])->name('akubica.external-consumer.bootstrap');
         Route::post('akubica/external-consumer/{credential}/revoke', [AkubicaExternalConsumerController::class, 'revoke'])->name('akubica.external-consumer.revoke');
         Route::resource('administrators', AdministratorController::class)->except(['show']);
         Route::post('administrators/export', ExportAdministratorsController::class)->name('administrators.export');

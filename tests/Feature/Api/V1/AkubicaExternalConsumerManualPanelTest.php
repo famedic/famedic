@@ -4,12 +4,19 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\Administrator;
 use App\Models\ApiConsumerCredential;
+use App\Models\LaboratoryPurchase;
+use App\Models\LaboratoryPurchaseItem;
+use App\Models\LaboratoryTest;
 use App\Models\Permission;
 use App\Models\User;
+use App\Enums\Gender;
+use App\Enums\LaboratoryBrand;
+use App\Data\Api\V1\Uat\AkubicaUatFixtureContract;
 use App\Contracts\Api\V1\Auth\BackendCredentialSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -103,6 +110,63 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
     {
         $operator = User::factory()->create();
         $this->withoutMiddleware()->actingAs($operator)->get(route('admin.akubica.external-consumer.index'))->assertForbidden();
+    }
+
+    #[Test]
+    public function bootstrap_issues_bound_pat_and_machine_credential_then_revocation_rejects_access(): void
+    {
+        Storage::fake('local');
+        $operator = User::factory()->create();
+        $administrator = Administrator::create(['user_id' => $operator->id]);
+        $administrator->givePermissionTo(Permission::firstOrCreate(['name' => 'api-consumers.manage', 'guard_name' => 'web']));
+        $qaUser = User::factory()->withRegularCustomer()->create();
+        $order = LaboratoryPurchase::query()->create([
+            'customer_id' => $qaUser->customer->id,
+            'brand' => LaboratoryBrand::OLAB,
+            'gda_order_id' => 'AKUBICA-QA-BRAYAN-EXTERNAL-V1-OWN',
+            'name' => 'QA', 'paternal_lastname' => 'Synthetic', 'maternal_lastname' => 'External',
+            'phone' => '8181234567', 'phone_country' => 'MX', 'birth_date' => '1990-01-01', 'gender' => Gender::MALE,
+            'street' => 'QA', 'number' => '1', 'neighborhood' => 'QA', 'state' => 'NL', 'city' => 'Monterrey', 'zipcode' => '64000', 'total_cents' => 0,
+        ]);
+        $test = LaboratoryTest::factory()->create(['brand' => LaboratoryBrand::OLAB]);
+        LaboratoryPurchaseItem::query()->create([
+            'laboratory_purchase_id' => $order->id, 'gda_id' => $test->gda_id, 'laboratory_test_id' => $test->id,
+            'name' => 'QA product', 'indications' => 'QA', 'price_cents' => 0,
+        ]);
+        Storage::disk('local')->put(AkubicaUatFixtureContract::storagePath('brayan-external-state.json', AkubicaUatFixtureContract::BRAYAN_EXTERNAL_NAMESPACE), json_encode([
+            'namespace' => AkubicaUatFixtureContract::BRAYAN_EXTERNAL_NAMESPACE,
+            'approval_ref' => 'QA_BOOTSTRAP_01',
+            'ids' => ['user' => $qaUser->id, 'regular_account' => $qaUser->customer->customerable_id, 'customer' => $qaUser->customer->id, 'order' => $order->id],
+            'order_key' => $order->gda_order_id,
+        ], JSON_THROW_ON_ERROR));
+
+        $payload = ['qa_user_id' => $qaUser->id, 'approval_ref' => 'QA_BOOTSTRAP_01', 'expires_at' => Carbon::now()->addMinutes(30)->toIso8601String()];
+        $request = Request::create('/admin/akubica/external-consumer/bootstrap', 'POST', $payload);
+        $request->setUserResolver(fn () => $operator);
+        $response = app(\App\Http\Controllers\Admin\AkubicaExternalConsumerController::class)->bootstrap($request, app(\App\Services\Api\V1\Auth\AkubicaExternalConsumerProvisioner::class));
+        self::assertSame(200, $response->getStatusCode());
+        $body = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('ok', $body['status']);
+        self::assertArrayHasKey('qa_pat', $body);
+        self::assertArrayHasKey('credential', $body);
+        self::assertArrayHasKey('qa_pat_id', $body['metadata']);
+        self::assertNotEmpty($body['qa_pat']);
+        self::assertNotEmpty($body['credential']);
+
+        $pat = \Laravel\Sanctum\PersonalAccessToken::findOrFail($body['metadata']['qa_pat_id']);
+        self::assertSame([self::PRODUCTS], $pat->abilities);
+        self::assertNotNull($pat->expires_at);
+        $credential = ApiConsumerCredential::findOrFail($body['metadata']['credential_id']);
+        $machinePat = \Laravel\Sanctum\PersonalAccessToken::findOrFail($credential->personal_access_token_id);
+        self::assertSame($pat->expires_at->getTimestamp(), $machinePat->expires_at->getTimestamp());
+        $headers = ['Authorization' => 'Bearer '.$body['qa_pat'], 'X-Consumer-Credential' => $body['credential']];
+        $this->getJson("/api/v1/orders/{$order->id}/products", $headers)->assertOk();
+
+        $credentialId = $body['metadata']['credential_id'];
+        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $credentialId), ['approval_ref' => $payload['approval_ref']])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/v1/orders/{$order->id}/products", $headers)->assertUnauthorized();
+        self::assertNotNull(ApiConsumerCredential::findOrFail($credentialId)->fresh()->revoked_at);
     }
 
 }

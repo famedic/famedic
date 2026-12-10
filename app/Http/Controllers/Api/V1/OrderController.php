@@ -137,7 +137,15 @@ class OrderController extends Controller
 
     public function products(Request $request, int $orderId): JsonResponse
     {
-        $order = $this->findCustomerOrder($request->user()->customer, $orderId);
+        $user = $request->user();
+        if ($user === null) {
+            return ApiResponse::error('UNAUTHENTICATED', 'No autenticado.', 401);
+        }
+        if ($user->customer === null) {
+            return ApiResponse::error('FORBIDDEN', 'El usuario no tiene perfil de cliente asociado.', 403);
+        }
+
+        $order = $this->findCustomerOrder($user->customer, $orderId);
 
         if ($order === null) {
             return ApiResponse::error(
