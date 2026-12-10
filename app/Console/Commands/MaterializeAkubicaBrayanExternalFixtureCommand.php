@@ -91,11 +91,15 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
 
         try {
             $state = DB::transaction(function () use ($identity, $namespace): array {
-                $user = User::factory()->create([
+                $user = User::query()->create([
                     'name' => 'Brayan QA Synthetic',
+                    'paternal_lastname' => 'EXTERNAL',
+                    'maternal_lastname' => 'QA',
                     'email' => $identity['email'],
                     'phone' => $identity['phone'],
                     'phone_country' => $identity['country'],
+                    'birth_date' => '1990-01-01',
+                    'gender' => 1,
                 ]);
                 $account = RegularAccount::query()->create([]);
                 $customer = Customer::query()->create([
