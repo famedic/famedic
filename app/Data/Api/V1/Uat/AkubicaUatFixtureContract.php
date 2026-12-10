@@ -13,6 +13,8 @@ final class AkubicaUatFixtureContract
 
     public const ISOLATED_NAMESPACE = 'akubica-uat-batch2-a4-isolated-v1';
 
+    public const BRAYAN_EXTERNAL_NAMESPACE = 'akubica-qa-brayan-external-v1';
+
     public const A4_NAMESPACES = [
         self::DEDICATED_NAMESPACE,
         self::ISOLATED_NAMESPACE,
@@ -23,6 +25,7 @@ final class AkubicaUatFixtureContract
         self::DEDICATED_NAMESPACE,
         self::INDEPENDENT_NAMESPACE,
         self::ISOLATED_NAMESPACE,
+        self::BRAYAN_EXTERNAL_NAMESPACE,
     ];
 
     public const FIXTURE_VERSION = 1;

@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\MaterializeAkubicaUatR04R05FixturesCommand::class,
         \App\Console\Commands\MaterializeAkubicaUatOrdersCommand::class,
         \App\Console\Commands\RepairRegisterSmsPhoneVerificationCommand::class,
+        \App\Console\Commands\MaterializeAkubicaBrayanExternalFixtureCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->validateCsrfTokens(except: [
