@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Data\Api\V1\Uat\AkubicaUatFixtureContract;
 use App\Models\Customer;
 use App\Models\LaboratoryPurchase;
+use App\Models\LaboratoryPurchaseItem;
+use App\Models\LaboratoryTest;
 use App\Models\RegularAccount;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -18,7 +20,10 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         {--namespace= : Exact isolated namespace}
         {--dry-run : Validate without writes}
         {--apply : Create one synthetic user, customer and order}
+        {--with-product : Add one idempotent synthetic product line to the order}
+        {--product-test-id= : Active OLAB laboratory_test_id for --with-product}
         {--reset : Remove only the recorded fixture}
+        {--reset-product : Remove only the recorded product line}
         {--confirm= : Exact namespace confirmation for apply/reset}
         {--approval-ref= : Approval reference for the fixture ledger}';
 
@@ -27,7 +32,7 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
     public function handle(): int
     {
         $namespace = (string) ($this->option('namespace') ?: AkubicaUatFixtureContract::BRAYAN_EXTERNAL_NAMESPACE);
-        $mode = collect(['dry-run' => $this->option('dry-run'), 'apply' => $this->option('apply'), 'reset' => $this->option('reset')])->filter()->keys();
+        $mode = collect(['dry-run' => $this->option('dry-run'), 'apply' => $this->option('apply'), 'reset' => $this->option('reset'), 'reset-product' => $this->option('reset-product')])->filter()->keys();
 
         if (app()->environment() !== 'testing' && app()->environment() !== 'staging') {
             return $this->failCode('BRAYAN_EXTERNAL_ENVIRONMENT_NOT_ALLOWED');
@@ -51,11 +56,15 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
             'dry-run' => $this->dryRun($namespace),
             'apply' => $this->apply($namespace),
             'reset' => $this->reset($namespace),
+            'reset-product' => $this->resetProduct($namespace),
         };
     }
 
     private function dryRun(string $namespace): int
     {
+        if ($this->option('with-product') && ! $this->validProductTest()) {
+            return $this->failCode('BRAYAN_EXTERNAL_PRODUCT_TEST_INVALID');
+        }
         $validation = $this->validateFixture($namespace);
         if (isset($validation['error'])) {
             return $this->failCode($validation['error']);
@@ -66,7 +75,10 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
             'status' => 'ok',
             'action' => 'dry-run',
             'namespace' => $namespace,
-            'would_create' => ['user', 'regular_account', 'customer', 'laboratory_purchase'],
+            'would_create' => array_values(array_merge(
+                ['user', 'regular_account', 'customer', 'laboratory_purchase'],
+                $this->option('with-product') ? ['laboratory_purchase_item'] : [],
+            )),
             'collisions' => $collisions,
             'safe_to_apply' => ! in_array(true, $collisions, true),
             'identity_configured' => true,
@@ -79,6 +91,13 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         if ($identity['email'] === '' || $identity['phone'] === '') {
             return $this->failCode('BRAYAN_EXTERNAL_IDENTITY_NOT_CONFIGURED');
         }
+        $productTest = $this->option('with-product') ? $this->validProductTest() : null;
+        if ($this->option('with-product') && ! $productTest) {
+            return $this->failCode('BRAYAN_EXTERNAL_PRODUCT_TEST_INVALID');
+        }
+        if ($this->option('with-product') && Storage::disk('local')->exists($this->statePath($namespace))) {
+            return $this->addProductToRecordedFixture($namespace, $productTest);
+        }
         $validation = $this->validateFixture($namespace);
         if (isset($validation['error'])) {
             return $this->failCode($validation['error']);
@@ -90,7 +109,7 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         $statePath = $this->statePath($namespace);
 
         try {
-            $state = DB::transaction(function () use ($identity, $namespace): array {
+            $state = DB::transaction(function () use ($identity, $namespace, $productTest): array {
                 $user = User::query()->create([
                     'name' => 'Brayan QA Synthetic',
                     'paternal_lastname' => 'EXTERNAL',
@@ -128,10 +147,32 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
                     'total_cents' => 0,
                 ]);
 
+                $item = null;
+                if ($productTest) {
+                    $item = LaboratoryPurchaseItem::query()->firstOrCreate(
+                        [
+                            'laboratory_purchase_id' => $order->id,
+                            'laboratory_test_id' => $productTest->id,
+                        ],
+                        [
+                            'gda_id' => $productTest->gda_id,
+                            'name' => $productTest->name ?: 'QA synthetic product',
+                            'indications' => 'QA synthetic product',
+                            'price_cents' => 0,
+                        ],
+                    );
+                }
+
                 $state = [
                     'namespace' => $namespace,
                     'approval_ref' => $this->option('approval-ref'),
-                    'ids' => ['user' => $user->id, 'regular_account' => $account->id, 'customer' => $customer->id, 'order' => $order->id],
+                    'ids' => array_filter([
+                        'user' => $user->id,
+                        'regular_account' => $account->id,
+                        'customer' => $customer->id,
+                        'order' => $order->id,
+                        'item' => $item?->id,
+                    ], static fn ($id) => $id !== null),
                     'order_key' => $order->gda_order_id,
                 ];
 
@@ -169,6 +210,9 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         $ids = $state['ids'];
         DB::transaction(function () use ($ids): void {
             PersonalAccessToken::query()->where('tokenable_type', User::class)->where('tokenable_id', $ids['user'])->delete();
+            if (isset($ids['item'])) {
+                LaboratoryPurchaseItem::query()->where('laboratory_purchase_id', $ids['order'])->whereKey($ids['item'])->withTrashed()->forceDelete();
+            }
             LaboratoryPurchase::query()->withTrashed()->whereKey($ids['order'])->forceDelete();
             Customer::query()->withTrashed()->whereKey($ids['customer'])->forceDelete();
             RegularAccount::query()->withTrashed()->whereKey($ids['regular_account'])->forceDelete();
@@ -177,6 +221,87 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         Storage::disk('local')->delete($path);
 
         return $this->json(['status' => 'ok', 'action' => 'reset', 'namespace' => $namespace, 'removed_ids' => $ids]);
+    }
+
+    private function addProductToRecordedFixture(string $namespace, LaboratoryTest $productTest): int
+    {
+        $path = $this->statePath($namespace);
+        $state = json_decode(Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
+        if (($state['namespace'] ?? null) !== $namespace || ($state['approval_ref'] ?? null) !== $this->option('approval-ref')) {
+            return $this->failCode('BRAYAN_EXTERNAL_STATE_MISMATCH');
+        }
+
+        $ids = $state['ids'] ?? [];
+        $order = LaboratoryPurchase::query()->withTrashed()->find((int) ($ids['order'] ?? 0));
+        $customer = Customer::query()->withTrashed()->find((int) ($ids['customer'] ?? 0));
+        if (! $order || ! $customer || (int) $order->customer_id !== (int) $customer->id
+            || (int) ($customer->user_id ?? 0) !== (int) ($ids['user'] ?? 0)) {
+            return $this->failCode('BRAYAN_EXTERNAL_LEDGER_ATTRIBUTION_INVALID');
+        }
+
+        try {
+            $state = DB::transaction(function () use ($state, $order, $productTest, $path): array {
+                $item = LaboratoryPurchaseItem::query()->withTrashed()
+                    ->where('laboratory_purchase_id', $order->id)
+                    ->where('laboratory_test_id', $productTest->id)
+                    ->first();
+                if ($item?->trashed()) {
+                    $item->restore();
+                }
+                $item ??= LaboratoryPurchaseItem::query()->create([
+                    'laboratory_purchase_id' => $order->id,
+                    'laboratory_test_id' => $productTest->id,
+                    'gda_id' => $productTest->gda_id,
+                    'name' => $productTest->name ?: 'QA synthetic product',
+                    'indications' => 'QA synthetic product',
+                    'price_cents' => 0,
+                ]);
+                $state['ids']['item'] = $item->id;
+                if (! Storage::disk('local')->put($path, json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT))) {
+                    throw new \RuntimeException('BRAYAN_EXTERNAL_LEDGER_WRITE_FAILED');
+                }
+
+                return $state;
+            });
+        } catch (\Throwable) {
+            return $this->failCode('BRAYAN_EXTERNAL_PRODUCT_APPLY_FAILED');
+        }
+
+        return $this->json(['status' => 'ok', 'action' => 'product-apply', 'namespace' => $namespace, 'ids' => $state['ids']]);
+    }
+
+    private function resetProduct(string $namespace): int
+    {
+        $path = $this->statePath($namespace);
+        if (! Storage::disk('local')->exists($path)) {
+            return $this->json(['status' => 'empty', 'action' => 'reset-product', 'namespace' => $namespace]);
+        }
+        $state = json_decode(Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
+        if (($state['namespace'] ?? null) !== $namespace || ($state['approval_ref'] ?? null) !== $this->option('approval-ref')) {
+            return $this->failCode('BRAYAN_EXTERNAL_STATE_MISMATCH');
+        }
+        if (! isset($state['ids']['item'])) {
+            return $this->json(['status' => 'empty', 'action' => 'reset-product', 'namespace' => $namespace]);
+        }
+
+        try {
+            $state = DB::transaction(function () use ($state, $path): array {
+                LaboratoryPurchaseItem::query()->withTrashed()
+                    ->where('laboratory_purchase_id', $state['ids']['order'])
+                    ->whereKey($state['ids']['item'])
+                    ->forceDelete();
+                unset($state['ids']['item']);
+                if (! Storage::disk('local')->put($path, json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT))) {
+                    throw new \RuntimeException('BRAYAN_EXTERNAL_LEDGER_WRITE_FAILED');
+                }
+
+                return $state;
+            });
+        } catch (\Throwable) {
+            return $this->failCode('BRAYAN_EXTERNAL_PRODUCT_RESET_FAILED');
+        }
+
+        return $this->json(['status' => 'ok', 'action' => 'reset-product', 'namespace' => $namespace, 'ids' => $state['ids']]);
     }
 
     private function identity(): array
@@ -203,6 +328,21 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
                 'ledger' => Storage::disk('local')->exists($this->statePath($namespace)),
             ],
         ];
+    }
+
+    private function validProductTest(): ?LaboratoryTest
+    {
+        $id = (int) $this->option('product-test-id');
+        if ($id < 1) {
+            return null;
+        }
+
+        return LaboratoryTest::query()
+            ->whereKey($id)
+            ->where('brand', 'olab')
+            ->whereNull('deleted_at')
+            ->whereNotNull('gda_id')
+            ->first();
     }
 
     private function orderKey(string $namespace): string
