@@ -38,8 +38,13 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         if ($mode->count() !== 1) {
             return $this->failCode('BRAYAN_EXTERNAL_MODE_REQUIRED');
         }
-        if ($mode->first() !== 'dry-run' && $this->option('confirm') !== $namespace) {
-            return $this->failCode('BRAYAN_EXTERNAL_CONFIRM_REQUIRED');
+        if ($mode->first() !== 'dry-run') {
+            if (trim((string) $this->option('approval-ref')) === '') {
+                return $this->failCode('BRAYAN_EXTERNAL_APPROVAL_REF_REQUIRED');
+            }
+            if ($this->option('confirm') !== $namespace) {
+                return $this->failCode('BRAYAN_EXTERNAL_CONFIRM_REQUIRED');
+            }
         }
 
         return match ($mode->first()) {
@@ -74,9 +79,6 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         if ($identity['email'] === '' || $identity['phone'] === '') {
             return $this->failCode('BRAYAN_EXTERNAL_IDENTITY_NOT_CONFIGURED');
         }
-        if ($this->option('approval-ref') === '') {
-            return $this->failCode('BRAYAN_EXTERNAL_APPROVAL_REF_REQUIRED');
-        }
         $validation = $this->validateFixture($namespace);
         if (isset($validation['error'])) {
             return $this->failCode($validation['error']);
@@ -84,6 +86,8 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
         if (in_array(true, $validation['collisions'], true)) {
             return $this->failCode('BRAYAN_EXTERNAL_COLLISION');
         }
+
+        $statePath = $this->statePath($namespace);
 
         try {
             $state = DB::transaction(function () use ($identity, $namespace): array {
@@ -120,19 +124,32 @@ final class MaterializeAkubicaBrayanExternalFixtureCommand extends Command
                     'total_cents' => 0,
                 ]);
 
-                return [
+                $state = [
                     'namespace' => $namespace,
                     'approval_ref' => $this->option('approval-ref'),
                     'ids' => ['user' => $user->id, 'regular_account' => $account->id, 'customer' => $customer->id, 'order' => $order->id],
                     'order_key' => $order->gda_order_id,
                 ];
+
+                if (! Storage::disk('local')->put($this->statePath($namespace), json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT))) {
+                    throw new \RuntimeException('BRAYAN_EXTERNAL_LEDGER_WRITE_FAILED');
+                }
+
+                return $state;
             });
-            Storage::disk('local')->put($this->statePath($namespace), json_encode($state, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
         } catch (\Throwable $e) {
+            try {
+                if (Storage::disk('local')->exists($statePath)) {
+                    Storage::disk('local')->delete($statePath);
+                }
+            } catch (\Throwable) {
+                // Preserve a recoverable ledger if cleanup of a partial write fails.
+            }
+
             return $this->failCode('BRAYAN_EXTERNAL_APPLY_FAILED');
         }
 
-        return $this->json(['status' => 'ok', 'action' => 'apply', 'namespace' => $namespace, 'state_path' => $this->statePath($namespace), 'ids' => $state['ids'], 'order_key' => $state['order_key']]);
+        return $this->json(['status' => 'ok', 'action' => 'apply', 'namespace' => $namespace, 'state_path' => $statePath, 'ids' => $state['ids'], 'order_key' => $state['order_key']]);
     }
 
     private function reset(string $namespace): int

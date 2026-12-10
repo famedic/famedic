@@ -25,7 +25,6 @@ final class AkubicaUatFixtureContract
         self::DEDICATED_NAMESPACE,
         self::INDEPENDENT_NAMESPACE,
         self::ISOLATED_NAMESPACE,
-        self::BRAYAN_EXTERNAL_NAMESPACE,
     ];
 
     public const FIXTURE_VERSION = 1;
@@ -71,7 +70,7 @@ final class AkubicaUatFixtureContract
 
     public static function storagePrefix(string $namespace = self::NAMESPACE): string
     {
-        if (! self::isAllowedNamespace($namespace)) {
+        if (! self::isAllowedNamespace($namespace) && $namespace !== self::BRAYAN_EXTERNAL_NAMESPACE) {
             throw new \InvalidArgumentException('Unsupported UAT namespace.');
         }
 
