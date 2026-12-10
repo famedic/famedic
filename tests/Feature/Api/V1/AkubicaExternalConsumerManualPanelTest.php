@@ -58,8 +58,8 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $active = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
         $active->assertOk()->assertJsonPath('active.id', $first->json('metadata.credential_id'));
 
-        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.store'), $payload)
-            ->assertStatus(422)->assertJsonPath('error_code', 'EXTERNAL_CONSUMER_ALREADY_ACTIVE');
+        $duplicate = $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.store'), $payload);
+        $duplicate->assertStatus(422)->assertJsonPath('error_code', 'EXTERNAL_CONSUMER_ALREADY_ACTIVE');
     }
 
     #[Test]
@@ -78,6 +78,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $reloaded = $this->withoutMiddleware()->actingAs($operator)->getJson(route('admin.akubica.external-consumer.index'));
         $this->actingAs($operator)->withoutMiddleware('password.confirm')->postJson(route('admin.akubica.external-consumer.revoke', $reloaded->json('active.id')), ['approval_ref' => $payload['approval_ref']])
             ->assertOk()->assertJsonPath('action', 'revoked');
+        self::assertNotNull($pat->fresh(), 'A PAT supplied through the existing panel flow must survive credential revocation.');
         self::assertFalse(ApiConsumerCredential::findOrFail($credentialId)->fresh()->enabled);
         self::assertNotNull(ApiConsumerCredential::findOrFail($credentialId)->fresh()->revoked_at);
 
@@ -144,7 +145,7 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $request = Request::create('/admin/akubica/external-consumer/bootstrap', 'POST', $payload);
         $request->setUserResolver(fn () => $operator);
         $response = app(\App\Http\Controllers\Admin\AkubicaExternalConsumerController::class)->bootstrap($request, app(\App\Services\Api\V1\Auth\AkubicaExternalConsumerProvisioner::class));
-        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(200, $response->getStatusCode(), $response->getContent());
         $body = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('ok', $body['status']);
         self::assertArrayHasKey('qa_pat', $body);
@@ -167,6 +168,16 @@ final class AkubicaExternalConsumerManualPanelTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->getJson("/api/v1/orders/{$order->id}/products", $headers)->assertUnauthorized();
         self::assertNotNull(ApiConsumerCredential::findOrFail($credentialId)->fresh()->revoked_at);
+
+        $secondRequest = Request::create('/admin/akubica/external-consumer/bootstrap', 'POST', $payload);
+        $secondRequest->setUserResolver(fn () => $operator);
+        $secondResponse = app(\App\Http\Controllers\Admin\AkubicaExternalConsumerController::class)->bootstrap($secondRequest, app(\App\Services\Api\V1\Auth\AkubicaExternalConsumerProvisioner::class));
+        self::assertSame(200, $secondResponse->getStatusCode());
+        $secondBody = json_decode($secondResponse->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertNotSame($body['metadata']['qa_pat_id'], $secondBody['metadata']['qa_pat_id']);
+        $secondCredentialId = $secondBody['metadata']['credential_id'];
+        $this->withoutMiddleware()->actingAs($operator)->postJson(route('admin.akubica.external-consumer.revoke', $secondCredentialId), ['approval_ref' => $payload['approval_ref']])->assertOk();
+        self::assertNull(\Laravel\Sanctum\PersonalAccessToken::find($secondBody['metadata']['qa_pat_id']));
     }
 
 }

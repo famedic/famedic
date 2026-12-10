@@ -53,6 +53,7 @@ final class AkubicaExternalConsumerProvisioner
             $issuedPat = $qaUser->createToken('akubica-qa-brayan', $caps, $expiresAt);
             try {
                 $machine = $this->provisionForManualDelivery($operator, $qaUser, $issuedPat->accessToken, $approvalRef, $expiresAt);
+                ApiConsumerCredential::query()->whereKey($machine['credential_id'])->update(['qa_pat_created_by_bootstrap' => true]);
             } catch (\Throwable $exception) {
                 $issuedPat->accessToken->delete();
                 throw $exception;
@@ -103,6 +104,9 @@ final class AkubicaExternalConsumerProvisioner
                 if ($record->enabled && ! $record->revoked_at) {
                     $lifecycle->transition($operator, $record, false, $approvalRef);
                 }
+            }
+            if ($credential->qa_pat_created_by_bootstrap && $credential->qa_personal_access_token_id) {
+                PersonalAccessToken::query()->whereKey($credential->qa_personal_access_token_id)->delete();
             }
         });
     }
@@ -184,7 +188,11 @@ final class AkubicaExternalConsumerProvisioner
             $issued = app(ConsumerMachineCredentialIssuer::class)->issue($operator, $channel, $expiresAt);
             $binding = app(ConsumerTokenBindingWriter::class)->bind($operator, $qaPat, $delegation, $caps, $expiresAt);
             $lifecycle->transition($operator, $binding, true, $approvalRef);
-            $issued['credential']->forceFill(['qa_personal_access_token_id' => $qaPat->id, 'qa_binding_id' => $binding->id])->save();
+            $issued['credential']->forceFill([
+                'qa_personal_access_token_id' => $qaPat->id,
+                'qa_binding_id' => $binding->id,
+                'qa_pat_created_by_bootstrap' => false,
+            ])->save();
 
             if ($manual) {
                 $issued['credential']->forceFill(['manual_revealed_at' => now()])->save();
