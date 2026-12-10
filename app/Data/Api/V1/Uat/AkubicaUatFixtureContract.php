@@ -13,6 +13,8 @@ final class AkubicaUatFixtureContract
 
     public const ISOLATED_NAMESPACE = 'akubica-uat-batch2-a4-isolated-v1';
 
+    public const BRAYAN_EXTERNAL_NAMESPACE = 'akubica-qa-brayan-external-v1';
+
     public const A4_NAMESPACES = [
         self::DEDICATED_NAMESPACE,
         self::ISOLATED_NAMESPACE,
@@ -68,7 +70,7 @@ final class AkubicaUatFixtureContract
 
     public static function storagePrefix(string $namespace = self::NAMESPACE): string
     {
-        if (! self::isAllowedNamespace($namespace)) {
+        if (! self::isAllowedNamespace($namespace) && $namespace !== self::BRAYAN_EXTERNAL_NAMESPACE) {
             throw new \InvalidArgumentException('Unsupported UAT namespace.');
         }
 

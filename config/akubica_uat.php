@@ -70,4 +70,10 @@ return [
         'membership_institutional' => ['email' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_INSTITUTIONAL_EMAIL'), 'phone' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_INSTITUTIONAL_PHONE'), 'country' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_INSTITUTIONAL_PHONE_COUNTRY', 'MX')],
         'membership_expired' => ['email' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_EXPIRED_EMAIL'), 'phone' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_EXPIRED_PHONE'), 'country' => env('AKUBICA_UAT_ISOLATED_MEMBERSHIP_EXPIRED_PHONE_COUNTRY', 'MX')],
     ],
+    // Single synthetic identity for the external Brayan integration fixture.
+    'brayan_external_identity' => [
+        'email' => env('AKUBICA_UAT_BRAYAN_EXTERNAL_EMAIL'),
+        'phone' => env('AKUBICA_UAT_BRAYAN_EXTERNAL_PHONE'),
+        'country' => env('AKUBICA_UAT_BRAYAN_EXTERNAL_PHONE_COUNTRY', 'MX'),
+    ],
 ];
