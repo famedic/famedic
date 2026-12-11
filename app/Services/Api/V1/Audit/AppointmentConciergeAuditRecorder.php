@@ -25,6 +25,8 @@ final class AppointmentConciergeAuditRecorder
 
     public const REQUEST_CHANNEL_AKUBICA_API = 'akubica_api';
 
+    public const REQUEST_CHANNEL_FIRST_PARTY_WEB = 'first_party_web';
+
     public const REQUESTED_WINDOW_ONE_HOUR = 'one_hour';
 
     public const STATE_PENDING = 'pending';
@@ -113,6 +115,7 @@ final class AppointmentConciergeAuditRecorder
         ?string $previousState = null,
         array $metadata = [],
         bool $markTerminal = true,
+        string $requestChannel = self::REQUEST_CHANNEL_AKUBICA_API,
     ): void {
         $this->emit(
             eventName: AuditEventDefinitions::EVENT_APPOINTMENTS_CANCELLED,
@@ -129,7 +132,7 @@ final class AppointmentConciergeAuditRecorder
                 'resulting_state' => $outcome === AuditOutcome::SUCCEEDED
                     ? self::STATE_CANCELLED
                     : null,
-                'request_channel' => self::REQUEST_CHANNEL_AKUBICA_API,
+                'request_channel' => $requestChannel,
             ], $metadata),
             markTerminal: $markTerminal,
         );

@@ -9,6 +9,9 @@ use App\Http\Requests\LaboratoryAppointments\RecordLaboratoryAppointmentPhoneInt
 use App\Http\Requests\LaboratoryAppointments\UpdateLaboratoryAppointmentCallbackAvailabilityRequest;
 use App\Models\LaboratoryAppointment;
 use App\Services\Monitoring\SyncMonitoringCartService;
+use App\Services\Api\V1\Audit\AppointmentConciergeAuditRecorder;
+use App\Services\Api\V1\Audit\AuditOutcome;
+use App\Support\Api\V1\LaboratoryAppointmentSupport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +21,8 @@ class LaboratoryAppointmentController extends Controller
 {
     public function __construct(
         private SyncMonitoringCartService $syncMonitoringCartService,
+        private AppointmentConciergeAuditRecorder $appointmentAudit,
+        private LaboratoryAppointmentSupport $appointmentSupport,
     ) {
     }
 
@@ -132,5 +137,34 @@ class LaboratoryAppointmentController extends Controller
         $this->syncMonitoringCartService->touchLaboratoryCartActivity($laboratoryAppointment->customer);
 
         return back()->flashMessage('Guardamos tu disponibilidad y comentarios.');
+    }
+
+    public function destroy(Request $request, LaboratoryAppointment $laboratoryAppointment)
+    {
+        abort_unless(
+            $laboratoryAppointment->customer_id === $request->user()->customer->id,
+            404,
+        );
+
+        abort_if($laboratoryAppointment->hasPaidLaboratoryPurchase(), 409);
+
+        $previousState = $this->appointmentSupport->resolveStatus($laboratoryAppointment);
+        $appointmentRowId = (int) $laboratoryAppointment->id;
+        $brand = $laboratoryAppointment->brand->value;
+
+        $laboratoryAppointment->delete();
+
+        $this->appointmentAudit->recordAppointmentCancelled(
+            request: $request,
+            outcome: AuditOutcome::SUCCEEDED,
+            httpStatus: 302,
+            resourceKey: (string) $appointmentRowId,
+            laboratoryBrand: $brand,
+            appointmentRowId: $appointmentRowId,
+            previousState: $previousState,
+            requestChannel: AppointmentConciergeAuditRecorder::REQUEST_CHANNEL_FIRST_PARTY_WEB,
+        );
+
+        return redirect()->route('home')->flashMessage('Cita cancelada exitosamente.');
     }
 }
