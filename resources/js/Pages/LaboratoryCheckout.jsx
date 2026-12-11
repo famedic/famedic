@@ -1396,6 +1396,29 @@ function LaboratoryAppointmentInfo({
                     {laboratoryAppointment.formatted_appointment_date}
                 </Badge>
             </div>
+            {laboratoryAppointment.confirmed_at && (
+                <Button
+                    outline
+                    type="button"
+                    onClick={() => {
+                        if (
+                            !window.confirm(
+                                "¿Deseas cancelar esta cita? Esta acción no realiza compras ni pagos.",
+                            )
+                        ) {
+                            return;
+                        }
+
+                        router.delete(
+                            route("laboratory-appointments.destroy", {
+                                laboratoryAppointment: laboratoryAppointment.id,
+                            }),
+                        );
+                    }}
+                >
+                    Cancelar cita
+                </Button>
+            )}
         </div>
     );
 
