@@ -3,17 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Laboratories\CreateLaboratoryAppointmentAction;
+use App\Actions\Laboratories\CancelLaboratoryAppointmentAction;
 use App\Enums\LaboratoryAppointmentInteractionType;
 use App\Enums\LaboratoryBrand;
 use App\Http\Requests\LaboratoryAppointments\RecordLaboratoryAppointmentPhoneIntentRequest;
 use App\Http\Requests\LaboratoryAppointments\UpdateLaboratoryAppointmentCallbackAvailabilityRequest;
 use App\Models\LaboratoryAppointment;
 use App\Services\Monitoring\SyncMonitoringCartService;
-use App\Services\Api\V1\Audit\AppointmentConciergeAuditRecorder;
-use App\Services\Api\V1\Audit\AuditOutcome;
-use App\Support\Api\V1\LaboratoryAppointmentSupport;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
@@ -21,8 +18,7 @@ class LaboratoryAppointmentController extends Controller
 {
     public function __construct(
         private SyncMonitoringCartService $syncMonitoringCartService,
-        private AppointmentConciergeAuditRecorder $appointmentAudit,
-        private LaboratoryAppointmentSupport $appointmentSupport,
+        private CancelLaboratoryAppointmentAction $cancelAppointment,
     ) {
     }
 
@@ -141,29 +137,7 @@ class LaboratoryAppointmentController extends Controller
 
     public function destroy(Request $request, LaboratoryAppointment $laboratoryAppointment)
     {
-        abort_unless(
-            $laboratoryAppointment->customer_id === $request->user()->customer->id,
-            404,
-        );
-
-        abort_if($laboratoryAppointment->hasPaidLaboratoryPurchase(), 409);
-
-        $previousState = $this->appointmentSupport->resolveStatus($laboratoryAppointment);
-        $appointmentRowId = (int) $laboratoryAppointment->id;
-        $brand = $laboratoryAppointment->brand->value;
-
-        $laboratoryAppointment->delete();
-
-        $this->appointmentAudit->recordAppointmentCancelled(
-            request: $request,
-            outcome: AuditOutcome::SUCCEEDED,
-            httpStatus: 302,
-            resourceKey: (string) $appointmentRowId,
-            laboratoryBrand: $brand,
-            appointmentRowId: $appointmentRowId,
-            previousState: $previousState,
-            requestChannel: AppointmentConciergeAuditRecorder::REQUEST_CHANNEL_FIRST_PARTY_WEB,
-        );
+        ($this->cancelAppointment)($request, $laboratoryAppointment);
 
         return redirect()->route('home')->flashMessage('Cita cancelada exitosamente.');
     }
