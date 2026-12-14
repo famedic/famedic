@@ -71,7 +71,7 @@ class InvoiceRequestController extends Controller
         $cfdiUses = config('taxregimes.uses', []);
         $cfdiUseName = $cfdiUses[$cfdiUse] ?? $cfdiUse;
 
-        $message = 'Se ha solicitado la factura y estará disponible después de 3 días hábiles. ';
+        $message = 'Tu solicitud de factura quedó registrada. Te enviaremos la factura por correo en 3 a 5 días hábiles una vez que se procese. ';
         $message .= "Uso de CFDI: {$cfdiUse} - {$cfdiUseName}";
 
         Log::info('Solicitud de factura laboratorio completada', [

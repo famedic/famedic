@@ -22,6 +22,12 @@ return [
         '625' => ['name' => 'Régimen de las Actividades Empresariales con ingresos a través de Plataformas Tecnológicas', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01', 'CP01']],
         '626' => ['name' => 'Régimen Simplificado de Confianza', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'S01', 'CP01']],
     ],
+    // Regímenes que Famedic acepta en perfiles de pacientes (solo personas físicas).
+    'individual_regimes' => ['605', '606', '607', '608', '610', '611', '612', '614', '615', '616', '621', '625', '626'],
+
+    // Usos de CFDI que se sugieren primero al solicitar factura.
+    'suggested_uses' => ['D01', 'G03'],
+
     'uses' => [
         'G01' => 'Adquisición de mercancías.',
         'G02' => 'Devoluciones, descuentos o bonificaciones.',

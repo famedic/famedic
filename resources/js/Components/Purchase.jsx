@@ -89,7 +89,7 @@ export default function Purchase({
 							)}
 							{purchase.invoice_request
 								? "Factura solicitada"
-								: `Solicitar factura (${daysLeftToRequestInvoice} día${daysLeftToRequestInvoice > 1 ? "s" : ""})`}
+								: "Solicitar factura"}
 						</Button>
 					)}
 
@@ -156,7 +156,9 @@ export default function Purchase({
 
 			<Totals purchase={purchase} isLabPurchase={isLabPurchase} />
 
+			*/}
 
+			{/* El botón "Solicitar factura" abre este modal (antes estaba dentro del bloque comentado). */}
 			<InvoiceModal
 				purchase={purchase}
 				isLabPurchase={isLabPurchase}
@@ -164,7 +166,6 @@ export default function Purchase({
 				setShowRequestInvoiceModal={setShowRequestInvoiceModal}
 				daysLeftToRequestInvoice={daysLeftToRequestInvoice}
 			/>
-			*/}
 		</>
 	);
 }
