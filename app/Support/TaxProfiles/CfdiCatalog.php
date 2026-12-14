@@ -65,13 +65,54 @@ final class CfdiCatalog
         $regimeUses = is_array($definition) ? ($definition['uses'] ?? null) : null;
 
         if (! is_array($regimeUses) || $regimeUses === []) {
-            return $catalog;
+            return self::onlyInvoiceUses($catalog);
         }
 
-        return array_values(array_filter(
+        return self::onlyInvoiceUses(array_values(array_filter(
             array_map('strval', $regimeUses),
             fn (string $code) => in_array($code, $catalog, true)
+        )));
+    }
+
+    /**
+     * Quita los usos que no aplican a facturas de ingreso (CP01 pagos, CN01 nómina).
+     *
+     * @param  array<int, string>  $codes
+     * @return array<int, string>
+     */
+    private static function onlyInvoiceUses(array $codes): array
+    {
+        $excluded = config('taxregimes.non_invoice_uses', ['CP01', 'CN01']);
+        $excluded = is_array($excluded) ? array_map('strval', $excluded) : ['CP01', 'CN01'];
+
+        return array_values(array_filter(
+            $codes,
+            fn (string $code) => ! in_array($code, $excluded, true)
         ));
+    }
+
+    /**
+     * Usos que se pueden elegir al solicitar factura: todo el catálogo excepto
+     * CP01 (complemento de pago) y CN01 (nómina), sin restringir por régimen.
+     * El régimen solo se usa en el front para ordenar y agrupar las opciones.
+     *
+     * @return array<int, string>
+     */
+    public static function selectableUses(): array
+    {
+        $uses = config('taxregimes.uses', []);
+        $catalog = is_array($uses) ? array_map('strval', array_keys($uses)) : [];
+
+        return self::onlyInvoiceUses($catalog);
+    }
+
+    public static function isSelectableUse(?string $use): bool
+    {
+        if (! is_string($use) || $use === '') {
+            return false;
+        }
+
+        return in_array($use, self::selectableUses(), true);
     }
 
     public static function isUseAllowedForRegime(?string $use, ?string $regime): bool

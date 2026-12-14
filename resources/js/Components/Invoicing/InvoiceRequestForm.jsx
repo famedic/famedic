@@ -26,11 +26,13 @@ import {
 import { getDefaultTaxProfileId } from "@/lib/taxProfileSelection";
 import {
 	buildCfdiOptions,
+	buildUnavailableCfdiOptions,
 	formatDaysLeft,
 	pickDefaultCfdiUse,
 } from "@/lib/cfdiUses";
 import EmbeddedTaxProfileForm from "@/Components/Invoicing/EmbeddedTaxProfileForm";
 import TaxProfileUpdateNotice from "@/Components/Invoicing/TaxProfileUpdateNotice";
+import CfdiUseCombobox from "@/Components/Invoicing/CfdiUseCombobox";
 
 const STEP_LABELS = ["Perfil fiscal", "Uso de CFDI", "Enviar"];
 
@@ -171,14 +173,42 @@ export default function InvoiceRequestForm({
 		(profile) => String(profile.id) === String(data.tax_profile),
 	);
 	const needsUpdate = selectedProfile?.needs_update === true;
+	// La solicitud copia la constancia del perfil; si el archivo no está
+	// disponible, pedimos subirla antes de enviar (el backend también lo valida).
+	const missingCertificate =
+		Boolean(selectedProfile) &&
+		!needsUpdate &&
+		selectedProfile?.missing_certificate === true;
+	const profileBlocked = needsUpdate || missingCertificate;
 	const cfdiOptions = useMemo(
 		() => buildCfdiOptions(cfdiCatalog, selectedProfile?.tax_regime),
 		[cfdiCatalog, selectedProfile?.tax_regime],
 	);
-	const selectedCfdi = cfdiOptions.find((o) => o.value === data.cfdi_use);
+	// Catálogo completo (sin CP01/CN01): los usos no habituales para el régimen
+	// se muestran debajo, en un grupo aparte, y también se pueden elegir.
+	const unavailableCfdiOptions = useMemo(
+		() =>
+			selectedProfile
+				? buildUnavailableCfdiOptions(
+						cfdiCatalog,
+						selectedProfile.tax_regime,
+					)
+				: [],
+		[cfdiCatalog, selectedProfile],
+	);
+	const regimeLabel = selectedProfile
+		? selectedProfile.formatted_tax_regime || selectedProfile.tax_regime
+		: null;
+	const unavailableLabel = regimeLabel
+		? "Otros usos del catálogo (no habituales para régimen " + regimeLabel + ")"
+		: "Otros usos del catálogo";
+	const selectedCfdi = [...cfdiOptions, ...unavailableCfdiOptions].find(
+		(o) => o.value === data.cfdi_use,
+	);
 
-	const activeStep = !selectedProfile || needsUpdate ? 1 : !selectedCfdi ? 2 : 3;
-	const canSubmit = Boolean(selectedProfile && selectedCfdi && !needsUpdate);
+	const activeStep =
+		!selectedProfile || profileBlocked ? 1 : !selectedCfdi ? 2 : 3;
+	const canSubmit = Boolean(selectedProfile && selectedCfdi && !profileBlocked);
 
 	const selectProfile = (id, list = taxProfiles, fallbackProfile = null) => {
 		const profile =
@@ -272,7 +302,11 @@ export default function InvoiceRequestForm({
 							</ListboxLabel>
 							<ListboxDescription className="shrink-0">
 								{profile.rfc}
-								{profile.needs_update ? " · Requiere actualización" : ""}
+								{profile.needs_update
+										? " · Requiere actualización"
+										: profile.missing_certificate
+											? " · Falta constancia"
+											: ""}
 							</ListboxDescription>
 						</ListboxOption>
 					))}
@@ -287,10 +321,14 @@ export default function InvoiceRequestForm({
 				{errors.tax_profile && <ErrorMessage>{errors.tax_profile}</ErrorMessage>}
 			</Field>
 
-			{needsUpdate && (
+			{profileBlocked && (
 				<TaxProfileUpdateNotice
 					taxProfile={selectedProfile}
-					message="Este perfil necesita tu constancia fiscal vigente. Actualízalo aquí mismo y continúa con tu factura."
+					message={
+						needsUpdate
+							? "Este perfil necesita tu constancia fiscal vigente. Actualízalo aquí mismo y continúa con tu factura."
+							: "No encontramos la Constancia de Situación Fiscal de este perfil. Súbela aquí mismo y continúa con tu factura."
+					}
 					onUpdated={(profile, page) =>
 						selectProfile(
 							profile?.id ?? selectedProfile.id,
@@ -303,33 +341,21 @@ export default function InvoiceRequestForm({
 
 			<Field>
 				<Label>Uso de CFDI</Label>
-				<Listbox
+				<CfdiUseCombobox
 					invalid={!!errors.cfdi_use}
 					placeholder="Selecciona un uso de CFDI"
 					value={data.cfdi_use}
 					onChange={(value) => setData("cfdi_use", value)}
-					disabled={processing || !selectedProfile || needsUpdate}
-				>
-					{cfdiOptions.map((option) => (
-						<ListboxOption key={option.value} value={option.value}>
-							<ListboxLabel className="shrink-0 font-medium">
-								{option.label}
-							</ListboxLabel>
-							<ListboxDescription className="min-w-0 flex-1">
-								{option.description}
-							</ListboxDescription>
-							{option.suggested && (
-								<Badge color="lime" className="ml-2 shrink-0">
-									Sugerido
-								</Badge>
-							)}
-						</ListboxOption>
-					))}
-				</Listbox>
+					disabled={processing || !selectedProfile || profileBlocked}
+					options={cfdiOptions}
+					unavailableOptions={unavailableCfdiOptions}
+					unavailableLabel={unavailableLabel}
+				/>
 				<Description>
 					Para estudios y medicamentos lo más común es D01 (gastos
-					médicos) o G03 (gastos en general). Solo mostramos los usos
-					válidos para el régimen de tu perfil.
+					médicos) o G03 (gastos en general). Puedes elegir otros usos
+					del catálogo; si no son habituales para tu régimen,
+					verifica con tu contador.
 				</Description>
 				{errors.cfdi_use && <ErrorMessage>{errors.cfdi_use}</ErrorMessage>}
 			</Field>
@@ -351,8 +377,8 @@ export default function InvoiceRequestForm({
 				</Button>
 				{!canSubmit && !processing && (
 					<p className="mt-2 text-center text-xs text-zinc-500 sm:text-left dark:text-slate-400">
-						{needsUpdate
-							? "Actualiza el perfil fiscal para continuar."
+						{profileBlocked
+							? "Sube la constancia del perfil fiscal para continuar."
 							: !selectedProfile
 								? "Selecciona un perfil fiscal para continuar."
 								: "Elige el uso de CFDI para continuar."}

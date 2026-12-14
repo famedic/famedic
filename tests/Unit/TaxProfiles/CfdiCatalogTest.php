@@ -60,3 +60,26 @@ it('rechaza regímenes de persona moral al guardar un perfil fiscal', function (
         ->and($moral->errors()->first('tax_regime'))->toBe('Selecciona un régimen fiscal válido para personas físicas.')
         ->and($fisica->fails())->toBeFalse();
 });
+
+it('permite elegir cualquier uso del catálogo salvo CP01 y CN01, sin importar el régimen', function () {
+    config([
+        'taxregimes.uses' => [
+            'G01' => 'Adquisición de mercancías.',
+            'G03' => 'Gastos en general.',
+            'D01' => 'Honorarios médicos, dentales y gastos hospitalarios.',
+            'S01' => 'Sin efectos fiscales.',
+            'CP01' => 'Pagos',
+            'CN01' => 'Nómina',
+        ],
+        'taxregimes.non_invoice_uses' => ['CP01', 'CN01'],
+    ]);
+
+    expect(CfdiCatalog::selectableUses())->toBe(['G01', 'G03', 'D01', 'S01'])
+        ->and(CfdiCatalog::isSelectableUse('G03'))->toBeTrue()
+        ->and(CfdiCatalog::isSelectableUse('CP01'))->toBeFalse()
+        ->and(CfdiCatalog::isSelectableUse('CN01'))->toBeFalse()
+        ->and(CfdiCatalog::isSelectableUse(''))->toBeFalse()
+        ->and(CfdiCatalog::isSelectableUse(null))->toBeFalse()
+        // El agrupamiento por régimen se conserva para ordenar en el front.
+        ->and(CfdiCatalog::usesForRegime('605'))->toBe(['D01', 'S01']);
+});

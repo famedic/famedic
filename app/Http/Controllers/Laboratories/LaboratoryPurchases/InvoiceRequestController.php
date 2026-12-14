@@ -8,6 +8,7 @@ use App\Http\Requests\Laboratories\LaboratoryPurchases\StoreInvoiceRequestReques
 use App\Models\LaboratoryPurchase;
 use App\Models\TaxProfile;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 class InvoiceRequestController extends Controller
 {
@@ -66,7 +67,18 @@ class InvoiceRequestController extends Controller
             'tax_profile_id' => $taxProfile->id,
             'operation' => 'laboratory_invoice_request',
         ]);
-        $action($laboratoryPurchase, $taxProfile, $cfdiUse);
+        try {
+            $action($laboratoryPurchase, $taxProfile, $cfdiUse);
+        } catch (InvalidArgumentException $e) {
+            // Reglas de negocio del action (p. ej. constancia no disponible): error de
+            // validación para el formulario, nunca un 500.
+            Log::warning('Solicitud de factura rechazada por regla de negocio.', [
+                'tax_profile_id' => $taxProfile->id,
+                'reason' => $e->getMessage(),
+            ]);
+
+            return redirect()->back()->withErrors(['tax_profile' => $e->getMessage()]);
+        }
 
         $cfdiUses = config('taxregimes.uses', []);
         $cfdiUseName = $cfdiUses[$cfdiUse] ?? $cfdiUse;

@@ -104,10 +104,22 @@ class TaxProfile extends Model
         }
 
         $this->setAttribute('needs_update', $this->needsTaxProfileUpdate());
+        $this->setAttribute('missing_certificate', ! $this->hasAvailableFiscalCertificate());
+        $visible[] = 'missing_certificate';
 
         $this->setVisible($visible);
 
         return $this;
+    }
+
+    /**
+     * La constancia está guardada y el archivo existe en el disco.
+     * CreateInvoiceRequestAction exige esto para crear la solicitud de factura.
+     */
+    public function hasAvailableFiscalCertificate(): bool
+    {
+        return filled($this->fiscal_certificate)
+            && \Illuminate\Support\Facades\Storage::exists($this->fiscal_certificate);
     }
 
     public function needsTaxProfileUpdate(): bool

@@ -16,7 +16,8 @@ class StoreInvoiceRequestRequest extends FormRequest
     public function rules(): array
     {
         $customerId = $this->user()->customer->id;
-        $cfdiUses = array_keys(config('taxregimes.uses', []));
+        // Cualquier uso del catálogo salvo CP01/CN01; no se restringe por régimen.
+        $cfdiUses = CfdiCatalog::selectableUses();
 
         return [
             'tax_profile' => [
@@ -29,6 +30,29 @@ class StoreInvoiceRequestRequest extends FormRequest
         ];
     }
 
+    /**
+     * La solicitud de factura necesita la constancia del perfil (se copia a la
+     * solicitud). Si falta, respondemos con error de validación en lugar de
+     * dejar que CreateInvoiceRequestAction lance una excepción (500).
+     */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->has('tax_profile')) {
+                return;
+            }
+
+            $profile = $this->user()?->customer?->taxProfiles()->find($this->input('tax_profile'));
+
+            if ($profile && ! $profile->hasAvailableFiscalCertificate()) {
+                $validator->errors()->add(
+                    'tax_profile',
+                    'Este perfil fiscal no tiene su Constancia de Situación Fiscal disponible. Súbela actualizando el perfil para poder solicitar la factura.'
+                );
+            }
+        });
+    }
+
     public function messages(): array
     {
         return [
@@ -37,20 +61,5 @@ class StoreInvoiceRequestRequest extends FormRequest
             'cfdi_use.required' => 'El uso de CFDI es obligatorio.',
             'cfdi_use.in' => 'El uso de CFDI seleccionado no es válido.',
         ];
-    }
-
-    public function withValidator($validator): void
-    {
-        $validator->after(function ($validator) {
-            if ($validator->errors()->hasAny(['tax_profile', 'cfdi_use'])) {
-                return;
-            }
-
-            $profile = $this->user()?->customer?->taxProfiles()->find($this->input('tax_profile'));
-
-            if ($profile && ! CfdiCatalog::isUseAllowedForRegime((string) $this->input('cfdi_use'), (string) $profile->tax_regime)) {
-                $validator->errors()->add('cfdi_use', 'Este uso de CFDI no aplica para el régimen fiscal del perfil seleccionado.');
-            }
-        });
     }
 }

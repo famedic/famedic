@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\OnlinePharmacy\OnlinePharmacyPurchases\StoreInvoiceRequestRequest;
 use App\Models\OnlinePharmacyPurchase;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 class InvoiceRequestController extends Controller
 {
@@ -43,7 +44,18 @@ class InvoiceRequestController extends Controller
         }
 
         // Snapshot con el cfdi_use elegido. No se actualiza el perfil (sin efecto secundario nuevo).
-        $action($onlinePharmacyPurchase, $taxProfile, $request->validated('cfdi_use'));
+        try {
+            $action($onlinePharmacyPurchase, $taxProfile, $request->validated('cfdi_use'));
+        } catch (InvalidArgumentException $e) {
+            // Reglas de negocio del action (p. ej. constancia no disponible): error de
+            // validación para el formulario, nunca un 500.
+            Log::warning('Solicitud de factura rechazada por regla de negocio.', [
+                'tax_profile_id' => $taxProfile->id,
+                'reason' => $e->getMessage(),
+            ]);
+
+            return redirect()->back()->withErrors(['tax_profile' => $e->getMessage()]);
+        }
 
         return redirect()->route('online-pharmacy-purchases.show', [
             'online_pharmacy_purchase' => $onlinePharmacyPurchase,
