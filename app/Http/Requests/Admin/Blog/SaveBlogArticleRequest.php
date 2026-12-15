@@ -29,6 +29,7 @@ class SaveBlogArticleRequest extends FormRequest
             'seo_title' => ['nullable', 'string', 'max:70'],
             'seo_description' => ['nullable', 'string', 'max:170'],
             'blocks' => ['nullable', 'array', 'max:200'],
+            'published_at' => ['nullable', 'date'],
             'action' => ['nullable', 'in:save,publish'],
         ];
     }

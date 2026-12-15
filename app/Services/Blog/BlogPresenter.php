@@ -5,6 +5,7 @@ namespace App\Services\Blog;
 use App\Models\BlogArticle;
 use App\Models\BlogAuthorProfile;
 use App\Models\BlogCategory;
+use App\Support\Blog\HealthEducationIcons;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
@@ -32,6 +33,7 @@ class BlogPresenter
             'excerpt' => $article->excerpt,
             'published_at' => $article->published_at?->toIso8601String(),
             'published_label' => $this->dateLabel($article->published_at),
+            'published_short' => $article->published_at?->copy()->timezone(config('app.timezone'))->locale('es')->isoFormat('D MMM YYYY'),
             'reading_minutes' => $this->renderer->readingMinutes($article->blocks()),
             'category' => $this->categoryLink($article->category),
             'author' => $article->author ? ['name' => $article->author->display_name] : null,
@@ -76,6 +78,8 @@ class BlogPresenter
             'id' => $category->id,
             'name' => $category->name,
             'slug' => $category->slug,
+            'icon' => HealthEducationIcons::icon($category->icon),
+            'color' => HealthEducationIcons::color($category->color),
             'url' => $category->is_active ? route('blog.category', $category->slug) : null,
         ];
     }

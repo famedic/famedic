@@ -22,14 +22,14 @@ it('serves title, meta, canonical, JSON-LD and the main content in the initial H
         ]],
     ], $author, $category);
 
-    $html = $this->get('/blog/que-mide-la-biometria-hematica')->assertOk()->getContent();
+    $html = $this->get('/educacion-en-salud/que-mide-la-biometria-hematica')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title inertia>Biometría hemática: qué mide | Blog Famedic</title>')
+        ->toContain('<title inertia>Biometría hemática: qué mide | Educación en Salud Famedic</title>')
         ->toContain('<meta name="description" content="Descubre qué mide la biometría hemática y cómo prepararte.">')
         ->toContain('<link rel="canonical" href="'.route('blog.show', $article->slug).'">')
         ->toContain('<meta property="og:type" content="article">')
-        ->toContain('<meta property="og:title" content="Biometría hemática: qué mide | Blog Famedic">')
+        ->toContain('<meta property="og:title" content="Biometría hemática: qué mide | Educación en Salud Famedic">')
         ->toContain('"@type":"BlogPosting"')
         ->toContain('<h1')
         ->toContain('Qué mide la biometría hemática')
@@ -45,18 +45,18 @@ it('serves the listing and category content without JavaScript', function () {
     blogPublishedArticle(['title' => 'Dormir bien protege tu corazón'], null, $category);
     BlogArticle::factory()->create(['title' => 'Borrador oculto', 'blog_category_id' => $category->id]);
 
-    $index = $this->get('/blog')->assertOk()->getContent();
+    $index = $this->get('/educacion-en-salud')->assertOk()->getContent();
     expect($index)->toContain('Dormir bien protege tu corazón')
         ->toContain('<link rel="canonical" href="'.route('blog.index').'">')
         ->toContain('href="'.route('blog.category', 'bienestar').'"')
         ->not->toContain('Borrador oculto');
 
-    $categoryHtml = $this->get('/blog/categoria/bienestar')->assertOk()->getContent();
+    $categoryHtml = $this->get('/educacion-en-salud/categoria/bienestar')->assertOk()->getContent();
     expect($categoryHtml)->toContain('Bienestar')->toContain('Dormir bien protege tu corazón')->not->toContain('Borrador oculto');
 });
 
 it('shows empty states when there are no articles', function () {
-    $this->get('/blog')->assertOk()->assertSee('Aún no hay artículos publicados', false);
+    $this->get('/educacion-en-salud')->assertOk()->assertSee('Aún no hay artículos publicados', false);
 });
 
 it('links to the public author profile only when it is active and exposes no private data', function () {
@@ -65,15 +65,15 @@ it('links to the public author profile only when it is active and exposes no pri
     $profile->update(['slug' => 'ana-ruiz', 'bio' => 'Médica general.']);
     $article = blogPublishedArticle(['slug' => 'nota-ana'], $profile);
 
-    $html = $this->get('/blog/autor/ana-ruiz')->assertOk()->getContent();
+    $html = $this->get('/educacion-en-salud/autor/ana-ruiz')->assertOk()->getContent();
     expect($html)->toContain('Dra. Ana Ruiz')->toContain('Médica general.')
         ->not->toContain($writer->email);
 
-    $this->get('/blog/nota-ana')->assertSee(route('blog.author', 'ana-ruiz'), false);
+    $this->get('/educacion-en-salud/nota-ana')->assertSee(route('blog.author', 'ana-ruiz'), false);
 
     $profile->update(['is_active' => false]);
-    $this->get('/blog/autor/ana-ruiz')->assertNotFound();
-    $this->get('/blog/nota-ana')->assertOk()->assertDontSee(route('blog.author', 'ana-ruiz'), false);
+    $this->get('/educacion-en-salud/autor/ana-ruiz')->assertNotFound();
+    $this->get('/educacion-en-salud/nota-ana')->assertOk()->assertDontSee(route('blog.author', 'ana-ruiz'), false);
 });
 
 it('lists only canonical public blog URLs in the sitemap', function () {

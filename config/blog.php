@@ -17,6 +17,10 @@ return [
 
     'related_limit' => 3,
 
+    // Sin Cloudinary, permite subir imágenes al disco "public" del servidor
+    // (se sirven por /educacion-en-salud/media/...). Útil en desarrollo.
+    'local_uploads' => filter_var(env('BLOG_LOCAL_UPLOADS', true), FILTER_VALIDATE_BOOL),
+
     // Muestra iframes de Instagram/Facebook/TikTok (previa interacción). Si se
     // desactiva o el proveedor bloquea el embed, se muestra una tarjeta con enlace.
     'social_embeds_enabled' => filter_var(env('BLOG_SOCIAL_EMBEDS_ENABLED', true), FILTER_VALIDATE_BOOL),

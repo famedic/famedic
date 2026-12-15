@@ -25,6 +25,17 @@ export const BLOCK_TYPES = [
 	{ type: "embed", label: "YouTube / Spotify" },
 	{ type: "social", label: "Red social" },
 	{ type: "cta", label: "Llamado a la acción" },
+	{ type: "steps", label: "Pasos con icono e imagen" },
+	{ type: "highlights", label: "Recuadro destacado" },
+];
+
+const DEFAULT_ICONS = [
+	{ value: "heart-pulse", label: "Corazón / pulso" },
+	{ value: "apple", label: "Manzana" },
+	{ value: "run", label: "Persona corriendo" },
+	{ value: "bed", label: "Cama" },
+	{ value: "droplet", label: "Gota" },
+	{ value: "lotus", label: "Flor de loto" },
 ];
 
 const LABELS = Object.fromEntries(BLOCK_TYPES.map((b) => [b.type, b.label]));
@@ -40,7 +51,13 @@ const DEFAULT_DATA = {
 	embed: () => ({ url: "", caption: "" }),
 	social: () => ({ url: "", caption: "" }),
 	cta: () => ({ label: "", text: "", target: null }),
+	steps: () => ({ title: "", numbered: true, items: [newStep()] }),
+	highlights: () => ({ title: "", items: [{ icon: "heart-pulse", text: "" }] }),
 };
+
+function newStep() {
+	return { icon: "heart-pulse", title: "", text: "", media_id: null, alt: "", media: null };
+}
 
 export function newBlock(type) {
 	return { id: uid(), type, data: DEFAULT_DATA[type](), media: null };
@@ -54,11 +71,13 @@ export function serializeBlocks(blocks) {
 		data:
 			type === "list"
 				? { ...data, items: (data.items || []).map((i) => i.trim()).filter(Boolean) }
-				: data,
+				: type === "steps"
+					? { ...data, items: (data.items || []).map(({ media, ...item }) => item) }
+					: data,
 	}));
 }
 
-export default function BlockEditor({ blocks, onChange, errors, ctaOptions, mediaConfig }) {
+export default function BlockEditor({ blocks, onChange, errors, ctaOptions, mediaConfig, iconOptions = DEFAULT_ICONS }) {
 	const listRef = useRef(null);
 
 	const focusBlock = (index) => {
@@ -137,6 +156,7 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 									fieldError={fieldError}
 									ctaOptions={ctaOptions}
 									mediaConfig={mediaConfig}
+									iconOptions={iconOptions}
 								/>
 
 								{errors[`blocks.${index}`] && (
@@ -203,10 +223,14 @@ function Field({ label, error, children, hint }) {
 	);
 }
 
-function BlockFields({ block, onData, onMedia, fieldError, ctaOptions, mediaConfig }) {
+function BlockFields({ block, onData, onMedia, fieldError, ctaOptions, mediaConfig, iconOptions }) {
 	const { data } = block;
 
 	switch (block.type) {
+		case "steps":
+			return <StepsFields data={data} onData={onData} fieldError={fieldError} mediaConfig={mediaConfig} iconOptions={iconOptions} />;
+		case "highlights":
+			return <HighlightsFields data={data} onData={onData} fieldError={fieldError} iconOptions={iconOptions} />;
 		case "paragraph":
 			return (
 				<Field label="Texto" error={fieldError("text")}>
@@ -335,4 +359,111 @@ function BlockFields({ block, onData, onMedia, fieldError, ctaOptions, mediaConf
 		default:
 			return null;
 	}
+}
+
+
+function IconSelect({ value, onChange, options, label = "Icono" }) {
+	return (
+		<Select aria-label={label} value={value || "heart-pulse"} onChange={(e) => onChange(e.target.value)}>
+			{options.map((option) => (
+				<option key={option.value} value={option.value}>
+					{option.label}
+				</option>
+			))}
+		</Select>
+	);
+}
+
+function StepsFields({ data, onData, fieldError, mediaConfig, iconOptions }) {
+	const items = data.items || [];
+	const setItem = (index, patch) => onData({ items: items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+	const removeItem = (index) => onData({ items: items.filter((_, i) => i !== index) });
+	const moveItem = (index, delta) => {
+		const target = index + delta;
+		if (target < 0 || target >= items.length) return;
+		const next = [...items];
+		[next[index], next[target]] = [next[target], next[index]];
+		onData({ items: next });
+	};
+
+	return (
+		<div className="space-y-3">
+			<Field label="Título de la sección (opcional)" error={fieldError("title")}>
+				{(id) => <Input id={id} maxLength={200} value={data.title || ""} onChange={(e) => onData({ title: e.target.value })} />}
+			</Field>
+			<label className="flex items-center gap-2 text-sm">
+				<input type="checkbox" checked={data.numbered !== false} onChange={(e) => onData({ numbered: e.target.checked })} className="rounded border-zinc-300" />
+				Numerar los pasos (1., 2., 3.…)
+			</label>
+			{fieldError("items") && <p className="text-sm text-red-600">{fieldError("items")}</p>}
+			<ol className="space-y-3">
+				{items.map((item, index) => (
+					<li key={index} className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-white/10 dark:bg-white/5">
+						<div className="flex items-center justify-between gap-2">
+							<span className="text-xs font-semibold text-zinc-500">Paso {index + 1}</span>
+							<div className="flex gap-1">
+								<Button plain type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label={"Subir paso " + (index + 1)}>
+									<ArrowUpIcon />
+								</Button>
+								<Button plain type="button" onClick={() => moveItem(index, 1)} disabled={index === items.length - 1} aria-label={"Bajar paso " + (index + 1)}>
+									<ArrowDownIcon />
+								</Button>
+								<Button plain type="button" onClick={() => removeItem(index)} aria-label={"Eliminar paso " + (index + 1)}>
+									<TrashIcon className="!text-red-600" />
+								</Button>
+							</div>
+						</div>
+						<div className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+							<IconSelect value={item.icon} onChange={(icon) => setItem(index, { icon })} options={iconOptions} />
+							<Input aria-label={"Título del paso " + (index + 1)} placeholder="Título del paso" maxLength={160} value={item.title || ""} invalid={Boolean(fieldError("items." + index + ".title"))} onChange={(e) => setItem(index, { title: e.target.value })} />
+						</div>
+						{fieldError("items." + index + ".title") && <p className="text-sm text-red-600">{fieldError("items." + index + ".title")}</p>}
+						<Textarea aria-label={"Texto del paso " + (index + 1)} rows={2} maxLength={1000} placeholder="Descripción" value={item.text || ""} onChange={(e) => setItem(index, { text: e.target.value })} />
+						<MediaField
+							kind="image"
+							label={"Imagen del paso " + (index + 1) + " (opcional)"}
+							media={item.media}
+							config={mediaConfig}
+							error={fieldError("items." + index + ".media_id")}
+							onChange={(media) => setItem(index, { media, media_id: media?.id ?? null })}
+						/>
+						{item.media_id && (
+							<Input aria-label={"Texto alternativo del paso " + (index + 1)} placeholder="Texto alternativo de la imagen" maxLength={255} value={item.alt || ""} invalid={Boolean(fieldError("items." + index + ".alt"))} onChange={(e) => setItem(index, { alt: e.target.value })} />
+						)}
+						{fieldError("items." + index + ".alt") && <p className="text-sm text-red-600">{fieldError("items." + index + ".alt")}</p>}
+					</li>
+				))}
+			</ol>
+			<Button outline type="button" onClick={() => onData({ items: [...items, newStep()] })} disabled={items.length >= 12}>
+				<PlusIcon />
+				Agregar paso
+			</Button>
+		</div>
+	);
+}
+
+function HighlightsFields({ data, onData, fieldError, iconOptions }) {
+	const items = data.items || [];
+	const setItem = (index, patch) => onData({ items: items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+
+	return (
+		<div className="space-y-3">
+			<Field label="Título del recuadro" error={fieldError("title")} hint="Ejemplo: ¿Por qué son importantes?">
+				{(id) => <Input id={id} maxLength={200} value={data.title || ""} onChange={(e) => onData({ title: e.target.value })} />}
+			</Field>
+			{items.map((item, index) => (
+				<div key={index} className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+					<IconSelect value={item.icon} onChange={(icon) => setItem(index, { icon })} options={iconOptions} />
+					<Input aria-label={"Texto " + (index + 1)} maxLength={200} value={item.text || ""} onChange={(e) => setItem(index, { text: e.target.value })} />
+					<Button plain type="button" onClick={() => onData({ items: items.filter((_, i) => i !== index) })} aria-label={"Eliminar elemento " + (index + 1)}>
+						<TrashIcon className="!text-red-600" />
+					</Button>
+				</div>
+			))}
+			<Button outline type="button" onClick={() => onData({ items: [...items, { icon: "heart-pulse", text: "" }] })} disabled={items.length >= 6}>
+				<PlusIcon />
+				Agregar elemento
+			</Button>
+		</div>
+	);
 }

@@ -88,6 +88,22 @@
                             <a href="{{ $block['href'] }}" class="inline-block rounded-full bg-famedic-lime px-5 py-2 font-semibold text-famedic-darker">{{ $block['label'] }}</a>
                         </aside>
                         @break
+                    @case('steps')
+                        @if (! empty($block['title']))<h3>{{ $block['title'] }}</h3>@endif
+                        <ol>
+                            @foreach ($block['items'] as $item)
+                                <li><strong>{{ $item['title'] }}</strong> {{ $item['text'] }}</li>
+                            @endforeach
+                        </ol>
+                        @break
+                    @case('highlights')
+                        @if (! empty($block['title']))<h2>{{ $block['title'] }}</h2>@endif
+                        <ul>
+                            @foreach ($block['items'] as $item)
+                                <li>{{ $item['text'] }}</li>
+                            @endforeach
+                        </ul>
+                        @break
                 @endswitch
             @endforeach
         </div>

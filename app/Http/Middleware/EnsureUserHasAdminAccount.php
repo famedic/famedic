@@ -225,7 +225,7 @@ class EnsureUserHasAdminAccount
         ));
 
         $blogNavItem = BlogAccess::canAccess($request->user()) ? [
-            'label' => 'Blog',
+            'label' => 'Educación en Salud',
             'icon' => 'NewspaperIcon',
             'items' => array_values(array_filter([
                 [
@@ -233,8 +233,18 @@ class EnsureUserHasAdminAccount
                     'url' => route('admin.blog.articles.index'),
                     'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.articles.'),
                 ],
+                BlogAccess::canManageAll($request->user()) ? [
+                    'label' => 'Home / Banners',
+                    'url' => route('admin.blog.home.edit'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.home.'),
+                ] : null,
+                BlogAccess::canManageAll($request->user()) ? [
+                    'label' => 'Suscriptores del boletín',
+                    'url' => route('admin.blog.subscribers.index'),
+                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.subscribers.'),
+                ] : null,
                 BlogAccess::canManageCategories($request->user()) ? [
-                    'label' => 'Categorías',
+                    'label' => 'Temas / Categorías',
                     'url' => route('admin.blog.categories.index'),
                     'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.categories.'),
                 ] : null,
@@ -251,9 +261,7 @@ class EnsureUserHasAdminAccount
             ])),
         ] : null;
 
-        if ($blogNavItem) {
-            $operationItems[] = $blogNavItem;
-        }
+        // Educación en Salud vive en su propia sección CONTENIDO (ver $sections).
 
         $currentRoute = (string) Route::currentRouteName();
         $workspaceActive = str_starts_with($currentRoute, 'admin.workspace.')
@@ -509,6 +517,11 @@ class EnsureUserHasAdminAccount
                 'type' => 'section',
                 'label' => 'OPERACIÓN',
                 'items' => $operationItems,
+            ] : null,
+            $blogNavItem ? [
+                'type' => 'section',
+                'label' => 'CONTENIDO',
+                'items' => [$blogNavItem],
             ] : null,
             $adminItems !== [] ? [
                 'type' => 'section',

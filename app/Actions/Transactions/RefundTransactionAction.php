@@ -209,14 +209,20 @@ class RefundTransactionAction
             Log::info('Refund response EfevooPay', $response);
 
             if (!$response['success']) {
-                Log::error('Refund falló por HTTP');
+                Log::error('Refund rechazado por EfevooPay', [
+                    'message' => $response['message'] ?? null,
+                    'data' => $response['data'] ?? null,
+                ]);
                 return false;
             }
 
             $data = $response['data'] ?? [];
+            $codigo = $data['codigo'] ?? null;
+            $normalized = is_numeric($codigo)
+                ? str_pad((string) (int) $codigo, 2, '0', STR_PAD_LEFT)
+                : (string) $codigo;
 
-            // Validar código de negocio
-            if (isset($data['codigo']) && $data['codigo'] !== '00') {
+            if ($normalized !== '00' || isset($data['error'])) {
                 Log::error('Refund rechazado por EfevooPay', $data);
                 return false;
             }

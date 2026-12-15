@@ -41,6 +41,29 @@ class BlogMediaController extends Controller
         return response()->json($ticket, 201);
     }
 
+    /**
+     * Carga local (sin Cloudinary): el archivo llega al servidor y se guarda
+     * en el disco "public". Sólo imágenes.
+     */
+    public function upload(Request $request): JsonResponse
+    {
+        $this->authorize('create', BlogMedia::class);
+
+        abort_if($this->media->isEnabled() || ! $this->media->localUploadsEnabled(), 404);
+
+        $request->validate([
+            'kind' => ['nullable', 'string', 'in:image'],
+            'file' => ['required', 'file', 'image', 'max:'.(int) ceil(((int) config('blog.media.image.max_bytes')) / 1024)],
+        ], [
+            'file.image' => 'El archivo debe ser una imagen (JPG, PNG, WEBP o GIF).',
+            'file.max' => 'La imagen supera el tamaño máximo permitido.',
+        ]);
+
+        $media = $this->media->storeLocalUpload($request->user()->administrator, $request->file('file'));
+
+        return response()->json(['media' => $this->media->presentForEditor($media)], 201);
+    }
+
     public function confirm(Request $request, BlogMedia $media): JsonResponse
     {
         $this->authorize('use', $media);

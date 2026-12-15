@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
 use App\Http\Controllers\Admin\Blog\BlogCategoryController;
 use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
 use App\Http\Controllers\Admin\Blog\BlogMediaController;
+use App\Http\Controllers\Admin\Blog\HealthEducationHomeController;
+use App\Http\Controllers\Admin\Blog\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
 use App\Http\Controllers\Admin\ConfigMonitorController;
@@ -146,6 +148,15 @@ Route::prefix('admin')->middleware([
             Route::delete('articles/{article}', [BlogArticleController::class, 'destroy'])->name('articles.destroy');
             Route::post('articles/{article}/unpublish', [BlogArticleController::class, 'unpublish'])->name('articles.unpublish');
             Route::get('articles/{article}/preview', [BlogArticleController::class, 'preview'])->name('articles.preview');
+            Route::post('articles/{article}/duplicate', [BlogArticleController::class, 'duplicate'])->name('articles.duplicate');
+
+            // Educación en Salud: home editable y suscriptores del boletín.
+            Route::get('home', [HealthEducationHomeController::class, 'edit'])->name('home.edit');
+            Route::put('home', [HealthEducationHomeController::class, 'update'])->name('home.update');
+            Route::get('subscribers', [NewsletterSubscriberController::class, 'index'])->name('subscribers.index');
+            Route::get('subscribers/export', [NewsletterSubscriberController::class, 'export'])->name('subscribers.export');
+            Route::patch('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'update'])->name('subscribers.update');
+            Route::delete('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
 
             Route::get('categories', [BlogCategoryController::class, 'index'])->name('categories.index');
             Route::post('categories', [BlogCategoryController::class, 'store'])->name('categories.store');
@@ -161,6 +172,7 @@ Route::prefix('admin')->middleware([
             Route::delete('authors/{author}', [BlogAuthorProfileController::class, 'destroy'])->name('authors.destroy');
 
             Route::post('media/sign', [BlogMediaController::class, 'sign'])->middleware('throttle:60,1')->name('media.sign');
+            Route::post('media/upload', [BlogMediaController::class, 'upload'])->middleware('throttle:30,1')->name('media.upload');
             Route::post('media/{media}/confirm', [BlogMediaController::class, 'confirm'])->middleware('throttle:60,1')->name('media.confirm');
 
             Route::get('cta-destinations', [BlogCtaDestinationController::class, 'search'])->name('cta-destinations.search');

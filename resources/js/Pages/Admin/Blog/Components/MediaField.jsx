@@ -45,7 +45,23 @@ function serverMessage(error, fallback) {
 	return data?.message || error?.message || fallback;
 }
 
-export async function uploadBlogMedia(file, kind, onProgress = () => {}) {
+async function uploadLocal(file, kind, onProgress) {
+	const body = new FormData();
+	body.append("kind", kind);
+	body.append("file", file);
+	const { data } = await axios.post(route("admin.blog.media.upload"), body, {
+		headers: { "Content-Type": "multipart/form-data" },
+		onUploadProgress: (event) => {
+			if (event.total) onProgress(Math.round((event.loaded / event.total) * 100));
+		},
+	});
+	return data.media;
+}
+
+export async function uploadBlogMedia(file, kind, onProgress = () => {}, config = null) {
+	if (config?.mode === "local") {
+		return uploadLocal(file, kind, onProgress);
+	}
 	const { data: ticket } = await axios.post(route("admin.blog.media.sign"), {
 		kind,
 		filename: file.name,
@@ -71,7 +87,9 @@ export default function MediaField({ kind, media, onChange, config, label, error
 	const [progress, setProgress] = useState(null);
 	const [uploadError, setUploadError] = useState(null);
 	const kindConfig = config?.kinds?.[kind];
-	const enabled = Boolean(config?.enabled && kindConfig);
+	const localMode = config?.mode === "local";
+	const kindAllowed = !localMode || (config?.local_kinds || ["image"]).includes(kind);
+	const enabled = Boolean(config?.enabled && kindConfig && kindAllowed);
 
 	const choose = async (event) => {
 		const file = event.target.files?.[0];
@@ -91,7 +109,7 @@ export default function MediaField({ kind, media, onChange, config, label, error
 
 		setProgress(0);
 		try {
-			const uploaded = await uploadBlogMedia(file, kind, setProgress);
+			const uploaded = await uploadBlogMedia(file, kind, setProgress, config);
 			onChange(uploaded);
 		} catch (exception) {
 			setUploadError(serverMessage(exception, "No se pudo subir el archivo."));
@@ -147,6 +165,13 @@ export default function MediaField({ kind, media, onChange, config, label, error
 			{!config?.enabled && (
 				<p className="text-xs text-amber-700">
 					La carga de medios no está disponible: falta configurar Cloudinary en el servidor.
+				</p>
+			)}
+			{config?.enabled && localMode && (
+				<p className="text-xs text-zinc-500">
+					{kindAllowed
+						? "Cloudinary no está configurado: la imagen se guardará en el servidor (almacenamiento local)."
+						: "Sin Cloudinary sólo se pueden subir imágenes."}
 				</p>
 			)}
 

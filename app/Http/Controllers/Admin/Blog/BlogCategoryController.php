@@ -8,6 +8,7 @@ use App\Models\BlogCategory;
 use App\Models\BlogSlugRedirect;
 use App\Services\Blog\BlogSlugs;
 use App\Support\Blog\BlogAccess;
+use App\Support\Blog\HealthEducationIcons;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,7 @@ class BlogCategoryController extends Controller
                 'articles',
                 'articles as published_articles_count' => fn ($query) => $query->publiclyVisible(),
             ])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
             ->map(fn (BlogCategory $category) => [
@@ -34,6 +36,9 @@ class BlogCategoryController extends Controller
                 'slug' => $category->slug,
                 'description' => $category->description ?? '',
                 'is_active' => $category->is_active,
+                'icon' => HealthEducationIcons::icon($category->icon),
+                'color' => HealthEducationIcons::color($category->color),
+                'sort_order' => (int) $category->sort_order,
                 'articles_count' => $category->articles_count,
                 'published_articles_count' => $category->published_articles_count,
                 'public_url' => $category->is_active ? route('blog.category', $category->slug) : null,
@@ -41,6 +46,8 @@ class BlogCategoryController extends Controller
 
         return Inertia::render('Admin/Blog/Categories/Index', [
             'categories' => $categories,
+            'iconOptions' => HealthEducationIcons::options(HealthEducationIcons::ICONS),
+            'colorOptions' => HealthEducationIcons::options(HealthEducationIcons::COLORS),
             'capabilities' => [
                 'create' => $request->user()->can('create', BlogCategory::class),
                 'delete' => BlogAccess::canManageAll($request->user()),
@@ -151,6 +158,9 @@ class BlogCategoryController extends Controller
             'slug' => ['nullable', 'string', 'max:160', 'regex:'.BlogSlugs::PATTERN],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['required', 'boolean'],
+            'icon' => ['nullable', 'string', 'in:'.implode(',', array_keys(HealthEducationIcons::ICONS))],
+            'color' => ['nullable', 'string', 'in:'.implode(',', array_keys(HealthEducationIcons::COLORS))],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:1000'],
         ], [
             'slug.regex' => 'El slug sólo admite minúsculas, números y guiones.',
         ]);
@@ -160,6 +170,9 @@ class BlogCategoryController extends Controller
             'slug' => trim((string) ($data['slug'] ?? '')),
             'description' => filled($data['description'] ?? null) ? trim($data['description']) : null,
             'is_active' => (bool) $data['is_active'],
+            'icon' => $data['icon'] ?? null,
+            'color' => $data['color'] ?? null,
+            'sort_order' => (int) ($data['sort_order'] ?? 0),
         ];
     }
 }

@@ -4,9 +4,12 @@ namespace App\Services\Blog;
 
 use App\Models\Administrator;
 use App\Models\BlogAuthorProfile;
+use App\Models\BlogHomeSetting;
 use App\Models\BlogMedia;
 use App\Services\Blog\Cloudinary\CloudinaryClient;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -51,7 +54,10 @@ class BlogMediaService
     public function editorConfig(): array
     {
         return [
-            'enabled' => $this->isEnabled(),
+            // Sin Cloudinary (p. ej. desarrollo local) las imágenes se guardan en el disco "public".
+            'enabled' => $this->isEnabled() || $this->localUploadsEnabled(),
+            'mode' => $this->isEnabled() ? 'cloudinary' : 'local',
+            'local_kinds' => ['image'],
             'kinds' => collect($this->kinds())->map(fn (array $config) => [
                 'label' => $config['label'],
                 'max_bytes' => $config['max_bytes'],
@@ -193,11 +199,16 @@ class BlogMediaService
     public function shouldBePublic(BlogMedia $media): bool
     {
         return $media->articles()->publiclyVisible()->exists()
+            || BlogHomeSetting::query()->where('hero_media_id', $media->id)->exists()
             || BlogAuthorProfile::query()->active()->where('photo_media_id', $media->id)->exists();
     }
 
     public function syncVisibility(BlogMedia $media): void
     {
+        if ($media->isLocal()) {
+            return;
+        }
+
         if (! $this->isEnabled() || ! $media->isReady()) {
             return;
         }
@@ -232,6 +243,10 @@ class BlogMediaService
      */
     public function url(?BlogMedia $media, string $variant = 'content', bool $allowPrivate = false): ?string
     {
+        if ($media && $media->isLocal()) {
+            return $media->isReady() ? $this->localUrl($media) : null;
+        }
+
         if (! $media || ! $media->isReady() || ! $this->isEnabled()) {
             return null;
         }
@@ -259,7 +274,7 @@ class BlogMediaService
 
     public function posterUrl(?BlogMedia $media, bool $allowPrivate = false): ?string
     {
-        if (! $media || $media->kind !== 'video' || ! $media->isReady() || ! $this->isEnabled()) {
+        if (! $media || $media->kind !== 'video' || $media->isLocal() || ! $media->isReady() || ! $this->isEnabled()) {
             return null;
         }
 
@@ -363,6 +378,13 @@ class BlogMediaService
                     return true;
                 }
 
+                if ($fresh->isLocal()) {
+                    Storage::disk(BlogMedia::LOCAL_DISK)->delete($fresh->public_id);
+                    $fresh->delete();
+
+                    return true;
+                }
+
                 if (! $this->isEnabled()) {
                     // Sin credenciales no se puede borrar el archivo remoto: sólo se
                     // limpian registros de cargas que nunca se confirmaron.
@@ -388,6 +410,59 @@ class BlogMediaService
         }
 
         return $stats;
+    }
+
+    public function localUploadsEnabled(): bool
+    {
+        return (bool) config('blog.local_uploads', true);
+    }
+
+    public function localUrl(BlogMedia $media): string
+    {
+        return route('blog.media.local', ['path' => $media->public_id]);
+    }
+
+    /**
+     * Carga directa al servidor (disco "public") cuando Cloudinary no está
+     * configurado. Sólo imágenes; el medio queda listo de inmediato.
+     */
+    public function storeLocalUpload(Administrator $administrator, UploadedFile $file, string $kind = 'image'): BlogMedia
+    {
+        $config = $this->kinds()[$kind] ?? null;
+
+        if ($kind !== 'image' || ! $config) {
+            throw ValidationException::withMessages(['file' => 'Sin Cloudinary sólo se pueden subir imágenes.']);
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
+
+        if (! in_array($extension, $config['formats'], true) || ! in_array(strtolower((string) $file->getMimeType()), $config['mimes'], true)) {
+            throw ValidationException::withMessages(['file' => 'Formato no admitido. Formatos permitidos: '.implode(', ', $config['formats']).'.']);
+        }
+
+        if ($file->getSize() <= 0 || $file->getSize() > $config['max_bytes']) {
+            throw ValidationException::withMessages(['file' => 'El archivo supera el tamaño máximo de '.$this->humanBytes($config['max_bytes']).'.']);
+        }
+
+        $path = $file->storeAs('blog/uploads/'.now()->format('Y/m'), Str::uuid().'.'.$extension, BlogMedia::LOCAL_DISK);
+        $size = @getimagesize($file->getRealPath()) ?: [null, null];
+
+        return BlogMedia::create([
+            'public_id' => $path,
+            'kind' => 'image',
+            'resource_type' => 'image',
+            'delivery_type' => BlogMedia::DELIVERY_LOCAL,
+            'status' => BlogMedia::STATUS_READY,
+            'format' => $extension === 'jpeg' ? 'jpg' : $extension,
+            'mime' => strtolower((string) $file->getMimeType()),
+            'bytes' => $file->getSize(),
+            'width' => $size[0] ?? null,
+            'height' => $size[1] ?? null,
+            'original_filename' => Str::limit($file->getClientOriginalName(), 250, ''),
+            'uploaded_by_administrator_id' => $administrator->id,
+            'confirmed_at' => now(),
+            'unreferenced_since' => now(),
+        ]);
     }
 
     private function safeDestroy(BlogMedia $media): bool

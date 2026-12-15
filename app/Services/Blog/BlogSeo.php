@@ -54,7 +54,7 @@ class BlogSeo
         }
 
         return $this->meta(
-            title: $title.' | Blog Famedic',
+            title: $title.' | Educación en Salud Famedic',
             description: $description,
             canonical: $canonical,
             type: 'article',
@@ -68,13 +68,13 @@ class BlogSeo
     public function forIndex(int $page): array
     {
         return $this->meta(
-            title: 'Blog de salud'.($page > 1 ? " · Página {$page}" : '').' | Famedic',
-            description: 'Artículos de salud, prevención y estudios de laboratorio del equipo de Famedic para cuidar de ti y de tu familia.',
+            title: 'Educación en Salud'.($page > 1 ? " · Página {$page}" : '').' | Famedic',
+            description: 'Guías, consejos y contenido confiable de especialistas sobre prevención, nutrición, bienestar y estudios de laboratorio para ti y tu familia.',
             canonical: route('blog.index', $page > 1 ? ['page' => $page] : []),
             structuredData: [
                 '@context' => 'https://schema.org',
                 '@type' => 'Blog',
-                'name' => 'Blog de Famedic',
+                'name' => 'Educación en Salud Famedic',
                 'url' => route('blog.index'),
                 'inLanguage' => 'es-MX',
             ],
@@ -84,8 +84,8 @@ class BlogSeo
     public function forCategory(BlogCategory $category, int $page): array
     {
         return $this->meta(
-            title: $category->name.($page > 1 ? " · Página {$page}" : '').' | Blog Famedic',
-            description: Str::limit($category->description ?: "Artículos de {$category->name} en el blog de salud de Famedic.", 160, '…'),
+            title: $category->name.($page > 1 ? " · Página {$page}" : '').' | Educación en Salud Famedic',
+            description: Str::limit($category->description ?: "Artículos y guías de {$category->name} en Educación en Salud de Famedic.", 160, '…'),
             canonical: route('blog.category', array_filter(['slug' => $category->slug, 'page' => $page > 1 ? $page : null])),
         );
     }
@@ -93,8 +93,8 @@ class BlogSeo
     public function forAuthor(BlogAuthorProfile $author, int $page): array
     {
         return $this->meta(
-            title: $author->display_name.($page > 1 ? " · Página {$page}" : '').' | Blog Famedic',
-            description: Str::limit($author->bio ?: "Artículos de {$author->display_name} en el blog de salud de Famedic.", 160, '…'),
+            title: $author->display_name.($page > 1 ? " · Página {$page}" : '').' | Educación en Salud Famedic',
+            description: Str::limit($author->bio ?: "Artículos de {$author->display_name} en Educación en Salud de Famedic.", 160, '…'),
             canonical: route('blog.author', array_filter(['slug' => $author->slug, 'page' => $page > 1 ? $page : null])),
             type: 'profile',
             image: $this->media->url($author->photo, 'og') ?? $this->defaultImage(),
@@ -103,6 +103,27 @@ class BlogSeo
                 '@type' => 'ProfilePage',
                 'mainEntity' => ['@type' => 'Person', 'name' => $author->display_name, 'description' => $author->bio],
             ],
+        );
+    }
+
+    public function forArticles(int $page, ?string $search = null): array
+    {
+        $meta = $this->meta(
+            title: ($search ? "Resultados para “{$search}”" : 'Todos los artículos').($page > 1 ? " · Página {$page}" : '').' | Educación en Salud Famedic',
+            description: 'Artículos y guías de salud de Famedic: prevención, nutrición, bienestar, salud mental y estudios de laboratorio.',
+            canonical: route('blog.articles', $page > 1 ? ['page' => $page] : []),
+        );
+
+        // Las páginas de búsqueda no se indexan.
+        return $search ? [...$meta, 'robots' => 'noindex, follow'] : $meta;
+    }
+
+    public function forTopics(): array
+    {
+        return $this->meta(
+            title: 'Temas de salud | Educación en Salud Famedic',
+            description: 'Explora por temas: prevención, estudios y laboratorio, nutrición, bienestar, salud general, salud infantil y salud mental.',
+            canonical: route('blog.topics'),
         );
     }
 

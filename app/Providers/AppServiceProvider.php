@@ -116,6 +116,18 @@ class AppServiceProvider extends ServiceProvider
             );
         }
 
+        // Boletín de Educación en Salud: anti-spam por IP.
+        RateLimiter::for('health-education-newsletter', function (Request $request) {
+            $tooMany = fn () => back()
+                ->withErrors(['email' => 'Demasiados intentos. Espera un momento e inténtalo de nuevo.'], 'newsletter')
+                ->withInput();
+
+            return [
+                Limit::perMinute(5)->by('newsletter-min:'.$request->ip())->response($tooMany),
+                Limit::perHour(30)->by('newsletter-hour:'.$request->ip())->response($tooMany),
+            ];
+        });
+
         RateLimiter::for('tax-profile-extract', function (Request $request) {
             return Limit::perMinute(5)->by((string) ($request->user()?->id ?: $request->ip()));
         });

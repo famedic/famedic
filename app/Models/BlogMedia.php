@@ -25,6 +25,11 @@ class BlogMedia extends Model
 
     public const DELIVERY_PUBLIC = 'upload';
 
+    /** Archivo local en el disco "public" (seeders / entornos sin Cloudinary). public_id = ruta. */
+    public const DELIVERY_LOCAL = 'local';
+
+    public const LOCAL_DISK = 'public';
+
     protected $table = 'blog_media';
 
     protected $guarded = [];
@@ -54,7 +59,12 @@ class BlogMedia extends Model
 
     public function isPublic(): bool
     {
-        return $this->delivery_type === self::DELIVERY_PUBLIC;
+        return $this->delivery_type === self::DELIVERY_PUBLIC || $this->isLocal();
+    }
+
+    public function isLocal(): bool
+    {
+        return $this->delivery_type === self::DELIVERY_LOCAL;
     }
 
     public function uploadedBy(): BelongsTo
@@ -74,6 +84,8 @@ class BlogMedia extends Model
 
     public function isReferenced(): bool
     {
-        return $this->articles()->exists() || $this->authorProfiles()->exists();
+        return $this->articles()->exists()
+            || $this->authorProfiles()->exists()
+            || BlogHomeSetting::query()->where('hero_media_id', $this->id)->exists();
     }
 }

@@ -94,7 +94,7 @@ class HandleInertiaRequests extends Middleware
                     'current' => Route::currentRouteName() === 'laboratory-brand-selection' || Route::currentRouteName() === 'laboratory-stores.index' || Route::currentRouteName() === 'laboratory-tests' || Route::currentRouteName() === 'laboratory.shopping-cart',
                 ],
                 [
-                    'label' => 'Blog',
+                    'label' => 'Educación en Salud',
                     'url' => route('blog.index'),
                     'current' => str_starts_with((string) Route::currentRouteName(), 'blog.'),
                 ],
@@ -110,6 +110,7 @@ class HandleInertiaRequests extends Middleware
                 : ['total' => 0, 'carts' => 0, 'checkouts' => 0, 'items' => 0],
             'famedicConcierge' => fn () => FamedicPublicContactConfig::conciergeForFrontend(),
             'flashMessage' => session('flashMessage'),
+            'newsletterFlash' => fn () => session('newsletter'),
             'appEnv' => app()->environment(),
             'appEnvLabel' => AppEnvironmentLabel::current(),
             'showAppEnvBadge' => AppEnvironmentLabel::shouldShowBadge(),

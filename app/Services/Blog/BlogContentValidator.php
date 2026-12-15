@@ -6,6 +6,7 @@ use App\Models\BlogArticle;
 use App\Models\BlogMedia;
 use App\Models\User;
 use App\Support\Blog\BlogAccess;
+use App\Support\Blog\HealthEducationIcons;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -21,7 +22,34 @@ use InvalidArgumentException;
  */
 class BlogContentValidator
 {
-    public const TYPES = ['paragraph', 'heading', 'list', 'quote', 'image', 'video', 'audio', 'embed', 'social', 'cta'];
+    public const TYPES = ['paragraph', 'heading', 'list', 'quote', 'image', 'video', 'audio', 'embed', 'social', 'cta', 'steps', 'highlights'];
+
+    public const MAX_STEPS = 12;
+
+    public const MAX_HIGHLIGHTS = 6;
+
+    /**
+     * Ids de medios referenciados por un bloque (incluye los pasos con imagen).
+     *
+     * @return list<mixed>
+     */
+    public static function blockMediaIds(mixed $block): array
+    {
+        if (! is_array($block)) {
+            return [];
+        }
+
+        $data = is_array($block['data'] ?? null) ? $block['data'] : [];
+        $ids = [$data['media_id'] ?? null];
+
+        if (($block['type'] ?? null) === 'steps' && is_array($data['items'] ?? null)) {
+            foreach ($data['items'] as $item) {
+                $ids[] = is_array($item) ? ($item['media_id'] ?? null) : null;
+            }
+        }
+
+        return $ids;
+    }
 
     public const MAX_BLOCKS = 200;
 
@@ -53,7 +81,7 @@ class BlogContentValidator
         $usedIds = [];
 
         $mediaIds = collect($blocks)
-            ->map(fn ($block) => is_array($block) ? ($block['data']['media_id'] ?? null) : null)
+            ->flatMap(fn ($block) => self::blockMediaIds($block))
             ->filter(fn ($id) => filter_var($id, FILTER_VALIDATE_INT))
             ->map(fn ($id) => (int) $id)
             ->unique();
@@ -106,6 +134,8 @@ class BlogContentValidator
                     'embed' => $this->embedData($data),
                     'social' => $this->socialData($data),
                     'cta' => $this->ctaData($data),
+                    'steps' => $this->stepsData($data, $media, $actor, $attached),
+                    'highlights' => $this->highlightsData($data),
                 };
             } catch (BlockFieldException $exception) {
                 $errors["{$prefix}.{$exception->field}"] = $exception->getMessage();
@@ -137,7 +167,7 @@ class BlogContentValidator
     public function mediaIds(array $blocks): array
     {
         return collect($blocks)
-            ->map(fn ($block) => $block['data']['media_id'] ?? null)
+            ->flatMap(fn ($block) => self::blockMediaIds($block))
             ->filter()
             ->map(fn ($id) => (int) $id)
             ->unique()
@@ -231,6 +261,66 @@ class BlogContentValidator
         ];
     }
 
+    private function stepsData(array $data, $media, User $actor, array $attached): array
+    {
+        $items = $data['items'] ?? [];
+
+        if (! is_array($items) || count($items) > self::MAX_STEPS) {
+            throw new BlockFieldException('items', 'La lista de pasos admite hasta '.self::MAX_STEPS.' elementos.');
+        }
+
+        $clean = [];
+        foreach (array_values($items) as $i => $item) {
+            $item = is_array($item) ? $item : [];
+
+            try {
+                $clean[] = [
+                    'icon' => HealthEducationIcons::icon(is_string($item['icon'] ?? null) ? $item['icon'] : null),
+                    'title' => $this->string($item, 'title', 160, 'El título del paso'),
+                    'text' => $this->string($item, 'text', 1000, 'El texto del paso'),
+                    'media_id' => $this->mediaId($item, 'image', $media, $actor, $attached),
+                    'alt' => $this->string($item, 'alt', 255, 'El texto alternativo'),
+                ];
+            } catch (BlockFieldException $exception) {
+                throw new BlockFieldException("items.{$i}.{$exception->field}", $exception->getMessage());
+            }
+        }
+
+        return [
+            'title' => $this->string($data, 'title', 200, 'El título'),
+            'numbered' => filter_var($data['numbered'] ?? true, FILTER_VALIDATE_BOOL),
+            'items' => $clean,
+        ];
+    }
+
+    private function highlightsData(array $data): array
+    {
+        $items = $data['items'] ?? [];
+
+        if (! is_array($items) || count($items) > self::MAX_HIGHLIGHTS) {
+            throw new BlockFieldException('items', 'El recuadro admite hasta '.self::MAX_HIGHLIGHTS.' elementos.');
+        }
+
+        $clean = [];
+        foreach (array_values($items) as $i => $item) {
+            $item = is_array($item) ? $item : [];
+
+            try {
+                $clean[] = [
+                    'icon' => HealthEducationIcons::icon(is_string($item['icon'] ?? null) ? $item['icon'] : null),
+                    'text' => $this->string($item, 'text', 200, 'El texto'),
+                ];
+            } catch (BlockFieldException $exception) {
+                throw new BlockFieldException("items.{$i}.{$exception->field}", $exception->getMessage());
+            }
+        }
+
+        return [
+            'title' => $this->string($data, 'title', 200, 'El título'),
+            'items' => $clean,
+        ];
+    }
+
     private function embedData(array $data): array
     {
         $url = $this->string($data, 'url', 2048, 'El enlace');
@@ -299,6 +389,7 @@ class BlogContentValidator
                 : ($data['alt'] === '' ? ['alt', 'Agrega el texto alternativo de la imagen.'] : null),
             'video', 'audio' => ! $data['media_id'] ? ['media_id', 'Sube el archivo o elimina el bloque.'] : null,
             'embed', 'social' => $data['url'] === '' ? ['url', 'Pega el enlace o elimina el bloque.'] : null,
+            'steps' => $this->incompleteStep($data['items']),
             'cta' => $data['label'] === ''
                 ? ['label', 'Escribe la etiqueta del botón.']
                 : (! $data['target'] ? ['target', 'Selecciona el destino del llamado a la acción.'] : null),
@@ -317,8 +408,25 @@ class BlogContentValidator
             'image', 'video', 'audio' => ! $data['media_id'],
             'embed', 'social' => $data['url'] === '',
             'cta' => ! $data['target'],
+            'steps' => collect($data['items'])->every(fn ($item) => $item['title'] === '' && $item['text'] === ''),
+            'highlights' => collect($data['items'])->every(fn ($item) => $item['text'] === ''),
             default => true,
         };
+    }
+
+    private function incompleteStep(array $items): ?array
+    {
+        foreach ($items as $i => $item) {
+            if ($item['title'] === '') {
+                return ["items.{$i}.title", 'Escribe el título del paso o elimínalo.'];
+            }
+
+            if ($item['media_id'] && $item['alt'] === '') {
+                return ["items.{$i}.alt", 'Agrega el texto alternativo de la imagen del paso.'];
+            }
+        }
+
+        return null;
     }
 
     private function string(array $data, string $key, int $max, string $label): string

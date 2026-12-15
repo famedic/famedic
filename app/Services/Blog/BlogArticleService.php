@@ -117,9 +117,16 @@ class BlogArticleService
                 $article->created_by_administrator_id = $administrator->id;
             }
 
+            $publishedAt = $this->parseDate($input['published_at'] ?? null);
+
+            if ($publishedAt && $article->isPublished()) {
+                // Fecha de publicación editable (una fecha futura programa el artículo).
+                $article->published_at = $publishedAt;
+            }
+
             if ($publishing && ! $article->isPublished()) {
                 $article->status = BlogArticleStatus::Published;
-                $article->published_at = now();
+                $article->published_at = $publishedAt ?? now();
                 $article->first_published_at ??= now();
                 $article->published_by_administrator_id = $administrator->id;
             }
@@ -144,6 +151,44 @@ class BlogArticleService
         $this->media->syncMedia(array_merge($previousMediaIds, $currentMediaIds));
 
         return $saved->refresh();
+    }
+
+    public function duplicate(BlogArticle $source, User $actor): BlogArticle
+    {
+        $copy = DB::transaction(function () use ($source, $actor) {
+            $title = trim(($source->title ?: 'Sin título').' (copia)');
+            $base = $this->slugs->make(Str::limit($source->slug, 140, '').'-copia') ?: 'borrador-'.Str::lower(Str::random(8));
+
+            $copy = $source->replicate(['published_at', 'first_published_at', 'published_by_administrator_id', 'created_by_administrator_id', 'updated_by_administrator_id']);
+            $copy->forceFill([
+                'title' => Str::limit($title, 200, ''),
+                'slug' => $this->slugs->uniqueArticleSlug($base),
+                'status' => BlogArticleStatus::Draft,
+                'created_by_administrator_id' => $actor->administrator?->id,
+                'updated_by_administrator_id' => $actor->administrator?->id,
+            ])->save();
+
+            $copy->media()->sync($source->media()->pluck('blog_media.id')->all());
+
+            return $copy;
+        });
+
+        $this->media->syncMedia($copy->media()->pluck('blog_media.id'));
+
+        return $copy;
+    }
+
+    private function parseDate(mixed $value): ?\Illuminate\Support\Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return \Illuminate\Support\Carbon::parse($value, config('app.timezone'));
+        } catch (\Throwable) {
+            throw ValidationException::withMessages(['published_at' => 'La fecha de publicación no es válida.']);
+        }
     }
 
     public function unpublish(BlogArticle $article, User $actor): BlogArticle

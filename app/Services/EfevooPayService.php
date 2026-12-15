@@ -619,7 +619,40 @@ class EfevooPayService implements EfevooPayGateway
             'method' => 'getRefund',
         ];
 
-        return $this->request($payload, logRawBody: false);
+        $result = $this->request($payload, logRawBody: false);
+
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $data = $result['data'] ?? [];
+        $normalized = $this->normalizeProcessorCode($data['codigo'] ?? null);
+
+        // HTTP 200 con {"error","mensaje"} no es un reembolso. Efevoo solo
+        // confirma la cancelación con codigo 00.
+        if ($normalized !== '00' || isset($data['error'])) {
+            $message = $data['mensaje']
+                ?? $data['msg']
+                ?? $data['descripcion']
+                ?? 'Reembolso rechazado por EfevooPay';
+
+            Log::warning('[Efevoo] refundTransaction rechazado', [
+                'transaction_id' => $transactionId,
+                'codigo' => $normalized !== '' ? $normalized : null,
+                'message' => $message,
+            ]);
+
+            return [
+                'success' => false,
+                'message' => is_string($message) ? $message : 'Reembolso rechazado por EfevooPay',
+                'error_type' => self::ERROR_GATEWAY,
+                'error_code' => $normalized !== '' ? $normalized : null,
+                'status' => $result['status'] ?? null,
+                'data' => $data,
+            ];
+        }
+
+        return $result;
     }
 
     /* ==========================================================

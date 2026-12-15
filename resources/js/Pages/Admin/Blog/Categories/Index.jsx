@@ -15,23 +15,24 @@ import { Dialog, DialogActions, DialogBody, DialogDescription, DialogTitle } fro
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/Components/Catalyst/table";
 import EmptyListCard from "@/Components/EmptyListCard";
 import BlogTabs from "../Components/BlogTabs";
+import HealthIcon, { topicColor } from "@/Components/HealthEducation/HealthIcon";
 import { slugify } from "../Components/utils";
 
-export default function Index({ categories, capabilities }) {
+export default function Index({ categories, capabilities, iconOptions = [], colorOptions = [] }) {
 	const [editing, setEditing] = useState(null); // null | "new" | category
 	const [deleting, setDeleting] = useState(null);
 
 	return (
-		<AdminLayout title="Blog · Categorías">
+		<AdminLayout title="Educación en Salud · Temas">
 			<div className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<Heading>Blog</Heading>
-					<Text>Las categorías inactivas no se muestran en el sitio; sus artículos siguen visibles sin enlace a la categoría.</Text>
+					<Heading>Temas / Categorías</Heading>
+					<Text>Los temas aparecen en “Explora por temas”. Los inactivos no se muestran en el sitio; sus artículos siguen visibles sin enlace a la categoría.</Text>
 				</div>
 				{capabilities.create && (
 					<Button color="famedic" onClick={() => setEditing("new")}>
 						<PlusIcon />
-						Nueva categoría
+						Nuevo tema
 					</Button>
 				)}
 			</div>
@@ -54,8 +55,15 @@ export default function Index({ categories, capabilities }) {
 						{categories.map((category) => (
 							<TableRow key={category.id}>
 								<TableCell>
-									<span className="block font-medium">{category.name}</span>
-									<span className="block text-xs text-zinc-500">/blog/categoria/{category.slug}</span>
+									<div className="flex items-center gap-3">
+										<span className={"flex size-9 items-center justify-center rounded-lg " + topicColor(category.color).soft}>
+											<HealthIcon name={category.icon} className={"size-5 " + topicColor(category.color).icon} />
+										</span>
+										<div>
+											<span className={"inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold " + topicColor(category.color).pill}>{category.name}</span>
+											<span className="block text-xs text-zinc-500">/educacion-en-salud/categoria/{category.slug} · orden {category.sort_order}</span>
+										</div>
+									</div>
 								</TableCell>
 								<TableCell>
 									<Badge color={category.is_active ? "lime" : "zinc"}>{category.is_active ? "Activa" : "Inactiva"}</Badge>
@@ -84,7 +92,7 @@ export default function Index({ categories, capabilities }) {
 				</Table>
 			)}
 
-			{editing && <CategoryDialog category={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+			{editing && <CategoryDialog category={editing === "new" ? null : editing} onClose={() => setEditing(null)} iconOptions={iconOptions} colorOptions={colorOptions} />}
 			{deleting && (
 				<DeleteCategoryDialog
 					category={deleting}
@@ -96,13 +104,16 @@ export default function Index({ categories, capabilities }) {
 	);
 }
 
-function CategoryDialog({ category, onClose }) {
+function CategoryDialog({ category, onClose, iconOptions, colorOptions }) {
 	const [slugTouched, setSlugTouched] = useState(Boolean(category));
 	const { data, setData, post, put, processing, errors } = useForm({
 		name: category?.name ?? "",
 		slug: category?.slug ?? "",
 		description: category?.description ?? "",
 		is_active: category?.is_active ?? true,
+		icon: category?.icon ?? "heart-pulse",
+		color: category?.color ?? "blue",
+		sort_order: category?.sort_order ?? 0,
 	});
 
 	const submit = (e) => {
@@ -114,7 +125,7 @@ function CategoryDialog({ category, onClose }) {
 	return (
 		<Dialog open onClose={onClose}>
 			<form onSubmit={submit}>
-				<DialogTitle>{category ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
+				<DialogTitle>{category ? "Editar tema" : "Nuevo tema"}</DialogTitle>
 				<DialogBody className="space-y-4">
 					<div className="space-y-1">
 						<label htmlFor="category-name" className="block text-sm font-medium">Nombre</label>
@@ -146,6 +157,33 @@ function CategoryDialog({ category, onClose }) {
 						<label htmlFor="category-description" className="block text-sm font-medium">Descripción</label>
 						<Textarea id="category-description" rows={3} maxLength={500} value={data.description} onChange={(e) => setData("description", e.target.value)} />
 						{errors.description && <p className="text-sm text-red-600">{errors.description}</p>}
+					</div>
+					<div className="grid gap-3 sm:grid-cols-3">
+						<div className="space-y-1">
+							<label htmlFor="category-icon" className="block text-sm font-medium">Icono</label>
+							<div className="flex items-center gap-2">
+								<HealthIcon name={data.icon} className={"size-6 shrink-0 " + topicColor(data.color).icon} />
+								<Select id="category-icon" value={data.icon} onChange={(e) => setData("icon", e.target.value)}>
+									{iconOptions.map((o) => (
+										<option key={o.value} value={o.value}>{o.label}</option>
+									))}
+								</Select>
+							</div>
+							{errors.icon && <p className="text-sm text-red-600">{errors.icon}</p>}
+						</div>
+						<div className="space-y-1">
+							<label htmlFor="category-color" className="block text-sm font-medium">Color</label>
+							<Select id="category-color" value={data.color} onChange={(e) => setData("color", e.target.value)}>
+								{colorOptions.map((o) => (
+									<option key={o.value} value={o.value}>{o.label}</option>
+								))}
+							</Select>
+							<span className={"inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold " + topicColor(data.color).pill}>{data.name || "Vista previa"}</span>
+						</div>
+						<div className="space-y-1">
+							<label htmlFor="category-order" className="block text-sm font-medium">Orden</label>
+							<Input id="category-order" type="number" min={0} max={1000} value={data.sort_order} onChange={(e) => setData("sort_order", e.target.value === "" ? 0 : Number(e.target.value))} />
+						</div>
 					</div>
 					<CheckboxField>
 						<Checkbox checked={data.is_active} onChange={(checked) => setData("is_active", checked)} />

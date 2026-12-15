@@ -163,7 +163,7 @@ it('keeps draft media private and switches visibility with the article', functio
 
     // Un visitante no ve nada del borrador (ni medios).
     auth()->logout();
-    $this->get('/blog/nota-con-medios')->assertNotFound()->assertDontSee($image->public_id, false);
+    $this->get('/educacion-en-salud/nota-con-medios')->assertNotFound()->assertDontSee($image->public_id, false);
 
     // Publicar: los medios pasan a entrega pública.
     $this->actingAs($writer);
@@ -175,7 +175,7 @@ it('keeps draft media private and switches visibility with the article', functio
         && $request['from_public_id'] === $image->public_id && $request['to_type'] === 'upload');
 
     auth()->logout();
-    $this->get('/blog/nota-con-medios')
+    $this->get('/educacion-en-salud/nota-con-medios')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('article.blocks.1.media.url', fn ($url) => str_contains($url, '/image/upload/') && ! str_contains($url, 's--'))

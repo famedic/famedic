@@ -25,7 +25,7 @@ class BlogContentRenderer
      */
     public function render(array $blocks, bool $allowPrivateMedia): array
     {
-        $mediaById = $this->media->loadMany(collect($blocks)->map(fn ($block) => $block['data']['media_id'] ?? null));
+        $mediaById = $this->media->loadMany(collect($blocks)->flatMap(fn ($block) => BlogContentValidator::blockMediaIds($block)));
         $rendered = [];
         $headingSlugs = [];
 
@@ -49,6 +49,8 @@ class BlogContentRenderer
                 'paragraph' => $this->richText->plainText($data['text'] ?? ''),
                 'heading', 'quote' => trim((string) ($data['text'] ?? '')),
                 'list' => collect($data['items'] ?? [])->map(fn ($item) => $this->richText->plainText($item))->implode(' '),
+                'steps' => trim(($data['title'] ?? '').' '.collect($data['items'] ?? [])->map(fn ($item) => trim(($item['title'] ?? '').' '.($item['text'] ?? '')))->implode(' ')),
+                'highlights' => trim(($data['title'] ?? '').' '.collect($data['items'] ?? [])->pluck('text')->implode(' ')),
                 default => '',
             };
         })->filter()->implode(' '));
@@ -131,6 +133,37 @@ class BlogContentRenderer
                 $parsed = $this->embeds->parseSocial($data['url'] ?? null);
 
                 return $parsed ? [...$base, ...$parsed, 'caption' => trim((string) ($data['caption'] ?? '')) ?: null] : null;
+
+            case 'steps':
+                $items = collect($data['items'] ?? [])->map(function ($item) use ($mediaById, $allowPrivate) {
+                    $media = $mediaById->get((int) ($item['media_id'] ?? 0));
+                    $presented = $media && $media->kind === 'image' ? $this->media->present($media, 'card', $allowPrivate) : null;
+
+                    return [
+                        'icon' => (string) ($item['icon'] ?? 'heart-pulse'),
+                        'title' => trim((string) ($item['title'] ?? '')),
+                        'text' => trim((string) ($item['text'] ?? '')),
+                        'image' => $presented ? ['url' => $presented['url'], 'alt' => (string) ($item['alt'] ?? '')] : null,
+                    ];
+                })->filter(fn ($item) => $item['title'] !== '' || $item['text'] !== '')->values()->all();
+
+                return $items === [] ? null : [
+                    ...$base,
+                    'title' => trim((string) ($data['title'] ?? '')) ?: null,
+                    'numbered' => (bool) ($data['numbered'] ?? true),
+                    'items' => $items,
+                ];
+
+            case 'highlights':
+                $items = collect($data['items'] ?? [])
+                    ->map(fn ($item) => ['icon' => (string) ($item['icon'] ?? 'heart-pulse'), 'text' => trim((string) ($item['text'] ?? ''))])
+                    ->filter(fn ($item) => $item['text'] !== '')->values()->all();
+
+                return $items === [] ? null : [
+                    ...$base,
+                    'title' => trim((string) ($data['title'] ?? '')) ?: null,
+                    'items' => $items,
+                ];
 
             case 'cta':
                 $label = trim((string) ($data['label'] ?? ''));

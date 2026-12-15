@@ -16,10 +16,10 @@ export default function Index({ profiles, reassignOptions }) {
 	const [deleting, setDeleting] = useState(null);
 
 	return (
-		<AdminLayout title="Blog · Escritores">
+		<AdminLayout title="Educación en Salud · Escritores">
 			<div className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<Heading>Blog</Heading>
+					<Heading>Escritores</Heading>
 					<Text>
 						Perfiles públicos de autor. Para dar acceso a una persona, asígnale el rol <strong>Escritor</strong> en Personal y permisos → Administradores.
 					</Text>

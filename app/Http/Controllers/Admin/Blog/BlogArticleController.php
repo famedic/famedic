@@ -15,6 +15,8 @@ use App\Services\Blog\BlogCtaDestinations;
 use App\Services\Blog\BlogMediaService;
 use App\Services\Blog\BlogPresenter;
 use App\Support\Blog\BlogAccess;
+use App\Support\Blog\HealthEducationIcons;
+use App\Services\Blog\BlogContentValidator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -41,7 +43,7 @@ class BlogArticleController extends Controller
         ]);
 
         $articles = BlogArticle::query()
-            ->with(['category', 'author'])
+            ->with(['category', 'author', 'cover'])
             ->when(! $manageAll, fn ($query) => $query->whereHas('author', fn ($q) => $q->where('administrator_id', $user->administrator->id)))
             ->filter($filters)
             ->latest('updated_at')
@@ -54,6 +56,9 @@ class BlogArticleController extends Controller
                 'status' => $article->status->value,
                 'status_label' => $article->status->label(),
                 'category' => $article->category?->name,
+                'category_color' => HealthEducationIcons::color($article->category?->color),
+                'thumbnail' => $this->media->url($article->cover, 'thumb', true),
+                'duplicate_url' => route('admin.blog.articles.duplicate', $article),
                 'author' => $article->author?->display_name,
                 'updated_label' => $article->updated_at?->copy()->locale('es')->diffForHumans(),
                 'published_label' => $article->isPublished() ? $this->presenter->dateLabel($article->published_at) : null,
@@ -130,6 +135,19 @@ class BlogArticleController extends Controller
         return redirect()->route('admin.blog.articles.edit', $article)->flashMessage($message);
     }
 
+    /**
+     * Duplica un artículo como borrador nuevo (mismo contenido, portada y tema).
+     */
+    public function duplicate(Request $request, BlogArticle $article)
+    {
+        $this->authorize('update', $article);
+        $this->authorize('create', BlogArticle::class);
+
+        $copy = $this->articles->duplicate($article, $request->user());
+
+        return redirect()->route('admin.blog.articles.edit', $copy)->flashMessage('Artículo duplicado como borrador.');
+    }
+
     public function unpublish(Request $request, BlogArticle $article)
     {
         $this->authorize('unpublish', $article);
@@ -170,10 +188,11 @@ class BlogArticleController extends Controller
     {
         $article->loadMissing(['author', 'category', 'cover']);
         $blocks = $article->blocks();
-        $mediaById = $this->media->loadMany(collect($blocks)->map(fn ($block) => $block['data']['media_id'] ?? null));
+        $mediaById = $this->media->loadMany(collect($blocks)->flatMap(fn ($block) => BlogContentValidator::blockMediaIds($block)));
 
         return [
             'id' => $article->id,
+            'published_at' => $article->published_at?->copy()->timezone(config('app.timezone'))->format('Y-m-d\TH:i'),
             'title' => $article->title ?? '',
             'slug' => $article->slug,
             'excerpt' => $article->excerpt ?? '',
@@ -187,6 +206,13 @@ class BlogArticleController extends Controller
             'seo_description' => $article->seo_description ?? '',
             'blocks' => collect($blocks)->map(function (array $block) use ($mediaById) {
                 $mediaId = $block['data']['media_id'] ?? null;
+
+                if (($block['type'] ?? null) === 'steps') {
+                    $block['data']['items'] = collect($block['data']['items'] ?? [])->map(fn ($item) => [
+                        ...$item,
+                        'media' => ($item['media_id'] ?? null) ? $this->media->presentForEditor($mediaById->get((int) $item['media_id'])) : null,
+                    ])->all();
+                }
 
                 return [
                     ...$block,
@@ -221,6 +247,7 @@ class BlogArticleController extends Controller
             'ownAuthor' => $manageAll ? null : ['name' => $this->profiles->forAdministrator($user->administrator)->display_name],
             'ctaOptions' => $this->destinations->editorOptions(),
             'mediaConfig' => $this->media->editorConfig(),
+            'iconOptions' => HealthEducationIcons::options(HealthEducationIcons::ICONS),
             'capabilities' => [
                 ...$this->capabilities($request),
                 'delete' => $article ? $user->can('delete', $article) : false,

@@ -34,7 +34,7 @@ it('lets a writer reach the blog and shows only the blog in the admin navigation
     $sections = $response->original->getData()['page']['props']['adminNavigation'] ?? [];
     $labels = collect($sections)->pluck('items')->flatten(1)->pluck('label')->filter()->values()->all();
 
-    expect($labels)->toBe(['Blog']);
+    expect($labels)->toBe(['Educación en Salud']);
 });
 
 it('keeps writers out of other admin modules', function () {

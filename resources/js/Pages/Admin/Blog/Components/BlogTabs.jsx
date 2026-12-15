@@ -4,15 +4,17 @@ import clsx from "clsx";
 export default function BlogTabs({ current, capabilities = {} }) {
 	const tabs = [
 		{ key: "articles", label: "Artículos", href: route("admin.blog.articles.index") },
-		{ key: "categories", label: "Categorías", href: route("admin.blog.categories.index") },
+		{ key: "categories", label: "Temas / Categorías", href: route("admin.blog.categories.index") },
+		capabilities.manageAll ? { key: "home", label: "Home / Banners", href: route("admin.blog.home.edit") } : null,
+		capabilities.manageAll ? { key: "subscribers", label: "Suscriptores", href: route("admin.blog.subscribers.index") } : null,
 		capabilities.manageAll
 			? { key: "authors", label: "Escritores", href: route("admin.blog.authors.index") }
 			: { key: "profile", label: "Mi perfil público", href: route("admin.blog.profile") },
-	];
+	].filter(Boolean);
 
 	return (
-		<nav aria-label="Secciones del blog" className="border-b border-zinc-200 dark:border-white/10">
-			<ul className="-mb-px flex gap-6">
+		<nav aria-label="Secciones de Educación en Salud" className="overflow-x-auto border-b border-zinc-200 dark:border-white/10">
+			<ul className="-mb-px flex gap-6 whitespace-nowrap">
 				{tabs.map((tab) => (
 					<li key={tab.key}>
 						<Link

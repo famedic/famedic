@@ -1,7 +1,7 @@
 @php
     $paginator = $props['articles'];
-    $heading = $props['category']['name'] ?? ($props['author']['name'] ?? 'Blog de salud Famedic');
-    $intro = $props['category']['description'] ?? ($props['author']['bio'] ?? 'Información de salud, prevención y estudios de laboratorio para ti y tu familia.');
+    $heading = $props['category']['name'] ?? ($props['author']['name'] ?? ($props['home']['hero_title'] ?? 'Educación en Salud').' '.($props['home']['hero_highlight'] ?? ''));
+    $intro = $props['category']['description'] ?? ($props['author']['bio'] ?? ($props['home']['hero_subtitle'] ?? 'Guías, consejos y contenido confiable de especialistas para ti y tu familia.'));
 @endphp
 @include('blog.fallback._layout-start')
 <main class="mx-auto max-w-6xl space-y-8 px-6 py-10">
@@ -13,7 +13,7 @@
     </header>
 
     @if (! empty($props['categories']))
-        <nav aria-label="Categorías del blog">
+        <nav aria-label="Temas de Educación en Salud">
             <ul class="flex flex-wrap gap-2">
                 <li><a href="{{ route('blog.index') }}" class="rounded-full border px-3 py-1 text-sm">Todos</a></li>
                 @foreach ($props['categories'] as $category)

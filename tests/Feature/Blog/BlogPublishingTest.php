@@ -133,9 +133,9 @@ it('redirects old slugs with 301 without chains and hides them after unpublish',
     $update('slug-c');
 
     auth()->logout();
-    $this->get('/blog/slug-a')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-c'));
-    $this->get('/blog/slug-b')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-c'));
-    $this->get('/blog/slug-c')->assertOk();
+    $this->get('/educacion-en-salud/slug-a')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-c'));
+    $this->get('/educacion-en-salud/slug-b')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-c'));
+    $this->get('/educacion-en-salud/slug-c')->assertOk();
 
     // Colisión: el slug histórico está reservado para otro artículo.
     $this->actingAs($admin);
@@ -145,15 +145,15 @@ it('redirects old slugs with 301 without chains and hides them after unpublish',
     $update('slug-a');
     expect(BlogSlugRedirect::where('subject_type', BlogSlugRedirect::ARTICLE)->where('old_slug', 'slug-a')->exists())->toBeFalse();
     auth()->logout();
-    $this->get('/blog/slug-c')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-a'));
+    $this->get('/educacion-en-salud/slug-c')->assertStatus(301)->assertRedirect(route('blog.show', 'slug-a'));
 
     // Retirado: ni la URL vigente ni las anteriores revelan contenido.
     $this->actingAs($admin);
     $this->post(route('admin.blog.articles.unpublish', $article));
     auth()->logout();
-    $this->get('/blog/slug-a')->assertNotFound();
-    $this->get('/blog/slug-b')->assertNotFound()->assertDontSee($article->title);
-    $this->get('/blog/slug-c')->assertNotFound();
+    $this->get('/educacion-en-salud/slug-a')->assertNotFound();
+    $this->get('/educacion-en-salud/slug-b')->assertNotFound()->assertDontSee($article->title);
+    $this->get('/educacion-en-salud/slug-c')->assertNotFound();
 });
 
 it('redirects old category slugs with 301 and hides inactive categories', function () {
@@ -163,11 +163,11 @@ it('redirects old category slugs with 301 and hides inactive categories', functi
 
     $this->put(route('admin.blog.categories.update', $category), ['name' => 'Salud', 'slug' => 'salud-general', 'is_active' => true])->assertSessionHasNoErrors();
 
-    $this->get('/blog/categoria/salud')->assertStatus(301)->assertRedirect(route('blog.category', 'salud-general'));
+    $this->get('/educacion-en-salud/categoria/salud')->assertStatus(301)->assertRedirect(route('blog.category', 'salud-general'));
 
     $this->put(route('admin.blog.categories.update', $category), ['name' => 'Salud', 'slug' => 'salud-general', 'is_active' => false]);
-    $this->get('/blog/categoria/salud-general')->assertNotFound();
-    $this->get('/blog/categoria/salud')->assertNotFound();
+    $this->get('/educacion-en-salud/categoria/salud-general')->assertNotFound();
+    $this->get('/educacion-en-salud/categoria/salud')->assertNotFound();
 });
 
 it('persists block order on save and reopen, and renders it in that order', function () {
