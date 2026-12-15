@@ -59,6 +59,58 @@ test('records partial apply before the first failure and never records secrets',
     Artisan::call('akubica:uat-fixtures', ['--reset' => true, '--confirm' => $namespace, '--namespace' => $namespace]);
 });
 
+test('transitions a completed standard inventory to a named scenario without adopting resources', function () {
+    [$namespace, $operator] = recoveryScenarioSetup();
+    $before = collect([
+        'consumers' => DB::table('api_consumers')->whereNull('revoked_at')->pluck('id')->all(),
+        'channels' => DB::table('api_consumer_channels')->whereNull('revoked_at')->pluck('id')->all(),
+        'credentials' => DB::table('api_consumer_credentials')->whereNull('revoked_at')->pluck('id')->all(),
+        'delegations' => DB::table('api_consumer_delegations')->whereNull('revoked_at')->pluck('id')->all(),
+        'bindings' => DB::table('api_consumer_token_bindings')->whereNull('revoked_at')->pluck('id')->all(),
+    ]);
+
+    expect(Artisan::call('akubica:uat-access', [
+        '--apply' => true,
+        '--namespace' => $namespace,
+        '--confirm' => $namespace,
+    ]))->toBe(0, Artisan::output());
+    expect(Artisan::call('akubica:uat-access', [
+        '--reset' => true,
+        '--namespace' => $namespace,
+        '--confirm' => $namespace,
+    ]))->toBe(0, Artisan::output());
+
+    $legacy = json_decode(Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-inventory.json', $namespace)), true, 512, JSON_THROW_ON_ERROR);
+    expect($legacy['status'])->toBe('completed')->and($legacy['scenario'])->toBe('');
+
+    expect(Artisan::call('akubica:uat-access', [
+        '--apply' => true,
+        '--namespace' => $namespace,
+        '--scenario' => 'functional-window-2',
+        '--confirm' => $namespace,
+    ]))->toBe(0, Artisan::output());
+
+    $active = json_decode(Storage::disk('local')->get(AkubicaUatFixtureContract::storagePath('access-state.json', $namespace)), true, 512, JSON_THROW_ON_ERROR);
+    expect($active['scenario'])->toBe('functional-window-2');
+    expect($active['consumer_ids'])->toHaveCount(2);
+    expect($active['scenario_token_ids'])->toHaveCount(4);
+
+    expect(Artisan::call('akubica:uat-access', [
+        '--reset' => true,
+        '--namespace' => $namespace,
+        '--scenario' => 'functional-window-2',
+        '--confirm' => $namespace,
+    ]))->toBe(0, Artisan::output());
+
+    expect(DB::table('api_consumers')->whereNull('revoked_at')->pluck('id')->all())->toEqual($before['consumers'])
+        ->and(DB::table('api_consumer_channels')->whereNull('revoked_at')->pluck('id')->all())->toEqual($before['channels'])
+        ->and(DB::table('api_consumer_credentials')->whereNull('revoked_at')->pluck('id')->all())->toEqual($before['credentials'])
+        ->and(DB::table('api_consumer_delegations')->whereNull('revoked_at')->pluck('id')->all())->toEqual($before['delegations'])
+        ->and(DB::table('api_consumer_token_bindings')->whereNull('revoked_at')->pluck('id')->all())->toEqual($before['bindings']);
+
+    Artisan::call('akubica:uat-fixtures', ['--reset' => true, '--confirm' => $namespace, '--namespace' => $namespace]);
+});
+
 test('rejects foreign namespace and malformed inventory references before reset', function () {
     [$namespace, $operator] = recoveryScenarioSetup();
     expect(Artisan::call('akubica:uat-access', ['--apply' => true, '--namespace' => $namespace, '--scenario' => 'functional-window-2', '--confirm' => $namespace]))->toBe(0);

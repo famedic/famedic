@@ -640,7 +640,13 @@ final class AkubicaUatAccessProvisioner
         if (! Storage::disk('local')->exists($path)) return [];
         $inventory = json_decode((string) Storage::disk('local')->get($path), true, 512, JSON_THROW_ON_ERROR);
         $allowedStatuses = $allowCompleted ? ['active', 'completed'] : ['active'];
-        if (! is_array($inventory) || ($inventory['namespace'] ?? null) !== $namespace || ! $this->isScenario((string) ($inventory['scenario'] ?? '')) || ! in_array(($inventory['status'] ?? null), $allowedStatuses, true)) {
+        $isCompletedLegacyStandard = is_array($inventory)
+            && ($inventory['status'] ?? null) === 'completed'
+            && ($inventory['scenario'] ?? null) === '';
+        if (! is_array($inventory)
+            || ($inventory['namespace'] ?? null) !== $namespace
+            || (! $this->isScenario((string) ($inventory['scenario'] ?? '')) && ! $isCompletedLegacyStandard)
+            || ! in_array(($inventory['status'] ?? null), $allowedStatuses, true)) {
             throw new \DomainException('UAT_ACCESS_INVENTORY_INVALID');
         }
 
