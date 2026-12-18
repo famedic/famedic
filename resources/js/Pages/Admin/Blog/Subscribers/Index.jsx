@@ -14,7 +14,7 @@ import PaginatedTable from "@/Components/Admin/PaginatedTable";
 import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
 import BlogTabs from "../Components/BlogTabs";
 
-export default function Index({ subscribers, filters, statusOptions, counts, exportUrl, capabilities }) {
+export default function Index({ subscribers, filters, statusOptions, typeOptions = [], counts, exportUrl, capabilities }) {
 	const [search, setSearch] = useState(filters.search || "");
 	const [deleting, setDeleting] = useState(null);
 	const [processing, setProcessing] = useState(false);
@@ -27,7 +27,14 @@ export default function Index({ subscribers, filters, statusOptions, counts, exp
 		router.patch(route("admin.blog.subscribers.update", subscriber.id), { status }, { preserveScroll: true });
 	};
 
-	const hasFilters = Boolean(filters.search || filters.status || filters.from || filters.to);
+	const hasFilters = Boolean(filters.search || filters.status || filters.type || filters.from || filters.to);
+	const activeType = filters.type || '';
+
+	const typeTabs = [
+		{ value: '', label: 'Todos', count: counts.total },
+		{ value: 'registered', label: 'Usuarios Famedic', count: counts.registered },
+		{ value: 'visitor', label: 'Visitantes', count: counts.visitors },
+	];
 
 	return (
 		<AdminLayout title="Educación en Salud · Suscriptores del boletín">
@@ -60,6 +67,32 @@ export default function Index({ subscribers, filters, statusOptions, counts, exp
 					</div>
 				))}
 			</dl>
+
+			<div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por tipo de suscriptor">
+				<span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">Tipo:</span>
+				{typeTabs.map((tab) => {
+					const active = activeType === tab.value;
+					return (
+						<button
+							key={tab.value || "all"}
+							type="button"
+							aria-pressed={active}
+							onClick={() => applyFilters({ type: tab.value })}
+							className={
+								"inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition " +
+								(active
+									? "border-famedic-dark bg-famedic-dark text-white"
+									: "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200")
+							}
+						>
+							{tab.label}
+							{typeof tab.count === "number" && (
+								<span className={"rounded-full px-1.5 text-xs " + (active ? "bg-white/20" : "bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300")}>{tab.count}</span>
+							)}
+						</button>
+						);
+				})}
+			</div>
 
 			<form
 				role="search"
@@ -103,6 +136,7 @@ export default function Index({ subscribers, filters, statusOptions, counts, exp
 						<TableHead>
 							<TableRow>
 								<TableHeader>Correo</TableHeader>
+								<TableHeader>Tipo</TableHeader>
 								<TableHeader>Estado</TableHeader>
 								<TableHeader>Origen</TableHeader>
 								<TableHeader>Fecha</TableHeader>
@@ -115,6 +149,9 @@ export default function Index({ subscribers, filters, statusOptions, counts, exp
 									<TableCell>
 										<span className="block font-medium">{subscriber.email}</span>
 										{subscriber.name && <span className="block text-xs text-zinc-500">{subscriber.name}</span>}
+									</TableCell>
+									<TableCell>
+										<Badge color={subscriber.type === "registered" ? "blue" : "amber"}>{subscriber.type_label}</Badge>
 									</TableCell>
 									<TableCell>
 										<Badge color={subscriber.status === "active" ? "lime" : "zinc"}>{subscriber.status_label}</Badge>

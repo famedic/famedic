@@ -12,6 +12,7 @@ use App\Services\Blog\BlogPresenter;
 use App\Services\Blog\BlogSeo;
 use App\Services\Blog\BlogSlugs;
 use App\Services\Blog\HealthEducationHome;
+use App\Services\Blog\NewsletterViewer;
 use App\Services\HealthEducationSearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class BlogController extends Controller
         private readonly BlogSlugs $slugs,
         private readonly HealthEducationHome $home,
         private readonly HealthEducationSearchService $searchService,
+        private readonly NewsletterViewer $newsletterViewer,
     ) {}
 
     /**
@@ -234,6 +236,7 @@ class BlogController extends Controller
             'categories' => $this->navCategories(),
             'topics' => $this->topicsList(),
             'home' => $this->home->present(),
+            'newsletterViewer' => $this->newsletterViewer->for(request()->user()),
             ...$this->seo->forArticle($article, $preview),
         ];
 
@@ -251,6 +254,7 @@ class BlogController extends Controller
             'categories' => $this->navCategories(),
             'topics' => $this->topicsList(),
             'home' => $this->home->present(),
+            'newsletterViewer' => $this->newsletterViewer->for(request()->user()),
             'recommended' => [],
             'search' => '',
             'searchMeta' => [

@@ -30,6 +30,8 @@ class NewsletterSubscriberController extends Controller
                 'id' => $subscriber->id,
                 'email' => $subscriber->email,
                 'name' => $subscriber->name,
+                'type' => $subscriber->type(),
+                'type_label' => $subscriber->typeLabel(),
                 'status' => $subscriber->status,
                 'status_label' => NewsletterSubscriber::STATUSES[$subscriber->status] ?? $subscriber->status,
                 'source_label' => NewsletterSubscriber::SOURCES[$subscriber->source] ?? $subscriber->source,
@@ -45,12 +47,16 @@ class NewsletterSubscriberController extends Controller
                 'status' => $filters['status'] ?? '',
                 'from' => $filters['from'] ?? '',
                 'to' => $filters['to'] ?? '',
+                'type' => $filters['type'] ?? '',
             ],
+            'typeOptions' => collect(NewsletterSubscriber::TYPES)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
             'statusOptions' => collect(NewsletterSubscriber::STATUSES)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
             'counts' => [
                 'total' => NewsletterSubscriber::query()->count(),
                 'active' => NewsletterSubscriber::query()->where('status', NewsletterSubscriber::STATUS_ACTIVE)->count(),
                 'unsubscribed' => NewsletterSubscriber::query()->where('status', NewsletterSubscriber::STATUS_UNSUBSCRIBED)->count(),
+                'registered' => NewsletterSubscriber::query()->registered()->count(),
+                'visitors' => NewsletterSubscriber::query()->visitors()->count(),
                 'filtered' => $subscribers->total(),
             ],
             'exportUrl' => route('admin.blog.subscribers.export', array_filter($filters)),
@@ -67,7 +73,7 @@ class NewsletterSubscriberController extends Controller
         return response()->streamDownload(function () use ($filters) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM para Excel
-            fputcsv($out, ['Correo', 'Nombre', 'Estado', 'Origen', 'Artículo', 'Fecha de suscripción', 'Fecha de baja', 'IP']);
+            fputcsv($out, ['Correo', 'Nombre', 'Tipo', 'Estado', 'Origen', 'Artículo', 'Fecha de suscripción', 'Fecha de baja', 'IP']);
 
             NewsletterSubscriber::query()->with('article:id,title')->filter($filters)
                 ->orderByDesc('subscribed_at')->orderByDesc('id')
@@ -76,6 +82,7 @@ class NewsletterSubscriberController extends Controller
                         fputcsv($out, array_map(fn ($value) => $this->safeCell($value), [
                             $subscriber->email,
                             $subscriber->name,
+                            $subscriber->typeLabel(),
                             NewsletterSubscriber::STATUSES[$subscriber->status] ?? $subscriber->status,
                             NewsletterSubscriber::SOURCES[$subscriber->source] ?? $subscriber->source,
                             $subscriber->article?->title,
@@ -125,6 +132,7 @@ class NewsletterSubscriberController extends Controller
         return array_filter($request->validate([
             'search' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', 'in:'.implode(',', array_keys(NewsletterSubscriber::STATUSES))],
+            'type' => ['nullable', 'in:'.implode(',', array_keys(NewsletterSubscriber::TYPES))],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
         ]), fn ($value) => $value !== null && $value !== '');

@@ -6,6 +6,9 @@
     $logoUrl = $logoUrl ?? (rtrim((string) config('famedic.email_public_url', url('/')), '/').'/images/logo.png');
     $contentImageUrl = $contentImageUrl ?? null;
     $contentImageCaption = $contentImageCaption ?? null;
+    // Saludo personalizado: usa el primer nombre del suscriptor cuando lo conocemos.
+    $subscriberFirstName = trim((string) (\Illuminate\Support\Str::of((string) ($subscriber->name ?? ''))->trim()->explode(' ')->first() ?? ''));
+    $subscriberFirstName = $subscriberFirstName !== '' ? \Illuminate\Support\Str::ucfirst($subscriberFirstName) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -83,6 +86,12 @@
                             <h1 style="margin:0 0 14px 0;font-size:24px;line-height:1.3;font-weight:700;color:{{ $accent }};">
                                 {{ $template->greeting }}
                             </h1>
+
+                            @if ($subscriberFirstName)
+                                <p style="margin:0 0 14px 0;font-size:17px;line-height:1.5;font-weight:600;color:#0B2A5B;">
+                                    Hola, {{ $subscriberFirstName }}:
+                                </p>
+                            @endif
 
                             @if (filled($template->intro_text))
                                 <p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#334155;">

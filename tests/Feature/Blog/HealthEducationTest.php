@@ -59,12 +59,12 @@ it('searches articles and filters by topic', function () {
 
 it('subscribes to the newsletter idempotently', function () {
     $this->from(route('blog.index'))
-        ->post(route('blog.newsletter.subscribe'), ['email' => 'Ana@Example.com', 'source' => 'health_education_home'])
+        ->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'Ana@Example.com', 'source' => 'health_education_home'])
         ->assertRedirect(route('blog.index'))
         ->assertSessionHas('newsletter.status', 'success');
 
     $this->from(route('blog.index'))
-        ->post(route('blog.newsletter.subscribe'), ['email' => 'ana@example.com'])
+        ->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'ana@example.com'])
         ->assertSessionHasNoErrors()
         ->assertSessionHas('newsletter.message', 'Ya estabas suscrito: seguirás recibiendo nuestros consejos de salud.');
 
@@ -75,24 +75,24 @@ it('subscribes to the newsletter idempotently', function () {
 it('reactivates an unsubscribed email and validates input', function () {
     NewsletterSubscriber::create(['email' => 'luis@example.com', 'status' => 'unsubscribed', 'subscribed_at' => now()->subYear(), 'unsubscribed_at' => now()]);
 
-    $this->post(route('blog.newsletter.subscribe'), ['email' => 'luis@example.com'])->assertSessionHasNoErrors();
+    $this->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'luis@example.com'])->assertSessionHasNoErrors();
     expect(NewsletterSubscriber::first())->status->toBe('active')->unsubscribed_at->toBeNull();
 
-    $this->post(route('blog.newsletter.subscribe'), ['email' => 'no-es-correo'])
+    $this->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'no-es-correo'])
         ->assertSessionHasErrorsIn('newsletter', ['email']);
 });
 
 it('ignores honeypot submissions', function () {
-    $this->post(route('blog.newsletter.subscribe'), ['email' => 'bot@example.com', 'website' => 'http://spam'])
+    $this->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'bot@example.com', 'website' => 'http://spam'])
         ->assertSessionHas('newsletter.status', 'success');
     expect(NewsletterSubscriber::count())->toBe(0);
 });
 
 it('rate limits newsletter submissions per ip', function () {
     foreach (range(1, 5) as $i) {
-        $this->post(route('blog.newsletter.subscribe'), ['email' => "user{$i}@example.com"])->assertSessionHasNoErrors();
+        $this->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => "user{$i}@example.com"])->assertSessionHasNoErrors();
     }
-    $this->post(route('blog.newsletter.subscribe'), ['email' => 'user6@example.com'])
+    $this->post(route('blog.newsletter.subscribe'), ['name' => 'Lector de prueba', 'email' => 'user6@example.com'])
         ->assertSessionHasErrorsIn('newsletter', ['email']);
     expect(NewsletterSubscriber::count())->toBe(5);
 });

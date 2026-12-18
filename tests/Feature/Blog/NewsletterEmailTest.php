@@ -19,7 +19,7 @@ it('queues a welcome email with home source context on new signup and does not d
     Mail::fake();
 
     $this->post(route('blog.newsletter.subscribe'), [
-        'email' => 'lector@example.com',
+        'name' => 'Lector de prueba', 'email' => 'lector@example.com',
         'source' => 'health_education_home',
     ])->assertRedirect();
 
@@ -40,7 +40,7 @@ it('queues a welcome email with home source context on new signup and does not d
 
     // Re-enviar correo estando activo no vuelve a encolar correo de bienvenida.
     $this->post(route('blog.newsletter.subscribe'), [
-        'email' => 'lector@example.com',
+        'name' => 'Lector de prueba', 'email' => 'lector@example.com',
         'source' => 'health_education_home',
     ])->assertRedirect();
 
@@ -56,7 +56,7 @@ it('includes the exact article title and link when subscribed from an article an
     ]);
 
     $this->post(route('blog.newsletter.subscribe'), [
-        'email' => 'paciente@example.com',
+        'name' => 'Lector de prueba', 'email' => 'paciente@example.com',
         'source' => 'health_education_article',
         'article_id' => $article->id,
     ])->assertRedirect();
@@ -75,7 +75,7 @@ it('includes the exact article title and link when subscribed from an article an
         ->update(['status' => NewsletterSubscriber::STATUS_UNSUBSCRIBED, 'unsubscribed_at' => now()]);
 
     $this->post(route('blog.newsletter.subscribe'), [
-        'email' => 'paciente@example.com',
+        'name' => 'Lector de prueba', 'email' => 'paciente@example.com',
         'source' => 'health_education_article',
         'article_id' => $article->id,
     ])->assertRedirect();
