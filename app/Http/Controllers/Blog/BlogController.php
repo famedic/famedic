@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\BlogArticle;
 use App\Models\BlogAuthorProfile;
 use App\Models\BlogCategory;
+use App\Models\BlogSearchLog;
 use App\Models\BlogSlugRedirect;
 use App\Services\Blog\BlogPresenter;
 use App\Services\Blog\BlogSeo;
 use App\Services\Blog\BlogSlugs;
 use App\Services\Blog\HealthEducationHome;
+use App\Services\HealthEducationSearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,6 +30,7 @@ class BlogController extends Controller
         private readonly BlogSeo $seo,
         private readonly BlogSlugs $slugs,
         private readonly HealthEducationHome $home,
+        private readonly HealthEducationSearchService $searchService,
     ) {}
 
     /**
@@ -45,6 +48,11 @@ class BlogController extends Controller
 
         return $this->listing('index', $articles, null, null, $this->seo->forIndex($articles->currentPage()), [
             'recommended' => $this->home->recommendedArticles(3)->map(fn (BlogArticle $article) => $this->presenter->card($article))->all(),
+            'searchMeta' => [
+                'synonym_terms' => [],
+                'popular_queries' => $this->searchService->popularQueries(5),
+                'active_topic' => null,
+            ],
         ]);
     }
 
@@ -56,15 +64,40 @@ class BlogController extends Controller
         $search = $this->searchTerm($request);
         $topicSlug = $request->string('tema')->trim()->value() ?: null;
         $topic = $topicSlug ? BlogCategory::query()->active()->where('slug', $topicSlug)->first() : null;
+        $synonymTerms = [];
 
-        $query = BlogArticle::query()->publiclyVisible()
-            ->when($topic, fn (Builder $q) => $q->where('blog_category_id', $topic->id))
-            ->when($search, fn (Builder $q, string $term) => $this->applySearch($q, $term));
+        if ($search !== null) {
+            $result = $this->searchService->paginateSearch(
+                $search,
+                $topic,
+                $request,
+                (int) config('blog.per_page', 9),
+            );
+            $articles = $result['paginator'];
+            $synonymTerms = $result['synonym_terms'];
 
-        $articles = $this->paginate($query, $request);
+            if ($request->integer('page', 1) <= 1) {
+                $this->searchService->logSearch(
+                    query: $search,
+                    resultsCount: $result['total_matches'],
+                    topicSlug: $topic?->slug,
+                    source: BlogSearchLog::SOURCE_PAGE,
+                );
+            }
+        } else {
+            $query = BlogArticle::query()->publiclyVisible()
+                ->when($topic, fn (Builder $q) => $q->where('blog_category_id', $topic->id));
+            $articles = $this->paginate($query, $request);
+        }
 
         return $this->listing('articles', $articles, $topic, null, $this->seo->forArticles($articles->currentPage(), $search), [
             'search' => $search ?? '',
+            'searchMeta' => [
+                'synonym_terms' => $synonymTerms,
+                'total_matches' => $articles->total(),
+                'popular_queries' => $this->searchService->popularQueries(5),
+                'active_topic' => $topic?->slug,
+            ],
         ]);
     }
 
@@ -92,11 +125,38 @@ class BlogController extends Controller
         }
 
         $search = $this->searchTerm($request);
-        $query = $category->publicArticles()->when($search, fn ($q, string $term) => $this->applySearch($q, $term));
-        $articles = $this->paginate($query, $request);
+        $synonymTerms = [];
+
+        if ($search !== null) {
+            $result = $this->searchService->paginateSearch(
+                $search,
+                $category,
+                $request,
+                (int) config('blog.per_page', 9),
+            );
+            $articles = $result['paginator'];
+            $synonymTerms = $result['synonym_terms'];
+
+            if ($request->integer('page', 1) <= 1) {
+                $this->searchService->logSearch(
+                    query: $search,
+                    resultsCount: $result['total_matches'],
+                    topicSlug: $category->slug,
+                    source: BlogSearchLog::SOURCE_PAGE,
+                );
+            }
+        } else {
+            $articles = $this->paginate($category->publicArticles(), $request);
+        }
 
         return $this->listing('category', $articles, $category, null, $this->seo->forCategory($category, $articles->currentPage()), [
             'search' => $search ?? '',
+            'searchMeta' => [
+                'synonym_terms' => $synonymTerms,
+                'total_matches' => $articles->total(),
+                'popular_queries' => $this->searchService->popularQueries(5),
+                'active_topic' => $category->slug,
+            ],
         ]);
     }
 
@@ -193,6 +253,12 @@ class BlogController extends Controller
             'home' => $this->home->present(),
             'recommended' => [],
             'search' => '',
+            'searchMeta' => [
+                'synonym_terms' => [],
+                'total_matches' => $articles->total(),
+                'popular_queries' => [],
+                'active_topic' => $category?->slug,
+            ],
             ...$extra,
             ...$seo,
         ];
@@ -216,16 +282,6 @@ class BlogController extends Controller
         $term = trim(mb_substr((string) $request->query('q', ''), 0, 120));
 
         return $term !== '' ? $term : null;
-    }
-
-    private function applySearch($query, string $term)
-    {
-        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
-
-        return $query->where(fn ($q) => $q
-            ->where('title', 'like', $like)
-            ->orWhere('excerpt', 'like', $like)
-            ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
     }
 
     /**

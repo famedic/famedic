@@ -7,6 +7,7 @@ import {
 	Leaf,
 	NavyCtaCard,
 	NewsletterBlock,
+	QuickSearchModal,
 	SearchBar,
 	SectionHeader,
 	TopicGrid,
@@ -18,18 +19,19 @@ import {
  * búsqueda/tema (articles), tema (category), todos los temas (topics) y autor.
  */
 export default function HealthEducationIndex(props) {
-	const { mode, meta_title } = props;
+	const { mode, meta_title, topics = [], home } = props;
 
 	return (
 		<FamedicLayout title={meta_title}>
 			<div className="mx-auto w-full max-w-7xl space-y-12 pb-12 sm:space-y-14">
 				{mode === "index" ? <Home {...props} /> : <Listing {...props} />}
 			</div>
+			<QuickSearchModal topics={topics} placeholder={home?.search_placeholder} />
 		</FamedicLayout>
 	);
 }
 
-function Hero({ home, search = "" }) {
+function Hero({ home, topics = [], search = "" }) {
 	return (
 		<section className="relative -mx-4 overflow-hidden rounded-none bg-gradient-to-br from-[#F4F8FF] via-[#EEF4FF] to-[#E6F0FF] px-4 sm:-mx-6 sm:rounded-3xl sm:px-10 lg:mx-0">
 			<div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
@@ -42,7 +44,12 @@ function Hero({ home, search = "" }) {
 						{home.hero_title} <span className="text-[#1D6FE0]">{home.hero_highlight}</span>
 					</h1>
 					<p className="max-w-lg text-base text-slate-600 sm:text-lg">{home.hero_subtitle}</p>
-					<SearchBar placeholder={home.search_placeholder} defaultValue={search} action={route("blog.articles")} />
+					<SearchBar
+						placeholder={home.search_placeholder}
+						defaultValue={search}
+						action={route("blog.articles")}
+						topics={topics}
+					/>
 				</div>
 				<div className="relative hidden h-full min-h-[22rem] lg:block">
 					<Leaf className="left-[6%] top-[22%] h-40 w-36 -rotate-12" />
@@ -70,7 +77,7 @@ function Home({ home, topics, recommended, articles }) {
 
 	return (
 		<>
-			<Hero home={home} />
+			<Hero home={home} topics={topics} />
 
 			<section id="temas" aria-labelledby="topics-title" className="space-y-5">
 				<SectionHeader id="topics-title" title={home.topics_title} linkHref={route("blog.topics")} linkLabel="Ver todos los temas" />
@@ -80,7 +87,7 @@ function Home({ home, topics, recommended, articles }) {
 			<section aria-labelledby="recommended-title" className="space-y-5">
 				<SectionHeader id="recommended-title" title={home.articles_title} linkHref={route("blog.articles")} linkLabel="Ver todos los artículos" />
 				{recommended.length === 0 ? (
-					<EmptyState />
+					<EmptyState topics={topics} />
 				) : (
 					<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
 						{recommended.map((article) => (
@@ -107,8 +114,12 @@ function Home({ home, topics, recommended, articles }) {
 	);
 }
 
-function Listing({ mode, home, topics, articles, category, author, search }) {
+function Listing({ mode, home, topics, articles, category, author, search, searchMeta = {} }) {
 	const items = articles?.data || [];
+	const synonymTerms = searchMeta?.synonym_terms || [];
+	const popularQueries = searchMeta?.popular_queries || [];
+	const activeTopic = mode === "category" ? category?.slug : searchMeta?.active_topic || "";
+
 	const title =
 		mode === "category" && category
 			? category.name
@@ -145,14 +156,25 @@ function Listing({ mode, home, topics, articles, category, author, search }) {
 							placeholder={home.search_placeholder}
 							defaultValue={search}
 							action={mode === "category" && category ? category.url : route("blog.articles")}
+							topics={topics}
+							initialTopic={activeTopic}
 						/>
+					)}
+					{search && synonymTerms.length > 0 && (
+						<p className="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs text-[#0B1F4B] shadow-xs ring-1 ring-blue-100">
+							<HealthIcon name="sparkles" className="size-3.5 text-[#1D6FE0]" />
+							<span>
+								También incluimos resultados de:{" "}
+								<strong className="font-semibold">{synonymTerms.slice(0, 5).join(", ")}</strong>
+							</span>
+						</p>
 					)}
 				</div>
 			</section>
 
 			<section aria-labelledby="topics-title" className="space-y-4">
 				<SectionHeader id="topics-title" title={home.topics_title} linkHref={mode === "topics" ? null : route("blog.topics")} linkLabel="Ver todos los temas" />
-				<TopicGrid topics={topics} currentSlug={mode === "category" ? category?.slug : null} />
+				<TopicGrid topics={topics} currentSlug={mode === "category" ? category?.slug : activeTopic || null} />
 			</section>
 
 			{mode === "topics" ? (
@@ -170,7 +192,7 @@ function Listing({ mode, home, topics, articles, category, author, search }) {
 			) : (
 				<section aria-label="Artículos" className="space-y-6">
 					{items.length === 0 ? (
-						<EmptyState search={search} />
+						<EmptyState search={search} popularQueries={popularQueries} topics={topics} />
 					) : (
 						<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 							{items.map((article) => (
@@ -187,16 +209,59 @@ function Listing({ mode, home, topics, articles, category, author, search }) {
 	);
 }
 
-function EmptyState({ search }) {
+function EmptyState({ search, popularQueries = [], topics = [] }) {
 	return (
-		<div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-blue-200 bg-blue-50/40 p-12 text-center">
+		<div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/40 p-8 text-center sm:p-12">
 			<HealthIcon name="search" className="size-10 text-blue-300" />
-			<p className="font-semibold text-slate-700">
-				{search ? "No encontramos artículos para “" + search + "”." : "Aún no hay artículos publicados."}
-			</p>
-			<p className="text-sm text-slate-500">
-				{search ? "Prueba con otras palabras o explora por temas." : "Vuelve pronto: estamos preparando contenido para ti."}
-			</p>
+			<div className="space-y-1">
+				<p className="font-poppins text-lg font-semibold text-[#0B1F4B]">
+					{search ? "No encontramos artículos para “" + search + "”." : "Aún no hay artículos publicados."}
+				</p>
+				<p className="text-sm text-slate-500">
+					{search ? "Prueba con otro término popular o explora por temas de salud." : "Vuelve pronto: estamos preparando contenido para ti."}
+				</p>
+			</div>
+
+			{search && popularQueries.length > 0 && (
+				<div className="space-y-2">
+					<p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Prueba buscando</p>
+					<div className="flex flex-wrap justify-center gap-2">
+						{popularQueries.map((term) => (
+							<Link
+								key={term}
+								href={route("blog.articles", { q: term })}
+								className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B1F4B] shadow-xs transition hover:border-[#1D6FE0] hover:bg-blue-50 hover:text-[#1D6FE0]"
+							>
+								{term}
+							</Link>
+						))}
+					</div>
+				</div>
+			)}
+
+			{search && topics.length > 0 && (
+				<div className="flex flex-wrap justify-center gap-1.5 pt-1">
+					{topics.slice(0, 5).map((topic) => (
+						<Link
+							key={topic.slug}
+							href={topic.url}
+							className="rounded-full bg-blue-100/70 px-3 py-1 text-xs font-medium text-[#1D6FE0] hover:bg-blue-100"
+						>
+							{topic.name}
+						</Link>
+					))}
+				</div>
+			)}
+
+			{search && (
+				<Link
+					href={route("blog.articles")}
+					className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#165cc0]"
+				>
+					Ver todos los artículos
+					<HealthIcon name="arrow-right" className="size-4" />
+				</Link>
+			)}
 		</div>
 	);
 }

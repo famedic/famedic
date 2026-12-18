@@ -117,6 +117,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Boletín de Educación en Salud: anti-spam por IP.
+        RateLimiter::for('health-education-search', function (Request $request) {
+            return Limit::perMinute(120)->by('he-search:'.$request->ip());
+        });
+
         RateLimiter::for('health-education-newsletter', function (Request $request) {
             $tooMany = fn () => back()
                 ->withErrors(['email' => 'Demasiados intentos. Espera un momento e inténtalo de nuevo.'], 'newsletter')

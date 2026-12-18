@@ -85,8 +85,11 @@ class BlogArticleController extends Controller
     {
         $this->authorize('create', BlogArticle::class);
 
+        $initialTitle = trim(mb_substr((string) $request->query('title', ''), 0, 160));
+
         return Inertia::render('Admin/Blog/Articles/Edit', [
             'article' => null,
+            'initialTitle' => $initialTitle,
             ...$this->formOptions($request, null),
         ]);
     }

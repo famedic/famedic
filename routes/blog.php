@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Blog\BlogController;
 use App\Http\Controllers\Blog\BlogLocalMediaController;
+use App\Http\Controllers\Blog\BlogSearchController;
 use App\Http\Controllers\Blog\NewsletterSubscriptionController;
 use App\Http\Controllers\Blog\NewsletterUnsubscribeController;
 use App\Http\Controllers\Blog\SitemapController;
@@ -19,6 +20,12 @@ Route::prefix('educacion-en-salud')->name('blog.')->group(function () use ($slug
     Route::get('/', [BlogController::class, 'index'])->name('index');
     Route::get('/articulos', [BlogController::class, 'articles'])->name('articles');
     Route::get('/temas', [BlogController::class, 'topics'])->name('topics');
+    Route::get('/sugerencias', [BlogSearchController::class, 'suggestions'])
+        ->middleware('throttle:health-education-search')
+        ->name('search.suggestions');
+    Route::post('/busquedas/clic', [BlogSearchController::class, 'trackClick'])
+        ->middleware('throttle:health-education-search')
+        ->name('search.click');
     Route::get('/media/{path}', BlogLocalMediaController::class)
         ->where('path', '[A-Za-z0-9/_.-]+')
         ->name('media.local');

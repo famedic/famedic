@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\Blog\BlogMediaLibraryController;
 use App\Http\Controllers\Admin\Blog\HealthEducationHomeController;
 use App\Http\Controllers\Admin\Blog\NewsletterEmailTemplateController;
 use App\Http\Controllers\Admin\Blog\NewsletterSubscriberController;
+use App\Http\Controllers\Admin\Blog\BlogSearchAnalyticsController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
 use App\Http\Controllers\Admin\ConfigMonitorController;
@@ -160,6 +161,9 @@ Route::prefix('admin')->middleware([
             Route::get('subscribers/export', [NewsletterSubscriberController::class, 'export'])->name('subscribers.export');
             Route::patch('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'update'])->name('subscribers.update');
             Route::delete('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
+
+            // Analítica de búsquedas de Educación en Salud.
+            Route::get('search-analytics', [BlogSearchAnalyticsController::class, 'index'])->name('search-analytics.index');
 
             // Plantillas de correo del boletín por temporada.
             Route::get('newsletter-emails', [NewsletterEmailTemplateController::class, 'index'])->name('newsletter-emails.index');

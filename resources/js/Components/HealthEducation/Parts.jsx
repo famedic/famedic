@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Link, useForm, usePage } from "@inertiajs/react";
 import clsx from "clsx";
 import HealthIcon, { topicColor } from "./HealthIcon";
+import { SmartSearchBar, QuickSearchModal, openQuickSearchModal } from "./SmartSearch";
+
+export { QuickSearchModal, openQuickSearchModal };
 
 export const BLUE = "#1D6FE0";
 
@@ -156,32 +159,8 @@ export function NavyCtaCard({ title, text, button, href, illustration = "clipboa
 	);
 }
 
-export function SearchBar({ placeholder, defaultValue = "", action, size = "lg" }) {
-	const [value, setValue] = useState(defaultValue || "");
-
-	return (
-		<form role="search" method="get" action={action} className={clsx("flex w-full items-center gap-2 rounded-full border border-blue-100 bg-white p-1.5 shadow-[0_8px_30px_rgba(15,60,130,0.10)]", size === "lg" ? "max-w-xl" : "")}>
-			<HealthIcon name="search" className="ml-3 size-5 shrink-0 text-[#1D6FE0]" strokeWidth={2} />
-			<label className="sr-only" htmlFor={"he-search-" + size}>
-				Buscar
-			</label>
-			<input
-				id={"he-search-" + size}
-				type="search"
-				name="q"
-				value={value}
-				onChange={(e) => setValue(e.target.value)}
-				placeholder={placeholder}
-				maxLength={120}
-				className="min-w-0 flex-1 border-0 bg-transparent px-1 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:ring-0"
-			/>
-			{size === "lg" && (
-				<button type="submit" className="rounded-full bg-[#1D6FE0] px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#165cc0] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
-					Buscar
-				</button>
-			)}
-		</form>
-	);
+export function SearchBar(props) {
+	return <SmartSearchBar {...props} />;
 }
 
 /** Formas decorativas azules tipo "hoja" del hero. */

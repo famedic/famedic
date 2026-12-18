@@ -30,7 +30,7 @@ export default function Edit(props) {
 	);
 }
 
-function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, mediaConfig, iconOptions, capabilities, aiAvailable }) {
+function ArticleForm({ article, initialTitle = "", categories, authors, ownAuthor, ctaOptions, mediaConfig, iconOptions, capabilities, aiAvailable }) {
 	const [tab, setTab] = useState("content");
 	const [previewKey, setPreviewKey] = useState(0);
 	const isNew = !article;
@@ -41,7 +41,7 @@ function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, medi
 	const [openPreviewAfterSave, setOpenPreviewAfterSave] = useState(false);
 
 	const form = useForm({
-		title: article?.title ?? "",
+		title: article?.title ?? initialTitle ?? "",
 		slug: article?.slug ?? "",
 		excerpt: article?.excerpt ?? "",
 		cover_media_id: article?.cover_media_id ?? null,

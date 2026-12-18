@@ -10,6 +10,7 @@ import {
 	Leaf,
 	NavyCtaCard,
 	NewsletterBlock,
+	QuickSearchModal,
 	SearchBar,
 	TopicGrid,
 	TopicPill,
@@ -92,7 +93,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 					</article>
 
 					<aside className="space-y-8" aria-label="Contenido relacionado">
-						<SearchBar placeholder="Buscar artículos..." action={route("blog.articles")} size="sm" />
+						<SearchBar placeholder="Buscar artículos..." action={route("blog.articles")} size="sm" topics={topics} />
 
 						{related.length > 0 && (
 							<section aria-labelledby="related-title" className="space-y-3">
@@ -129,6 +130,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 					</aside>
 				</div>
 			</div>
+			<QuickSearchModal topics={topics} placeholder={home?.search_placeholder} />
 		</FamedicLayout>
 	);
 }
