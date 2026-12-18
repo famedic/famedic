@@ -3,6 +3,7 @@
 use App\Http\Controllers\Blog\BlogController;
 use App\Http\Controllers\Blog\BlogLocalMediaController;
 use App\Http\Controllers\Blog\NewsletterSubscriptionController;
+use App\Http\Controllers\Blog\NewsletterUnsubscribeController;
 use App\Http\Controllers\Blog\SitemapController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,15 @@ Route::prefix('educacion-en-salud')->name('blog.')->group(function () use ($slug
     Route::post('/boletin', [NewsletterSubscriptionController::class, 'store'])
         ->middleware('throttle:health-education-newsletter')
         ->name('newsletter.subscribe');
+    Route::get('/boletin/baja/{subscriber}', [NewsletterUnsubscribeController::class, 'show'])
+        ->middleware('signed')
+        ->name('newsletter.unsubscribe.show');
+    Route::post('/boletin/baja/{subscriber}', [NewsletterUnsubscribeController::class, 'confirm'])
+        ->middleware('signed')
+        ->name('newsletter.unsubscribe.confirm');
+    Route::post('/boletin/reactivar/{subscriber}', [NewsletterUnsubscribeController::class, 'resubscribe'])
+        ->middleware('signed')
+        ->name('newsletter.resubscribe');
     Route::get('/categoria/{slug}', [BlogController::class, 'category'])->where('slug', $slug)->name('category');
     Route::get('/autor/{slug}', [BlogController::class, 'author'])->where('slug', $slug)->name('author');
     Route::get('/{slug}', [BlogController::class, 'show'])->where('slug', $slug)->name('show');

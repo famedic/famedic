@@ -7,6 +7,7 @@ export default function BlogTabs({ current, capabilities = {} }) {
 		{ key: "categories", label: "Temas / Categorías", href: route("admin.blog.categories.index") },
 		capabilities.manageAll ? { key: "home", label: "Home / Banners", href: route("admin.blog.home.edit") } : null,
 		capabilities.manageAll ? { key: "subscribers", label: "Suscriptores", href: route("admin.blog.subscribers.index") } : null,
+		capabilities.manageAll ? { key: "newsletter-emails", label: "Correos / Temporadas", href: route("admin.blog.newsletter-emails.index") } : null,
 		capabilities.manageAll
 			? { key: "authors", label: "Escritores", href: route("admin.blog.authors.index") }
 			: { key: "profile", label: "Mi perfil público", href: route("admin.blog.profile") },

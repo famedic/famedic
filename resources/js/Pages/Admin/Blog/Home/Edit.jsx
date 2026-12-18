@@ -145,7 +145,7 @@ export default function Edit({ home, defaults, articles, maxRecommended, ctaOpti
 						<Panel title="Imagen del hero">
 							<MediaField
 								kind="image"
-								label="Imagen principal (doctora / especialista)"
+								label="Imagen principal (doctora / especialista)" crop={{ aspect: "free", maxSize: 1600 }}
 								media={data.hero_media}
 								config={mediaConfig}
 								error={errors.hero_media_id}

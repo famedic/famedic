@@ -86,6 +86,8 @@ class BlogMedia extends Model
     {
         return $this->articles()->exists()
             || $this->authorProfiles()->exists()
-            || BlogHomeSetting::query()->where('hero_media_id', $this->id)->exists();
+            || BlogHomeSetting::query()->where('hero_media_id', $this->id)->exists()
+            || NewsletterEmailTemplate::query()->where('banner_media_id', $this->id)->exists()
+            || NewsletterEmailTemplate::query()->where('content_media_id', $this->id)->exists();
     }
 }

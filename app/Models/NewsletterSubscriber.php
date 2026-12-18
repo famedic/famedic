@@ -23,6 +23,7 @@ class NewsletterSubscriber extends Model
     public const SOURCES = [
         'health_education_home' => 'Home de Educación en Salud',
         'health_education_article' => 'Artículo',
+        'health_education_articles' => 'Listado de artículos',
         'health_education' => 'Educación en Salud',
     ];
 

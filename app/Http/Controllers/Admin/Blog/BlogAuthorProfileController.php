@@ -228,6 +228,7 @@ class BlogAuthorProfileController extends Controller
         return [
             'canManage' => $manage,
             'mediaConfig' => $this->media->editorConfig(),
+            'aiAvailable' => filled(config('services.openai.key')),
             // Cuentas con acceso al blog para vincular (sólo nombre: sin correo ni teléfono).
             'administrators' => $manage
                 ? Administrator::query()

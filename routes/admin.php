@@ -10,8 +10,11 @@ use App\Http\Controllers\Admin\Blog\BlogArticleController;
 use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
 use App\Http\Controllers\Admin\Blog\BlogCategoryController;
 use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
+use App\Http\Controllers\Admin\Blog\BlogAiController;
 use App\Http\Controllers\Admin\Blog\BlogMediaController;
+use App\Http\Controllers\Admin\Blog\BlogMediaLibraryController;
 use App\Http\Controllers\Admin\Blog\HealthEducationHomeController;
+use App\Http\Controllers\Admin\Blog\NewsletterEmailTemplateController;
 use App\Http\Controllers\Admin\Blog\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
@@ -158,6 +161,19 @@ Route::prefix('admin')->middleware([
             Route::patch('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'update'])->name('subscribers.update');
             Route::delete('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
 
+            // Plantillas de correo del boletín por temporada.
+            Route::get('newsletter-emails', [NewsletterEmailTemplateController::class, 'index'])->name('newsletter-emails.index');
+            Route::get('newsletter-emails/create', [NewsletterEmailTemplateController::class, 'create'])->name('newsletter-emails.create');
+            Route::post('newsletter-emails', [NewsletterEmailTemplateController::class, 'store'])->name('newsletter-emails.store');
+            Route::post('newsletter-emails/preview', [NewsletterEmailTemplateController::class, 'preview'])->middleware('throttle:60,1')->name('newsletter-emails.preview');
+            Route::post('newsletter-emails/send-test', [NewsletterEmailTemplateController::class, 'sendTest'])->middleware('throttle:10,1')->name('newsletter-emails.send-test');
+            Route::get('newsletter-emails/{template}/edit', [NewsletterEmailTemplateController::class, 'edit'])->name('newsletter-emails.edit');
+            Route::put('newsletter-emails/{template}', [NewsletterEmailTemplateController::class, 'update'])->name('newsletter-emails.update');
+            Route::delete('newsletter-emails/{template}', [NewsletterEmailTemplateController::class, 'destroy'])->name('newsletter-emails.destroy');
+            Route::post('newsletter-emails/{template}/duplicate', [NewsletterEmailTemplateController::class, 'duplicate'])->name('newsletter-emails.duplicate');
+            Route::post('newsletter-emails/{template}/default', [NewsletterEmailTemplateController::class, 'setDefault'])->name('newsletter-emails.default');
+            Route::patch('newsletter-emails/{template}/toggle', [NewsletterEmailTemplateController::class, 'toggleActive'])->name('newsletter-emails.toggle');
+
             Route::get('categories', [BlogCategoryController::class, 'index'])->name('categories.index');
             Route::post('categories', [BlogCategoryController::class, 'store'])->name('categories.store');
             Route::put('categories/{category}', [BlogCategoryController::class, 'update'])->name('categories.update');
@@ -174,6 +190,12 @@ Route::prefix('admin')->middleware([
             Route::post('media/sign', [BlogMediaController::class, 'sign'])->middleware('throttle:60,1')->name('media.sign');
             Route::post('media/upload', [BlogMediaController::class, 'upload'])->middleware('throttle:30,1')->name('media.upload');
             Route::post('media/{media}/confirm', [BlogMediaController::class, 'confirm'])->middleware('throttle:60,1')->name('media.confirm');
+
+            Route::get('media/library', BlogMediaLibraryController::class)->middleware('throttle:60,1')->name('media.library');
+
+            // Asistente IA (OpenAI) para biografías y artículos.
+            Route::post('ai/author-bio', [BlogAiController::class, 'authorBio'])->middleware('throttle:15,1')->name('ai.author-bio');
+            Route::post('ai/article', [BlogAiController::class, 'article'])->middleware('throttle:15,1')->name('ai.article');
 
             Route::get('cta-destinations', [BlogCtaDestinationController::class, 'search'])->name('cta-destinations.search');
             Route::post('cta-destinations/resolve', [BlogCtaDestinationController::class, 'resolve'])->name('cta-destinations.resolve');

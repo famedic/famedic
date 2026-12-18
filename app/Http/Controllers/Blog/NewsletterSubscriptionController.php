@@ -3,17 +3,22 @@
 namespace App\Http\Controllers\Blog;
 
 use App\Http\Controllers\Controller;
+use App\Mail\NewsletterWelcomeMail;
 use App\Models\BlogArticle;
 use App\Models\NewsletterSubscriber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Formulario de boletín de Educación en Salud.
  *
  * - Idempotente: suscribirse de nuevo no genera error (reactiva si estaba de baja).
  * - Anti-spam: limitador "health-education-newsletter" + campo trampa "website".
+ * - Encola el correo de bienvenida con el origen exacto (pantalla o artículo).
  */
 class NewsletterSubscriptionController extends Controller
 {
@@ -49,7 +54,7 @@ class NewsletterSubscriptionController extends Controller
         if (! $alreadyActive) {
             $subscriber->fill([
                 'name' => filled($data['name'] ?? null) ? trim($data['name']) : $subscriber->name,
-                'source' => $data['source'] ?? 'health_education',
+                'source' => $data['source'] ?? ($articleId ? 'health_education_article' : 'health_education'),
                 'source_url' => Str::limit((string) url()->previous(), 495, ''),
                 'blog_article_id' => $articleId,
                 'status' => NewsletterSubscriber::STATUS_ACTIVE,
@@ -58,11 +63,21 @@ class NewsletterSubscriptionController extends Controller
                 'subscribed_at' => now(),
                 'unsubscribed_at' => null,
             ])->save();
+
+            try {
+                Mail::to($subscriber->email)->queue(new NewsletterWelcomeMail($subscriber));
+            } catch (Throwable $exception) {
+                Log::warning('blog.newsletter.welcome_mail_queue_failed', [
+                    'subscriber_id' => $subscriber->id,
+                    'email' => $subscriber->email,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         $message = $alreadyActive
             ? 'Ya estabas suscrito: seguirás recibiendo nuestros consejos de salud.'
-            : '¡Gracias! Te suscribiste al boletín de Educación en Salud.';
+            : '¡Gracias! Te suscribiste al boletín de Educación en Salud. Te enviamos un correo de bienvenida.';
 
         return back()
             ->with('newsletter', ['status' => 'success', 'message' => $message])

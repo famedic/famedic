@@ -15,7 +15,8 @@ import { Select } from "@/Components/Catalyst/select";
 import { Textarea } from "@/Components/Catalyst/textarea";
 import { Text } from "@/Components/Catalyst/text";
 import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
-import BlockEditor, { serializeBlocks } from "../Components/BlockEditor";
+import BlockEditor, { newBlock, serializeBlocks } from "../Components/BlockEditor";
+import ArticleAiAssistant from "../Components/ArticleAiAssistant";
 import MediaField from "../Components/MediaField";
 import { slugify } from "../Components/utils";
 
@@ -29,7 +30,7 @@ export default function Edit(props) {
 	);
 }
 
-function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, mediaConfig, iconOptions, capabilities }) {
+function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, mediaConfig, iconOptions, capabilities, aiAvailable }) {
 	const [tab, setTab] = useState("content");
 	const [previewKey, setPreviewKey] = useState(0);
 	const isNew = !article;
@@ -106,6 +107,24 @@ function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, medi
 	};
 
 	const anyErrors = Object.keys(errors).length > 0;
+	const categoryName = categories.find((c) => String(c.value) === String(data.blog_category_id))?.label ?? "";
+
+	const applyAiSuggestion = (field, value) => {
+		if (field === "append_paragraph") {
+			const block = newBlock("paragraph");
+			block.data.text = value;
+			setData("blocks", [...data.blocks, block]);
+		} else if (field === "append_outline") {
+			const blocks = value.map((title) => {
+				const block = newBlock("heading");
+				block.data.text = title;
+				return block;
+			});
+			setData("blocks", [...data.blocks, ...blocks]);
+		} else {
+			setData(field, value);
+		}
+	};
 
 	return (
 		<form
@@ -309,6 +328,14 @@ function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, medi
 
 				{/* Panel lateral: publicación, portada, clasificación y SEO */}
 				<aside className="space-y-5">
+					<ArticleAiAssistant
+						articleId={article?.id ?? null}
+						data={data}
+						categoryName={categoryName}
+						aiAvailable={aiAvailable}
+						onApply={applyAiSuggestion}
+					/>
+
 					<Panel title="Publicación">
 						{article ? (
 							<div className="space-y-2 text-sm">
@@ -353,6 +380,7 @@ function ArticleForm({ article, categories, authors, ownAuthor, ctaOptions, medi
 						<MediaField
 							kind="image"
 							label="Imagen de portada"
+							crop={{ aspect: "16:9", maxSize: 1600 }}
 							media={data.cover_media}
 							config={mediaConfig}
 							error={errors.cover_media_id}

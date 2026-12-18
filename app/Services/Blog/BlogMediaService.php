@@ -6,6 +6,7 @@ use App\Models\Administrator;
 use App\Models\BlogAuthorProfile;
 use App\Models\BlogHomeSetting;
 use App\Models\BlogMedia;
+use App\Models\NewsletterEmailTemplate;
 use App\Services\Blog\Cloudinary\CloudinaryClient;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -200,7 +201,9 @@ class BlogMediaService
     {
         return $media->articles()->publiclyVisible()->exists()
             || BlogHomeSetting::query()->where('hero_media_id', $media->id)->exists()
-            || BlogAuthorProfile::query()->active()->where('photo_media_id', $media->id)->exists();
+            || BlogAuthorProfile::query()->active()->where('photo_media_id', $media->id)->exists()
+            || NewsletterEmailTemplate::query()->where('banner_media_id', $media->id)->exists()
+            || NewsletterEmailTemplate::query()->where('content_media_id', $media->id)->exists();
     }
 
     public function syncVisibility(BlogMedia $media): void

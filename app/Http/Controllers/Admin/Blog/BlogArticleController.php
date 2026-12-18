@@ -247,6 +247,7 @@ class BlogArticleController extends Controller
             'ownAuthor' => $manageAll ? null : ['name' => $this->profiles->forAdministrator($user->administrator)->display_name],
             'ctaOptions' => $this->destinations->editorOptions(),
             'mediaConfig' => $this->media->editorConfig(),
+            'aiAvailable' => filled(config('services.openai.key')),
             'iconOptions' => HealthEducationIcons::options(HealthEducationIcons::ICONS),
             'capabilities' => [
                 ...$this->capabilities($request),

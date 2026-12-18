@@ -36,10 +36,13 @@ export default function Index({ subscribers, filters, statusOptions, counts, exp
 					<Heading>Suscriptores del boletín</Heading>
 					<Text>Registros del formulario “Recibe consejos de salud en tu correo”.</Text>
 				</div>
-				<a href={exportUrl} className="inline-flex items-center gap-2 rounded-lg bg-famedic-dark px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
+				<div className="flex flex-wrap items-center gap-2">
+					<Button outline href={route("admin.blog.newsletter-emails.index")}>Plantillas de correo</Button>
+					<a href={exportUrl} className="inline-flex items-center gap-2 rounded-lg bg-famedic-dark px-3.5 py-2 text-sm font-semibold text-white hover:opacity-90">
 					<ArrowDownTrayIcon className="size-4" />
 					Exportar CSV{hasFilters ? " (filtrado)" : ""}
-				</a>
+					</a>
+				</div>
 			</div>
 
 			<BlogTabs current="subscribers" capabilities={capabilities} />

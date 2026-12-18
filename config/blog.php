@@ -25,10 +25,10 @@ return [
     // desactiva o el proveedor bloquea el embed, se muestra una tarjeta con enlace.
     'social_embeds_enabled' => filter_var(env('BLOG_SOCIAL_EMBEDS_ENABLED', true), FILTER_VALIDATE_BOOL),
 
+    // Credenciales: CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET
+    // (o CLOUDINARY_URL). Acepta alias como CLOUDINARY_PROJECT como respaldo.
     'cloudinary' => [
-        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
-        'api_key' => env('CLOUDINARY_API_KEY'),
-        'api_secret' => env('CLOUDINARY_API_SECRET'),
+        ...\App\Support\Blog\CloudinaryEnv::resolve(),
         // Carpeta/namespace exclusivo del blog dentro de la cuenta de Cloudinary.
         'folder' => trim((string) (env('BLOG_CLOUDINARY_FOLDER') ?: 'famedic/blog'), '/'),
         'api_base_url' => rtrim((string) env('CLOUDINARY_API_BASE_URL', 'https://api.cloudinary.com/v1_1'), '/'),

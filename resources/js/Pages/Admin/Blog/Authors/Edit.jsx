@@ -11,6 +11,7 @@ import { Checkbox, CheckboxField } from "@/Components/Catalyst/checkbox";
 import { Label, Description } from "@/Components/Catalyst/fieldset";
 import MediaField from "../Components/MediaField";
 import BlogTabs from "../Components/BlogTabs";
+import AuthorBioAssistant from "../Components/AuthorBioAssistant";
 
 export default function Edit(props) {
 	const { profile } = props;
@@ -22,7 +23,7 @@ export default function Edit(props) {
 	);
 }
 
-function ProfileForm({ profile, canManage, mediaConfig, administrators }) {
+function ProfileForm({ profile, canManage, mediaConfig, administrators, aiAvailable }) {
 	const isNew = !profile;
 	const form = useForm({
 		display_name: profile?.display_name ?? "",
@@ -84,6 +85,14 @@ function ProfileForm({ profile, canManage, mediaConfig, administrators }) {
 						<label htmlFor="bio" className="block text-sm font-medium">Biografía breve</label>
 						<Textarea id="bio" rows={4} maxLength={1000} value={data.bio} onChange={(e) => setData("bio", e.target.value)} />
 						<p className="text-xs text-zinc-500">{data.bio.length}/1000</p>
+						<AuthorBioAssistant
+							authorId={profile?.id ?? null}
+							displayName={data.display_name}
+							headline={data.headline}
+							bio={data.bio}
+							aiAvailable={aiAvailable}
+							onApply={(bio) => setData("bio", bio)}
+						/>
 						{errors.bio && <p className="text-sm text-red-600">{errors.bio}</p>}
 					</div>
 
@@ -127,7 +136,8 @@ function ProfileForm({ profile, canManage, mediaConfig, administrators }) {
 				<aside className="space-y-3">
 					<MediaField
 						kind="image"
-						label="Foto"
+						label="Foto del escritor"
+						crop={{ aspect: "1:1", maxSize: 800, avatar: true }}
 						media={data.photo_media}
 						config={mediaConfig}
 						error={errors.photo_media_id}
