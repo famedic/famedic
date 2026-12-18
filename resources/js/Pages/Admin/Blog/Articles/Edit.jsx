@@ -18,6 +18,7 @@ import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
 import BlockEditor, { newBlock, serializeBlocks } from "../Components/BlockEditor";
 import ArticleAiAssistant from "../Components/ArticleAiAssistant";
 import MediaField from "../Components/MediaField";
+import SeoSocialPreview from "./SeoSocialPreview";
 import { slugify } from "../Components/utils";
 
 export default function Edit(props) {
@@ -258,7 +259,7 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 						</div>
 					</div>
 
-					<div className={tab === "seo" ? "max-w-2xl space-y-5" : "hidden"}>
+					<div className={tab === "seo" ? "space-y-5" : "hidden"}>
 						<div className="space-y-1">
 							<label htmlFor="article-slug" className="block text-sm font-medium">
 								Slug (URL)
@@ -299,11 +300,7 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 							<p className="text-xs text-zinc-500">{data.seo_description.length}/170 · Si la dejas vacía se usa el resumen.</p>
 							{errors.seo_description && <p className="text-sm text-red-600">{errors.seo_description}</p>}
 						</div>
-						<div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-white/5" aria-label="Vista previa en buscadores">
-							<p className="truncate text-blue-800 dark:text-blue-300">{data.seo_title || data.title || "Título del artículo"} | Educación en Salud Famedic</p>
-							<p className="truncate text-xs text-emerald-700">famedic.com.mx/educacion-en-salud/{data.slug || "…"}</p>
-							<p className="line-clamp-2 text-xs text-zinc-600 dark:text-zinc-300">{data.seo_description || data.excerpt || "Resumen del artículo."}</p>
-						</div>
+						<SeoSocialPreview data={data} />
 					
 					</div>
 
