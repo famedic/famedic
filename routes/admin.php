@@ -200,6 +200,7 @@ Route::prefix('admin')->middleware([
             // Asistente IA (OpenAI) para biografías y artículos.
             Route::post('ai/author-bio', [BlogAiController::class, 'authorBio'])->middleware('throttle:15,1')->name('ai.author-bio');
             Route::post('ai/article', [BlogAiController::class, 'article'])->middleware('throttle:15,1')->name('ai.article');
+            Route::post('ai/full-article', [BlogAiController::class, 'fullArticle'])->middleware('throttle:10,1')->name('ai.full-article');
 
             Route::get('cta-destinations', [BlogCtaDestinationController::class, 'search'])->name('cta-destinations.search');
             Route::post('cta-destinations/resolve', [BlogCtaDestinationController::class, 'resolve'])->name('cta-destinations.resolve');

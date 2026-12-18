@@ -1,7 +1,10 @@
-import { useId, useRef } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
+	DocumentDuplicateIcon,
+	EyeIcon,
+	PencilSquareIcon,
 	TrashIcon,
 	PlusIcon,
 } from "@heroicons/react/16/solid";
@@ -12,6 +15,7 @@ import { Textarea } from "@/Components/Catalyst/textarea";
 import RichTextField from "./RichTextField";
 import MediaField from "./MediaField";
 import CtaTargetPicker from "./CtaTargetPicker";
+import BlockLivePreview from "./BlockLivePreview";
 import { errorsWithPrefix, uid } from "./utils";
 
 export const BLOCK_TYPES = [
@@ -63,6 +67,22 @@ export function newBlock(type) {
 	return { id: uid(), type, data: DEFAULT_DATA[type](), media: null };
 }
 
+/** Cuenta palabras aproximadas en todos los bloques del artículo. */
+export function countBlockWords(blocks = []) {
+	const text = blocks
+		.map(({ type, data = {} }) => {
+			if (type === "paragraph" || type === "heading" || type === "quote") return data.text || "";
+			if (type === "list") return (data.items || []).join(" ");
+			if (type === "steps") return [data.title, ...(data.items || []).map((i) => (i.title || "") + " " + (i.text || ""))].join(" ");
+			if (type === "highlights") return [data.title, ...(data.items || []).map((i) => i.text || "")].join(" ");
+			if (type === "cta") return [data.text, data.label].join(" ");
+			return "";
+		})
+		.join(" ")
+		.replace(/[*_#>\x60\[\]()]/g, " ");
+	return text.split(/\s+/).filter(Boolean).length;
+}
+
 /** Bloques listos para enviar: sin datos de vista previa del editor. */
 export function serializeBlocks(blocks) {
 	return blocks.map(({ id, type, data }) => ({
@@ -79,6 +99,32 @@ export function serializeBlocks(blocks) {
 
 export default function BlockEditor({ blocks, onChange, errors, ctaOptions, mediaConfig, iconOptions = DEFAULT_ICONS }) {
 	const listRef = useRef(null);
+	const [previewIds, setPreviewIds] = useState(() => new Set());
+
+	const stats = useMemo(() => {
+		const words = countBlockWords(blocks);
+		const minutes = Math.max(1, Math.ceil(words / 200));
+		return { words, minutes };
+	}, [blocks]);
+
+	const allPreviewing = blocks.length > 0 && blocks.every((b) => previewIds.has(b.id));
+
+	const toggleBlockPreview = (id) => {
+		setPreviewIds((current) => {
+			const next = new Set(current);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	};
+
+	const toggleAllPreviews = () => {
+		if (allPreviewing) {
+			setPreviewIds(new Set());
+		} else {
+			setPreviewIds(new Set(blocks.map((b) => b.id)));
+		}
+	};
 
 	const focusBlock = (index) => {
 		requestAnimationFrame(() => {
@@ -93,11 +139,35 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 		focusBlock(index);
 	};
 
+	const duplicate = (index) => {
+		const source = blocks[index];
+		if (!source) return;
+		const clonedData = JSON.parse(JSON.stringify(source.data || {}));
+		const copy = {
+			...source,
+			id: uid(),
+			data: clonedData,
+		};
+		const next = [...blocks];
+		next.splice(index + 1, 0, copy);
+		onChange(next);
+		focusBlock(index + 1);
+	};
+
 	const update = (index, patch) => {
 		onChange(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)));
 	};
 
 	const remove = (index) => {
+		const removed = blocks[index];
+		if (removed) {
+			setPreviewIds((current) => {
+				if (!current.has(removed.id)) return current;
+				const next = new Set(current);
+				next.delete(removed.id);
+				return next;
+			});
+		}
 		onChange(blocks.filter((_, i) => i !== index));
 		focusBlock(Math.max(0, index - 1));
 	};
@@ -113,6 +183,30 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 
 	return (
 		<div className="space-y-3">
+			<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2 text-xs text-zinc-600 dark:border-white/10 dark:bg-zinc-900/60 dark:text-zinc-300">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<span>
+						<strong className="font-semibold text-zinc-900 dark:text-white">{blocks.length}</strong> {blocks.length === 1 ? "bloque" : "bloques"}
+					</span>
+					<span aria-hidden="true">·</span>
+					<span>
+						<strong className="font-semibold text-zinc-900 dark:text-white">{stats.words}</strong> palabras
+					</span>
+					<span aria-hidden="true">·</span>
+					<span>~{stats.minutes} min de lectura</span>
+				</div>
+				{blocks.length > 0 && (
+					<button
+						type="button"
+						onClick={toggleAllPreviews}
+						className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0B1F4B] shadow-2xs transition hover:border-[#1D6FE0] hover:text-[#1D6FE0] dark:border-white/15 dark:bg-zinc-800 dark:text-white"
+					>
+						{allPreviewing ? <PencilSquareIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+						{allPreviewing ? "Editar todos" : "Previsualizar todos"}
+					</button>
+				)}
+			</div>
+
 			{errors.blocks && (
 				<p className="text-sm text-red-600" role="alert">
 					{errors.blocks}
@@ -121,46 +215,80 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 
 			<ol ref={listRef} className="space-y-3" aria-label="Bloques del contenido">
 				{blocks.map((block, index) => {
-					const blockErrors = errorsWithPrefix(errors, `blocks.${index}.`);
-					const fieldError = (field) => errors[`blocks.${index}.${field}`];
+					const blockErrors = errorsWithPrefix(errors, "blocks." + index + ".");
+					const fieldError = (field) => errors["blocks." + index + "." + field];
+					const isPreview = previewIds.has(block.id);
 
 					return (
 						<li key={block.id}>
 							<section
 								data-block-card
 								tabIndex={-1}
-								aria-label={`Bloque ${index + 1}: ${LABELS[block.type]}`}
-								className={`rounded-xl border bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-famedic-light dark:bg-zinc-900 ${blockErrors.length ? "border-red-400" : "border-zinc-200 dark:border-white/10"}`}
+								aria-label={"Bloque " + (index + 1) + ": " + LABELS[block.type]}
+								className={
+									"rounded-xl border bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-famedic-light dark:bg-zinc-900 " +
+									(blockErrors.length ? "border-red-400" : isPreview ? "border-blue-200 bg-blue-50/15" : "border-zinc-200 dark:border-white/10")
+								}
 							>
-								<header className="mb-3 flex items-center justify-between gap-2">
-									<span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-										{index + 1}. {LABELS[block.type]}
-									</span>
+								<header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+									<div className="flex items-center gap-2">
+										<span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+											{index + 1}. {LABELS[block.type]}
+										</span>
+										{isPreview && (
+											<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-[#1D6FE0]">
+												Vista previa en vivo
+											</span>
+										)}
+									</div>
 									<div className="flex items-center gap-1">
-										<Button plain type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={`Subir bloque ${index + 1}`}>
+										<button
+											type="button"
+											onClick={() => toggleBlockPreview(block.id)}
+											aria-pressed={isPreview}
+											className={
+												"inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition " +
+												(isPreview
+													? "border-[#1D6FE0] bg-[#EEF4FF] text-[#0B1F4B]"
+													: "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-200")
+											}
+										>
+											{isPreview ? <PencilSquareIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+											{isPreview ? "Editar" : "Vista previa"}
+										</button>
+										<Button plain type="button" onClick={() => duplicate(index)} aria-label={"Duplicar bloque " + (index + 1)} title="Duplicar bloque">
+											<DocumentDuplicateIcon />
+										</Button>
+										<Button plain type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={"Subir bloque " + (index + 1)}>
 											<ArrowUpIcon />
 										</Button>
-										<Button plain type="button" onClick={() => move(index, 1)} disabled={index === blocks.length - 1} aria-label={`Bajar bloque ${index + 1}`}>
+										<Button plain type="button" onClick={() => move(index, 1)} disabled={index === blocks.length - 1} aria-label={"Bajar bloque " + (index + 1)}>
 											<ArrowDownIcon />
 										</Button>
-										<Button plain type="button" onClick={() => remove(index)} aria-label={`Eliminar bloque ${index + 1}`}>
+										<Button plain type="button" onClick={() => remove(index)} aria-label={"Eliminar bloque " + (index + 1)}>
 											<TrashIcon className="!text-red-600" />
 										</Button>
 									</div>
 								</header>
 
-								<BlockFields
-									block={block}
-									onData={(data) => update(index, { data: { ...block.data, ...data } })}
-									onMedia={(media) => update(index, { media, data: { ...block.data, media_id: media?.id ?? null } })}
-									fieldError={fieldError}
-									ctaOptions={ctaOptions}
-									mediaConfig={mediaConfig}
-									iconOptions={iconOptions}
-								/>
+								{isPreview ? (
+									<div className="rounded-xl border border-slate-100 bg-white p-4 shadow-2xs">
+										<BlockLivePreview block={block} compact />
+									</div>
+								) : (
+									<BlockFields
+										block={block}
+										onData={(data) => update(index, { data: { ...block.data, ...data } })}
+										onMedia={(media) => update(index, { media, data: { ...block.data, media_id: media?.id ?? null } })}
+										fieldError={fieldError}
+										ctaOptions={ctaOptions}
+										mediaConfig={mediaConfig}
+										iconOptions={iconOptions}
+									/>
+								)}
 
-								{errors[`blocks.${index}`] && (
-									<p className="mt-2 text-sm text-red-600">{errors[`blocks.${index}`]}</p>
+								{errors["blocks." + index] && (
+									<p className="mt-2 text-sm text-red-600">{errors["blocks." + index]}</p>
 								)}
 							</section>
 							<InsertMenu onInsert={(type) => insert(index + 1, type)} compact />
@@ -171,7 +299,7 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 
 			{blocks.length === 0 && (
 				<p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500">
-					El artículo aún no tiene contenido. Agrega tu primer bloque.
+					El artículo aún no tiene contenido. Agrega tu primer bloque o usa el generador completo con IA.
 				</p>
 			)}
 
@@ -179,7 +307,6 @@ export default function BlockEditor({ blocks, onChange, errors, ctaOptions, medi
 		</div>
 	);
 }
-
 function InsertMenu({ onInsert, compact = false }) {
 	const id = useId();
 

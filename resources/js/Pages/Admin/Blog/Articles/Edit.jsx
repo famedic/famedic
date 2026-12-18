@@ -3,8 +3,12 @@ import { router, useForm } from "@inertiajs/react";
 import {
 	ArrowLeftIcon,
 	ArrowTopRightOnSquareIcon,
+	ComputerDesktopIcon,
+	DevicePhoneMobileIcon,
 	EyeIcon,
+	SparklesIcon,
 	TrashIcon,
+	XMarkIcon,
 } from "@heroicons/react/16/solid";
 import AdminLayout from "@/Layouts/AdminLayout";
 import { Heading, Subheading } from "@/Components/Catalyst/heading";
@@ -15,18 +19,21 @@ import { Select } from "@/Components/Catalyst/select";
 import { Textarea } from "@/Components/Catalyst/textarea";
 import { Text } from "@/Components/Catalyst/text";
 import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
-import BlockEditor, { newBlock, serializeBlocks } from "../Components/BlockEditor";
+import HealthIcon from "@/Components/HealthEducation/HealthIcon";
+import BlockEditor, { countBlockWords, newBlock, serializeBlocks } from "../Components/BlockEditor";
+import BlockLivePreview from "../Components/BlockLivePreview";
 import ArticleAiAssistant from "../Components/ArticleAiAssistant";
 import MediaField from "../Components/MediaField";
 import SeoSocialPreview from "./SeoSocialPreview";
-import { slugify } from "../Components/utils";
+import FullArticleAiModal from "./FullArticleAiModal";
+import { slugify, uid } from "../Components/utils";
 
 export default function Edit(props) {
 	const { article } = props;
 
 	return (
-		<AdminLayout title={article ? `Editar: ${article.title || "Sin título"}` : "Nuevo artículo"}>
-			<ArticleForm key={article ? `${article.id}:${article.updated_at}` : "new"} {...props} />
+		<AdminLayout title={article ? "Editar: " + (article.title || "Sin título") : "Nuevo artículo"}>
+			<ArticleForm key={article ? article.id + ":" + article.updated_at : "new"} {...props} />
 		</AdminLayout>
 	);
 }
@@ -34,6 +41,10 @@ export default function Edit(props) {
 function ArticleForm({ article, initialTitle = "", categories, authors, ownAuthor, ctaOptions, mediaConfig, iconOptions, capabilities, aiAvailable }) {
 	const [tab, setTab] = useState("content");
 	const [previewKey, setPreviewKey] = useState(0);
+	const [previewViewport, setPreviewViewport] = useState("desktop");
+	const [previewSource, setPreviewSource] = useState("live");
+	const [fullAiOpen, setFullAiOpen] = useState(false);
+	const [aiDraftBanner, setAiDraftBanner] = useState(false);
 	const isNew = !article;
 	const isPublished = article?.status === "published";
 	const [slugTouched, setSlugTouched] = useState(!isNew);
@@ -57,7 +68,7 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 		action: "save",
 	});
 	const { data, setData, errors, processing, isDirty } = form;
-	const readingMinutes = useMemo(() => estimateReadingMinutes(data.blocks), [data.blocks]);
+	const readingMinutes = useMemo(() => Math.max(1, Math.ceil(countBlockWords(data.blocks) / 200)), [data.blocks]);
 
 	const submit = (action, options = {}) => {
 		form.transform((current) => {
@@ -109,6 +120,13 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 
 	const anyErrors = Object.keys(errors).length > 0;
 	const categoryName = categories.find((c) => String(c.value) === String(data.blog_category_id))?.label ?? "";
+	const selectedAuthorName =
+		(capabilities.manageAll
+			? authors.find((a) => String(a.value) === String(data.blog_author_profile_id))?.label
+			: null) ||
+		article?.author_name ||
+		ownAuthor?.name ||
+		"Equipo editorial Famedic";
 
 	const applyAiSuggestion = (field, value) => {
 		if (field === "append_paragraph") {
@@ -125,6 +143,39 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 		} else {
 			setData(field, value);
 		}
+	};
+
+	const applyFullAiDraft = (suggestion, mode = "replace") => {
+		const incomingBlocks = (suggestion.blocks || []).map((b) => ({
+			...b,
+			id: b.id || uid(),
+			media: null,
+		}));
+
+		setData((current) => {
+			const replace = mode === "replace";
+			const nextTitle = replace || !current.title.trim() ? suggestion.title || current.title : current.title;
+			const nextSlug = !current.slug.trim() || (!slugTouched && replace) ? slugify(nextTitle) : current.slug;
+			const nextExcerpt = replace || !current.excerpt.trim() ? suggestion.excerpt || current.excerpt : current.excerpt;
+			const nextSeoTitle = suggestion.seo_title && (replace || !current.seo_title.trim()) ? suggestion.seo_title : current.seo_title;
+			const nextSeoDescription =
+				suggestion.seo_description && (replace || !current.seo_description.trim())
+					? suggestion.seo_description
+					: current.seo_description;
+
+			return {
+				...current,
+				title: nextTitle,
+				slug: nextSlug,
+				excerpt: nextExcerpt,
+				seo_title: nextSeoTitle,
+				seo_description: nextSeoDescription,
+				blocks: replace ? incomingBlocks : [...current.blocks, ...incomingBlocks],
+			};
+		});
+
+		setAiDraftBanner(true);
+		setTab("content");
 	};
 
 	return (
@@ -147,22 +198,26 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 					</div>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					{article && !isDirty ? (
-						<a
-							href={article.preview_url}
-							target="_blank"
-							rel="noopener"
-							className="inline-flex items-center gap-2 rounded-lg border border-zinc-950/10 px-3 py-1.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-950/[2.5%] focus:outline-none focus-visible:ring-2 focus-visible:ring-famedic-light dark:border-white/15 dark:text-white [&>svg]:size-4 [&>svg]:text-zinc-500"
-						>
-							<EyeIcon />
-							Vista previa
-						</a>
-					) : (
-						<Button outline type="button" onClick={saveAndPreview} disabled={processing}>
-							<EyeIcon />
-							Guardar y previsualizar
-						</Button>
-					)}
+					<button
+						type="button"
+						onClick={() => setFullAiOpen(true)}
+						disabled={processing}
+						className="inline-flex items-center gap-1.5 rounded-lg border border-[#1D6FE0]/30 bg-gradient-to-r from-[#EEF4FF] to-blue-50 px-3 py-1.5 text-sm font-semibold text-[#0B1F4B] shadow-2xs transition hover:border-[#1D6FE0] hover:from-[#E3EEFF] hover:to-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-famedic-light disabled:opacity-50 dark:border-blue-400/30 dark:from-blue-950/60 dark:to-blue-900/40 dark:text-white"
+					>
+						<SparklesIcon className="size-4 text-[#1D6FE0]" />
+						Generar artículo completo con IA
+					</button>
+					<Button
+						outline
+						type="button"
+						onClick={() => {
+							setPreviewSource("live");
+							setTab("preview");
+						}}
+					>
+						<EyeIcon />
+						Vista previa en vivo
+					</Button>
 					<Button type="submit" outline={!isPublished} color="famedic" disabled={processing}>
 						{isPublished ? "Guardar y publicar cambios" : "Guardar borrador"}
 					</Button>
@@ -173,6 +228,23 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 					)}
 				</div>
 			</div>
+
+			{aiDraftBanner && (
+				<div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-[#EEF4FF] px-4 py-3 text-sm text-[#0B1F4B]">
+					<span className="inline-flex items-center gap-2 font-medium">
+						<SparklesIcon className="size-4 shrink-0 text-[#1D6FE0]" />
+						Borrador generado con IA — edita libremente cualquier bloque antes de guardar.
+					</span>
+					<button
+						type="button"
+						onClick={() => setAiDraftBanner(false)}
+						aria-label="Cerrar aviso"
+						className="rounded-md p-1 text-slate-500 hover:bg-blue-100 hover:text-[#0B1F4B]"
+					>
+						<XMarkIcon className="size-4" />
+					</button>
+				</div>
+			)}
 
 			{anyErrors && (
 				<div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
@@ -283,7 +355,7 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 							)}
 							{errors.slug && <p className="text-sm text-red-600">{errors.slug}</p>}
 						</div>
-						
+
 						<div className="space-y-1">
 							<label htmlFor="seo-title" className="block text-sm font-medium">
 								Título SEO
@@ -301,14 +373,123 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 							{errors.seo_description && <p className="text-sm text-red-600">{errors.seo_description}</p>}
 						</div>
 						<SeoSocialPreview data={data} />
-					
 					</div>
 
-					<div className={tab === "preview" ? "space-y-3" : "hidden"}>
-						{article ? (
-							<>
+					<div className={tab === "preview" ? "space-y-4" : "hidden"}>
+						<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-zinc-900">
+							<div className="flex flex-wrap items-center gap-2">
+								<div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-white/10 dark:bg-zinc-800">
+									<button
+										type="button"
+										onClick={() => setPreviewSource("live")}
+										className={"rounded-md px-2.5 py-1 text-xs font-semibold transition " + (previewSource === "live" ? "bg-[#0B1F4B] text-white" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300")}
+									>
+										Vista previa en vivo (sin guardar)
+									</button>
+									{article && (
+										<button
+											type="button"
+											onClick={() => setPreviewSource("server")}
+											className={"rounded-md px-2.5 py-1 text-xs font-semibold transition " + (previewSource === "server" ? "bg-[#0B1F4B] text-white" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300")}
+										>
+											Vista guardada del servidor
+										</button>
+									)}
+								</div>
+								{previewSource === "live" && (
+									<div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-white/10 dark:bg-zinc-800">
+										<button
+											type="button"
+											onClick={() => setPreviewViewport("desktop")}
+											className={"inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition " + (previewViewport === "desktop" ? "bg-[#EEF4FF] text-[#0B1F4B]" : "text-zinc-500 hover:text-zinc-800")}
+										>
+											<ComputerDesktopIcon className="size-3.5" />
+											Escritorio
+										</button>
+										<button
+											type="button"
+											onClick={() => setPreviewViewport("mobile")}
+											className={"inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition " + (previewViewport === "mobile" ? "bg-[#EEF4FF] text-[#0B1F4B]" : "text-zinc-500 hover:text-zinc-800")}
+										>
+											<DevicePhoneMobileIcon className="size-3.5" />
+											Móvil
+										</button>
+									</div>
+								)}
+							</div>
+							<div className="flex flex-wrap items-center gap-2">
+								{article && !isDirty ? (
+									<a
+										href={article.preview_url}
+										target="_blank"
+										rel="noopener"
+										className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+									>
+										Abrir vista previa guardada
+										<ArrowTopRightOnSquareIcon className="size-3.5" />
+									</a>
+								) : (
+									<Button outline type="button" onClick={saveAndPreview} disabled={processing}>
+										Guardar y abrir en pestaña nueva
+									</Button>
+								)}
+							</div>
+						</div>
+
+						{previewSource === "live" ? (
+							<div className="flex justify-center rounded-2xl border border-zinc-200 bg-slate-100/70 p-4 sm:p-6 dark:border-white/10 dark:bg-zinc-950/60">
+								<div
+									className={
+										"w-full rounded-2xl border border-slate-200 bg-white shadow-sm transition-all " +
+										(previewViewport === "mobile" ? "max-w-[390px] px-4 py-6" : "max-w-3xl px-6 py-8 sm:px-10")
+									}
+								>
+									<article className="space-y-6">
+										<p className="text-xs font-medium text-slate-400">
+											Educación en Salud {categoryName ? "› " + categoryName : ""}
+										</p>
+										<header className="space-y-3">
+											{categoryName && (
+												<span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#1D6FE0]">
+													{categoryName}
+												</span>
+											)}
+											<h1
+												className={
+													"font-poppins font-extrabold leading-tight text-[#0B1F4B] " +
+													(previewViewport === "mobile" ? "text-2xl" : "text-3xl sm:text-4xl")
+												}
+											>
+												{data.title.trim() || "Título de tu artículo"}
+											</h1>
+											{data.excerpt.trim() && <p className="text-base leading-relaxed text-slate-600 sm:text-lg">{data.excerpt}</p>}
+											<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 sm:text-sm">
+												<span className="inline-flex items-center gap-1">
+													<HealthIcon name="clock" className="size-4 text-[#1D6FE0]" />
+													{readingMinutes} min de lectura
+												</span>
+												<span>
+													Por <strong className="font-semibold text-[#0B1F4B]">{selectedAuthorName}</strong>
+												</span>
+											</div>
+										</header>
+
+										{data.cover_media?.url && (
+											<img
+												src={data.cover_media.url}
+												alt={data.cover_alt || ""}
+												className="aspect-[16/8] w-full rounded-2xl bg-slate-100 object-cover shadow-[0_14px_40px_rgba(15,60,130,0.10)]"
+											/>
+										)}
+
+										<BlockLivePreview blocks={data.blocks} />
+									</article>
+								</div>
+							</div>
+						) : article ? (
+							<div className="space-y-3">
 								<div className="flex flex-wrap items-center justify-between gap-2">
-									<Text>{isDirty ? "Tienes cambios sin guardar: la vista previa muestra la última versión guardada." : "Así se verá el artículo en el sitio."}</Text>
+									<Text>{isDirty ? "Tienes cambios sin guardar: la vista previa del servidor muestra la última versión guardada." : "Así se verá el artículo en el sitio."}</Text>
 									<Button outline type="button" onClick={() => submit("save", { onSuccess: () => setPreviewKey((k) => k + 1) })} disabled={processing}>
 										Guardar y actualizar vista previa
 									</Button>
@@ -316,10 +497,8 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 								{tab === "preview" && (
 									<iframe key={previewKey} title="Vista previa del artículo" src={article.preview_url} className="h-[80vh] w-full rounded-xl border border-zinc-200 bg-white dark:border-white/10" />
 								)}
-							</>
-						) : (
-							<Text>Guarda el borrador para ver la vista previa.</Text>
-						)}
+							</div>
+						) : null}
 					</div>
 				</div>
 
@@ -439,6 +618,18 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 				</aside>
 			</div>
 
+			<FullArticleAiModal
+				open={fullAiOpen}
+				onClose={() => setFullAiOpen(false)}
+				articleId={article?.id ?? null}
+				currentTitle={data.title}
+				categoryName={categoryName}
+				ctaOptions={ctaOptions}
+				hasExistingBlocks={data.blocks.length > 0}
+				aiAvailable={aiAvailable}
+				onApply={applyFullAiDraft}
+			/>
+
 			<DeleteConfirmationModal
 				isOpen={confirmUnpublish}
 				close={() => setConfirmUnpublish(false)}
@@ -460,22 +651,6 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 			/>
 		</form>
 	);
-}
-
-/** Estimación en el navegador (≈200 palabras por minuto), igual que el servidor. */
-function estimateReadingMinutes(blocks = []) {
-	const text = blocks
-		.map(({ type, data = {} }) => {
-			if (type === "paragraph" || type === "heading" || type === "quote") return data.text || "";
-			if (type === "list") return (data.items || []).join(" ");
-			if (type === "steps") return [data.title, ...(data.items || []).map((i) => (i.title || "") + " " + (i.text || ""))].join(" ");
-			if (type === "highlights") return [data.title, ...(data.items || []).map((i) => i.text || "")].join(" ");
-			return "";
-		})
-		.join(" ")
-		.replace(/[*_#>`\[\]()]/g, " ");
-	const words = text.split(/\s+/).filter(Boolean).length;
-	return Math.max(1, Math.ceil(words / 200));
 }
 
 function Panel({ title, children }) {

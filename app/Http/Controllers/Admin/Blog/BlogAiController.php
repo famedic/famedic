@@ -90,6 +90,47 @@ class BlogAiController extends Controller
         return $this->respond(fn () => $this->assistant->article($data));
     }
 
+    public function fullArticle(Request $request): JsonResponse
+    {
+        abort_unless(BlogAccess::canAccess($request->user()), 403);
+
+        $data = $request->validate([
+            'topic' => ['required', 'string', 'min:3', 'max:220'],
+            'category_name' => ['nullable', 'string', 'max:120'],
+            'audience' => ['nullable', Rule::in(BlogAiAssistant::FULL_ARTICLE_AUDIENCES)],
+            'tone' => ['nullable', Rule::in(BlogAiAssistant::FULL_ARTICLE_TONES)],
+            'length' => ['nullable', Rule::in(BlogAiAssistant::FULL_ARTICLE_LENGTHS)],
+            'anti_ai_rules' => ['nullable', 'array'],
+            'anti_ai_rules.*' => [Rule::in(BlogAiAssistant::ANTI_AI_RULES)],
+            'include_blocks' => ['nullable', 'array'],
+            'include_blocks.*' => [Rule::in(BlogAiAssistant::INCLUDE_BLOCKS)],
+            'editor_notes' => ['nullable', 'string', 'max:2000'],
+            'product' => ['nullable', 'array'],
+            'product.kind' => ['nullable', 'string', 'max:60'],
+            'product.value' => ['nullable', 'max:120'],
+            'product.id' => ['nullable', 'integer'],
+            'product.brand' => ['nullable', 'string', 'max:60'],
+            'product.category_id' => ['nullable', 'integer'],
+            'product.link_id' => ['nullable', 'integer'],
+            'product.path' => ['nullable', 'string', 'max:255'],
+            'product.slug' => ['nullable', 'string', 'max:160'],
+            'product.label' => ['nullable', 'string', 'max:200'],
+            'product.meta' => ['nullable', 'string', 'max:200'],
+            'product.url' => ['nullable', 'string', 'max:255'],
+            'product.href' => ['nullable', 'string', 'max:255'],
+            'product.target' => ['nullable', 'array'],
+            'article_id' => ['nullable', 'integer', 'exists:blog_articles,id'],
+        ]);
+
+        if (! empty($data['article_id'])) {
+            $this->authorize('update', BlogArticle::findOrFail((int) $data['article_id']));
+        } else {
+            $this->authorize('create', BlogArticle::class);
+        }
+
+        return $this->respond(fn () => $this->assistant->fullArticle($data));
+    }
+
     private function respond(callable $callback): JsonResponse
     {
         try {
