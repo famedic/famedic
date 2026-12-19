@@ -8,10 +8,38 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BlogArticle extends Model
 {
     use HasFactory;
+
+    public const COMMENTS_MODE_INHERIT = 'inherit';
+
+    public const COMMENTS_MODE_ENABLED = 'enabled';
+
+    public const COMMENTS_MODE_DISABLED = 'disabled';
+
+    public const COMMENTS_MODE_HIDDEN = 'hidden';
+
+    public const COMMENTS_MODES = [
+        self::COMMENTS_MODE_INHERIT,
+        self::COMMENTS_MODE_ENABLED,
+        self::COMMENTS_MODE_DISABLED,
+        self::COMMENTS_MODE_HIDDEN,
+    ];
+
+    public const REACTIONS_MODE_INHERIT = 'inherit';
+
+    public const REACTIONS_MODE_ENABLED = 'enabled';
+
+    public const REACTIONS_MODE_DISABLED = 'disabled';
+
+    public const REACTIONS_MODES = [
+        self::REACTIONS_MODE_INHERIT,
+        self::REACTIONS_MODE_ENABLED,
+        self::REACTIONS_MODE_DISABLED,
+    ];
 
     protected $guarded = [];
 
@@ -104,5 +132,15 @@ class BlogArticle extends Model
     public function publishedBy(): BelongsTo
     {
         return $this->belongsTo(Administrator::class, 'published_by_administrator_id');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(BlogComment::class, 'blog_article_id');
+    }
+
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(BlogArticleReaction::class, 'blog_article_id');
     }
 }

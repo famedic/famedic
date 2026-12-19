@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Blog\BlogCommunityController;
 use App\Http\Controllers\Blog\BlogController;
 use App\Http\Controllers\Blog\BlogLocalMediaController;
 use App\Http\Controllers\Blog\BlogSearchController;
@@ -43,6 +44,14 @@ Route::prefix('educacion-en-salud')->name('blog.')->group(function () use ($slug
         ->name('newsletter.resubscribe');
     Route::get('/categoria/{slug}', [BlogController::class, 'category'])->where('slug', $slug)->name('category');
     Route::get('/autor/{slug}', [BlogController::class, 'author'])->where('slug', $slug)->name('author');
+    Route::post('/{slug}/reacciones', [BlogCommunityController::class, 'toggleReaction'])
+        ->where('slug', $slug)
+        ->middleware('throttle:health-education-reactions')
+        ->name('articles.reactions.toggle');
+    Route::post('/{slug}/comentarios', [BlogCommunityController::class, 'storeComment'])
+        ->where('slug', $slug)
+        ->middleware('throttle:health-education-comments')
+        ->name('articles.comments.store');
     Route::get('/{slug}', [BlogController::class, 'show'])->where('slug', $slug)->name('show');
 });
 

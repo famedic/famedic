@@ -3,6 +3,7 @@ import { Link } from "@inertiajs/react";
 import { EyeIcon } from "@heroicons/react/20/solid";
 import FamedicLayout from "@/Layouts/FamedicLayout";
 import BlockRenderer from "@/Components/Blog/BlockRenderer";
+import ArticleCommunity from "@/Components/HealthEducation/ArticleCommunity";
 import HealthIcon from "@/Components/HealthEducation/HealthIcon";
 import {
 	ArticleMeta,
@@ -16,7 +17,7 @@ import {
 	TopicPill,
 } from "@/Components/HealthEducation/Parts";
 
-export default function HealthEducationShow({ article, related = [], topics = [], home, preview, meta_title }) {
+export default function HealthEducationShow({ article, related = [], topics = [], home, preview, meta_title, community }) {
 	const hasOwnCta = (article.blocks || []).some((block) => block.type === "cta");
 
 	return (
@@ -84,6 +85,8 @@ export default function HealthEducationShow({ article, related = [], topics = []
 						)}
 
 						<BlockRenderer blocks={article.blocks} />
+
+						<ArticleCommunity articleSlug={article.slug} community={community} preview={Boolean(preview)} />
 
 						{!hasOwnCta && home?.article_cta_href && (
 							<BottomCta title={home.article_cta_title} text={home.article_cta_text} button={home.article_cta_button} href={home.article_cta_href} />

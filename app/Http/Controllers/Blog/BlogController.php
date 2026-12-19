@@ -8,6 +8,7 @@ use App\Models\BlogAuthorProfile;
 use App\Models\BlogCategory;
 use App\Models\BlogSearchLog;
 use App\Models\BlogSlugRedirect;
+use App\Services\Blog\BlogCommunityService;
 use App\Services\Blog\BlogPresenter;
 use App\Services\Blog\BlogSeo;
 use App\Services\Blog\BlogSlugs;
@@ -33,6 +34,7 @@ class BlogController extends Controller
         private readonly HealthEducationHome $home,
         private readonly HealthEducationSearchService $searchService,
         private readonly NewsletterViewer $newsletterViewer,
+        private readonly BlogCommunityService $community,
     ) {}
 
     /**
@@ -237,6 +239,11 @@ class BlogController extends Controller
             'topics' => $this->topicsList(),
             'home' => $this->home->present(),
             'newsletterViewer' => $this->newsletterViewer->for(request()->user()),
+            'community' => $this->community->presentForArticle(
+                $article,
+                request()->user(),
+                request()->cookie(BlogCommunityService::VISITOR_COOKIE),
+            ),
             ...$this->seo->forArticle($article, $preview),
         ];
 

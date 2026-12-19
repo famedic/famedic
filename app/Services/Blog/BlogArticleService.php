@@ -109,6 +109,8 @@ class BlogArticleService
                 'content' => ['version' => 1, 'blocks' => $blocks],
                 'seo_title' => $this->nullableTrim($input['seo_title'] ?? null),
                 'seo_description' => $this->nullableTrim($input['seo_description'] ?? null),
+                'comments_mode' => $input['comments_mode'] ?? ($article->comments_mode ?: BlogArticle::COMMENTS_MODE_INHERIT),
+                'reactions_mode' => $input['reactions_mode'] ?? ($article->reactions_mode ?: BlogArticle::REACTIONS_MODE_INHERIT),
                 'updated_by_administrator_id' => $administrator->id,
             ]);
 

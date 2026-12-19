@@ -3,10 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Enums\LaboratoryBrand;
+use App\Models\BlogComment;
 use App\Services\NotificationService;
 use App\Services\Tracking\Tracking;
 use App\Services\UserPurchases\PendingPurchasesQuery;
 use App\Support\AppEnvironmentLabel;
+use App\Support\Blog\BlogAccess;
 use App\Support\FamedicPublicContactConfig;
 use App\Support\MockEfevooPaymentSupport;
 use Illuminate\Http\Request;
@@ -55,6 +57,9 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'blogPendingCommentsCount' => fn () => $request->is('admin/blog*') && BlogAccess::canManageAll($request->user())
+                ? BlogComment::query()->where('status', BlogComment::STATUS_PENDING)->count()
+                : 0,
             'auth' => [
                 'user' => $request->user()
                     ? [

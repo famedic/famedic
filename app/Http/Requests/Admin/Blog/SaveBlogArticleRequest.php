@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin\Blog;
 
+use App\Models\BlogArticle;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validación de forma (tipos y longitudes). La autorización se aplica en el
@@ -28,6 +30,8 @@ class SaveBlogArticleRequest extends FormRequest
             'blog_category_id' => ['nullable', 'integer'],
             'seo_title' => ['nullable', 'string', 'max:70'],
             'seo_description' => ['nullable', 'string', 'max:170'],
+            'comments_mode' => ['nullable', 'string', Rule::in(BlogArticle::COMMENTS_MODES)],
+            'reactions_mode' => ['nullable', 'string', Rule::in(BlogArticle::REACTIONS_MODES)],
             'blocks' => ['nullable', 'array', 'max:200'],
             'published_at' => ['nullable', 'date'],
             'action' => ['nullable', 'in:save,publish'],

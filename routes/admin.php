@@ -6,17 +6,18 @@ use App\Http\Controllers\Admin\ActiveCampaignOperationsController;
 use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
+use App\Http\Controllers\Admin\Blog\BlogAiController;
 use App\Http\Controllers\Admin\Blog\BlogArticleController;
 use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
 use App\Http\Controllers\Admin\Blog\BlogCategoryController;
+use App\Http\Controllers\Admin\Blog\BlogCommunityController;
 use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
-use App\Http\Controllers\Admin\Blog\BlogAiController;
 use App\Http\Controllers\Admin\Blog\BlogMediaController;
 use App\Http\Controllers\Admin\Blog\BlogMediaLibraryController;
+use App\Http\Controllers\Admin\Blog\BlogSearchAnalyticsController;
 use App\Http\Controllers\Admin\Blog\HealthEducationHomeController;
 use App\Http\Controllers\Admin\Blog\NewsletterEmailTemplateController;
 use App\Http\Controllers\Admin\Blog\NewsletterSubscriberController;
-use App\Http\Controllers\Admin\Blog\BlogSearchAnalyticsController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
 use App\Http\Controllers\Admin\ConfigMonitorController;
@@ -27,8 +28,8 @@ use App\Http\Controllers\Admin\CouponConceptController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CouponCreationOtpController;
 use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\CustomerTaxProfileController;
 use App\Http\Controllers\Admin\CustomerReferralController;
+use App\Http\Controllers\Admin\CustomerTaxProfileController;
 use App\Http\Controllers\Admin\DocumentationController;
 use App\Http\Controllers\Admin\EfevooTokenController;
 use App\Http\Controllers\Admin\EmailSimulatorController;
@@ -164,6 +165,12 @@ Route::prefix('admin')->middleware([
 
             // Analítica de búsquedas de Educación en Salud.
             Route::get('search-analytics', [BlogSearchAnalyticsController::class, 'index'])->name('search-analytics.index');
+
+            // Comunidad: comentarios, reacciones y moderación.
+            Route::get('comments', [BlogCommunityController::class, 'index'])->name('comments.index');
+            Route::put('comments/settings', [BlogCommunityController::class, 'updateSettings'])->name('comments.settings.update');
+            Route::patch('comments/{comment}', [BlogCommunityController::class, 'update'])->name('comments.update');
+            Route::delete('comments/{comment}', [BlogCommunityController::class, 'destroy'])->name('comments.destroy');
 
             // Plantillas de correo del boletín por temporada.
             Route::get('newsletter-emails', [NewsletterEmailTemplateController::class, 'index'])->name('newsletter-emails.index');

@@ -63,6 +63,8 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 		blog_category_id: article?.blog_category_id ?? "",
 		seo_title: article?.seo_title ?? "",
 		seo_description: article?.seo_description ?? "",
+		comments_mode: article?.comments_mode ?? "inherit",
+		reactions_mode: article?.reactions_mode ?? "inherit",
 		blocks: article?.blocks ?? [],
 		published_at: article?.published_at ?? "",
 		action: "save",
@@ -613,6 +615,42 @@ function ArticleForm({ article, initialTitle = "", categories, authors, ownAutho
 									<span className="block text-xs text-zinc-500">Tus artículos se publican con tu perfil de escritor.</span>
 								</p>
 							)}
+						</div>
+					</Panel>
+
+					<Panel title="Comunidad">
+						<div className="space-y-1">
+							<label htmlFor="article-comments-mode" className="block text-sm font-medium">
+								Comentarios en este artículo
+							</label>
+							<Select
+								id="article-comments-mode"
+								value={data.comments_mode || "inherit"}
+								invalid={Boolean(errors.comments_mode)}
+								onChange={(e) => setData("comments_mode", e.target.value)}
+							>
+								<option value="inherit">Usar configuración global</option>
+								<option value="enabled">Activos</option>
+								<option value="disabled">Desactivados (solo lectura)</option>
+								<option value="hidden">Ocultos</option>
+							</Select>
+							{errors.comments_mode && <p className="text-sm text-red-600">{errors.comments_mode}</p>}
+						</div>
+						<div className="space-y-1">
+							<label htmlFor="article-reactions-mode" className="block text-sm font-medium">
+								Reacciones en este artículo
+							</label>
+							<Select
+								id="article-reactions-mode"
+								value={data.reactions_mode || "inherit"}
+								invalid={Boolean(errors.reactions_mode)}
+								onChange={(e) => setData("reactions_mode", e.target.value)}
+							>
+								<option value="inherit">Usar configuración global</option>
+								<option value="enabled">Activas</option>
+								<option value="disabled">Desactivadas</option>
+							</Select>
+							{errors.reactions_mode && <p className="text-sm text-red-600">{errors.reactions_mode}</p>}
 						</div>
 					</Panel>
 				</aside>

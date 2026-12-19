@@ -12,13 +12,13 @@ use App\Models\BlogCategory;
 use App\Models\BlogHomeSetting;
 use App\Services\Blog\BlogArticleService;
 use App\Services\Blog\BlogAuthorProfiles;
+use App\Services\Blog\BlogContentRenderer;
+use App\Services\Blog\BlogContentValidator;
 use App\Services\Blog\BlogCtaDestinations;
 use App\Services\Blog\BlogMediaService;
 use App\Services\Blog\BlogPresenter;
 use App\Support\Blog\BlogAccess;
 use App\Support\Blog\HealthEducationIcons;
-use App\Services\Blog\BlogContentRenderer;
-use App\Services\Blog\BlogContentValidator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -347,6 +347,8 @@ class BlogArticleController extends Controller
             'blog_category_id' => $article->blog_category_id,
             'seo_title' => $article->seo_title ?? '',
             'seo_description' => $article->seo_description ?? '',
+            'comments_mode' => $article->comments_mode ?: BlogArticle::COMMENTS_MODE_INHERIT,
+            'reactions_mode' => $article->reactions_mode ?: BlogArticle::REACTIONS_MODE_INHERIT,
             'blocks' => collect($blocks)->map(function (array $block) use ($mediaById) {
                 $mediaId = $block['data']['media_id'] ?? null;
 
