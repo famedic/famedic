@@ -135,7 +135,7 @@ export function SectionHeader({ id, title, linkHref, linkLabel }) {
 }
 
 /** Tarjeta azul marino con ilustración (CTA). */
-export function NavyCtaCard({ title, text, button, href, illustration = "clipboard", className = "" }) {
+export function NavyCtaCard({ title, text, button, href, illustration = "clipboard", className = "", ctaPosition }) {
 	return (
 		<div className={clsx("relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B3B8C] to-[#0A2A66] p-6 text-white shadow-lg", className)}>
 			<div className="relative z-10 space-y-2">
@@ -145,6 +145,8 @@ export function NavyCtaCard({ title, text, button, href, illustration = "clipboa
 			{href && (
 				<Link
 					href={href}
+					data-blog-cta-position={ctaPosition || undefined}
+					data-blog-cta-label={button || title}
 					className="relative z-10 inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B1F4B] shadow hover:bg-blue-50"
 				>
 					{button}

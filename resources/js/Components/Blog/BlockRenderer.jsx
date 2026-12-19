@@ -332,6 +332,8 @@ function CtaBlock({ block }) {
 				href={block.href}
 				className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-[#165cc0] focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
 				data-blog-cta={block.target_type}
+				data-blog-cta-position="block_cta"
+				data-blog-cta-label={block.label}
 			>
 				{block.label}
 				<HealthIcon name="arrow-right" className="size-4" strokeWidth={2} />

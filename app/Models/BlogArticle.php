@@ -139,6 +139,11 @@ class BlogArticle extends Model
         return $this->hasMany(BlogComment::class, 'blog_article_id');
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(BlogArticleEvent::class, 'blog_article_id');
+    }
+
     public function reactions(): HasMany
     {
         return $this->hasMany(BlogArticleReaction::class, 'blog_article_id');

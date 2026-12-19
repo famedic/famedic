@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
 use App\Http\Controllers\Admin\Blog\BlogAiController;
+use App\Http\Controllers\Admin\Blog\BlogAnalyticsController;
 use App\Http\Controllers\Admin\Blog\BlogArticleController;
 use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
 use App\Http\Controllers\Admin\Blog\BlogCategoryController;
@@ -162,6 +163,10 @@ Route::prefix('admin')->middleware([
             Route::get('subscribers/export', [NewsletterSubscriberController::class, 'export'])->name('subscribers.export');
             Route::patch('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'update'])->name('subscribers.update');
             Route::delete('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
+
+            // Analítica interna de Educación en Salud.
+            Route::get('analytics', [BlogAnalyticsController::class, 'index'])->name('analytics.index');
+            Route::get('analytics/export', [BlogAnalyticsController::class, 'export'])->name('analytics.export');
 
             // Analítica de búsquedas de Educación en Salud.
             Route::get('search-analytics', [BlogSearchAnalyticsController::class, 'index'])->name('search-analytics.index');

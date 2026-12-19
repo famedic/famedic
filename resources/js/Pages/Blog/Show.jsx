@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@inertiajs/react";
 import { EyeIcon } from "@heroicons/react/20/solid";
 import FamedicLayout from "@/Layouts/FamedicLayout";
 import BlockRenderer from "@/Components/Blog/BlockRenderer";
+import ArticleAnalyticsTracker from "@/Components/HealthEducation/ArticleAnalyticsTracker";
 import ArticleCommunity from "@/Components/HealthEducation/ArticleCommunity";
 import HealthIcon from "@/Components/HealthEducation/HealthIcon";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/Components/HealthEducation/Parts";
 
 export default function HealthEducationShow({ article, related = [], topics = [], home, preview, meta_title, community }) {
+	const articleRef = useRef(null);
 	const hasOwnCta = (article.blocks || []).some((block) => block.type === "cta");
 
 	return (
@@ -44,7 +46,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 				/>
 
 				<div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-					<article className="min-w-0 space-y-7">
+					<article ref={articleRef} className="min-w-0 space-y-7">
 						<header className="space-y-4">
 							<TopicPill category={article.category} />
 							<h1 className="font-poppins text-3xl font-extrabold leading-tight text-[#0B1F4B] sm:text-[2.6rem]">{article.title}</h1>
@@ -119,6 +121,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 							button={home.sidebar_cta_button}
 							href={route("blog.topics")}
 							illustration={article.category?.icon === "brain" ? "brain" : "clipboard"}
+							ctaPosition="sidebar_cta"
 							className="min-h-[13rem]"
 						/>
 
@@ -133,6 +136,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 					</aside>
 				</div>
 			</div>
+			<ArticleAnalyticsTracker articleSlug={article.slug} preview={Boolean(preview)} articleRef={articleRef} />
 			<QuickSearchModal topics={topics} placeholder={home?.search_placeholder} />
 		</FamedicLayout>
 	);
@@ -140,7 +144,7 @@ export default function HealthEducationShow({ article, related = [], topics = []
 
 function RelatedCard({ article }) {
 	return (
-		<Link href={article.url} className="group flex gap-3 rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm transition hover:shadow-md">
+		<Link href={article.url} data-blog-cta-position="related_article" data-blog-cta-label={article.title} className="group flex gap-3 rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm transition hover:shadow-md">
 			{article.cover ? (
 				<img src={article.cover.url} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-xl object-cover" />
 			) : (
@@ -172,7 +176,7 @@ export function BottomCta({ title, text, button, href, icon = "calendar" }) {
 					{text && <p className="text-sm text-slate-600">{text}</p>}
 				</div>
 			</div>
-			<Link href={href} className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#165cc0]">
+			<Link href={href} data-blog-cta-position="article_cta" data-blog-cta-label={button || title} className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#165cc0]">
 				{button}
 				<HealthIcon name="arrow-right" className="size-4" strokeWidth={2} />
 			</Link>
