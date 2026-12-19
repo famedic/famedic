@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
 use App\Http\Controllers\Admin\Blog\BlogCategoryController;
 use App\Http\Controllers\Admin\Blog\BlogCommunityController;
 use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
+use App\Http\Controllers\Admin\Blog\BlogDashboardController;
 use App\Http\Controllers\Admin\Blog\BlogMediaController;
 use App\Http\Controllers\Admin\Blog\BlogMediaLibraryController;
 use App\Http\Controllers\Admin\Blog\BlogSearchAnalyticsController;
@@ -144,7 +145,7 @@ Route::prefix('admin')->middleware([
 
         // Blog: autorización por políticas (BlogArticlePolicy, etc.) en cada acción.
         Route::prefix('blog')->name('blog.')->group(function () {
-            Route::redirect('/', '/admin/blog/articles')->name('index');
+            Route::get('/', [BlogDashboardController::class, 'index'])->name('dashboard');
 
             Route::get('articles', [BlogArticleController::class, 'index'])->name('articles.index');
             Route::get('articles/create', [BlogArticleController::class, 'create'])->name('articles.create');

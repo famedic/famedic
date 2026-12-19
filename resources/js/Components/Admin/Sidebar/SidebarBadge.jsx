@@ -21,6 +21,10 @@ const VARIANTS = {
 			"border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-400/30 dark:bg-violet-500/10 dark:text-violet-300",
 		label: "AI",
 	},
+	warning: {
+		className:
+			"border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300",
+	},
 };
 
 /**

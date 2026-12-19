@@ -224,40 +224,46 @@ class EnsureUserHasAdminAccount
             fn (array $item) => ! empty($item['url']) || ! empty($item['items'])
         ));
 
+        $blogRoute = (string) Route::currentRouteName();
+        $blogRouteIs = fn (string ...$prefixes): bool => collect($prefixes)
+            ->contains(fn (string $prefix) => $prefix === $blogRoute || str_starts_with($blogRoute, $prefix));
+        $blogManageAll = BlogAccess::canManageAll($request->user());
+        $blogPendingComments = $blogManageAll && str_starts_with($blogRoute, 'admin.blog.')
+            ? \App\Models\BlogComment::query()->where('status', \App\Models\BlogComment::STATUS_PENDING)->count()
+            : 0;
+
+        // Educación en Salud: navegación agrupada (Resumen, Contenido, Home / Banners, Comunidad y Boletín, Analítica).
         $blogNavItem = BlogAccess::canAccess($request->user()) ? [
             'label' => 'Educación en Salud',
             'icon' => 'NewspaperIcon',
             'items' => array_values(array_filter([
                 [
-                    'label' => 'Artículos',
-                    'url' => route('admin.blog.articles.index'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.articles.'),
+                    'label' => 'Resumen',
+                    'url' => route('admin.blog.dashboard'),
+                    'current' => $blogRoute === 'admin.blog.dashboard',
                 ],
-                BlogAccess::canManageAll($request->user()) ? [
+                [
+                    'label' => 'Contenido',
+                    'url' => route('admin.blog.articles.index'),
+                    'current' => $blogRouteIs('admin.blog.articles.', 'admin.blog.categories.', 'admin.blog.authors.', 'admin.blog.profile'),
+                ],
+                $blogManageAll ? [
                     'label' => 'Home / Banners',
                     'url' => route('admin.blog.home.edit'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.home.'),
+                    'current' => $blogRouteIs('admin.blog.home.'),
                 ] : null,
-                BlogAccess::canManageAll($request->user()) ? [
-                    'label' => 'Suscriptores del boletín',
-                    'url' => route('admin.blog.subscribers.index'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.subscribers.'),
+                $blogManageAll ? array_filter([
+                    'label' => 'Comunidad y Boletín',
+                    'url' => route('admin.blog.comments.index'),
+                    'current' => $blogRouteIs('admin.blog.comments.', 'admin.blog.subscribers.', 'admin.blog.newsletter-emails.'),
+                    'badge' => $blogPendingComments > 0 ? (string) $blogPendingComments : null,
+                    'badge_variant' => $blogPendingComments > 0 ? 'warning' : null,
+                ], fn ($value) => $value !== null) : null,
+                $blogManageAll ? [
+                    'label' => 'Analítica',
+                    'url' => route('admin.blog.analytics.index'),
+                    'current' => $blogRouteIs('admin.blog.analytics.', 'admin.blog.search-analytics.'),
                 ] : null,
-                BlogAccess::canManageCategories($request->user()) ? [
-                    'label' => 'Temas / Categorías',
-                    'url' => route('admin.blog.categories.index'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.categories.'),
-                ] : null,
-                BlogAccess::canManageAll($request->user()) ? [
-                    'label' => 'Escritores',
-                    'url' => route('admin.blog.authors.index'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.authors.'),
-                ] : [
-                    'label' => 'Mi perfil público',
-                    'url' => route('admin.blog.profile'),
-                    'current' => str_starts_with((string) Route::currentRouteName(), 'admin.blog.authors.')
-                        || Route::currentRouteName() === 'admin.blog.profile',
-                ],
             ])),
         ] : null;
 
@@ -356,7 +362,7 @@ class EnsureUserHasAdminAccount
                 'label' => 'Jobs ActiveCampaign',
                 'url' => route('admin.activecampaign-jobs.index'),
                 'current' => Route::currentRouteName() === 'admin.activecampaign-jobs.index',
-            ] : null,
+                ] : null,
             $request->user()->administrator->hasPermissionTo('laboratory-notifications.monitor') ? [
                 'label' => 'Monitor de notificaciones',
                 'url' => route('admin.laboratory-notifications-monitor.index'),
