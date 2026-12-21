@@ -259,6 +259,22 @@ class ActiveCampaignDispatchService
         Log::info('AC Dispatch: skipped', array_merge($this->logContext($dispatch), [
             'reason' => $reason,
         ]));
+
+        app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class)->recordSkipped(
+            $reason ?: 'skipped',
+            [
+                'correlation_id' => $dispatch->idempotency_key,
+                'business_event' => $dispatch->event_type,
+                'origin' => 'outbox_dispatch',
+                'entity_type' => $dispatch->entity_type,
+                'entity_id' => $dispatch->entity_id,
+                'user_id' => $dispatch->user_id,
+                'customer_id' => $dispatch->customer_id,
+                'dispatch_id' => $dispatch->id,
+                'cart_id' => $dispatch->entity_type === 'cart' ? $dispatch->entity_id : null,
+                'idempotency_key' => 'skip:dispatch:'.$dispatch->id.':'.($reason ?: 'skipped'),
+            ]
+        );
     }
 
     /**

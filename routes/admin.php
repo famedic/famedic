@@ -348,6 +348,8 @@ Route::prefix('admin')->middleware([
         Route::get('logs-general/download', [LogsGeneralController::class, 'download'])->name('logs-general.download');
         Route::get('failed-jobs', [FailedJobsController::class, 'index'])->name('failed-jobs.index');
         Route::get('activecampaign-jobs', [ActiveCampaignJobsController::class, 'index'])->name('activecampaign-jobs.index');
+        Route::get('active-campaign-monitor', [\App\Http\Controllers\Admin\ActiveCampaignMonitorController::class, 'index'])->name('active-campaign-monitor.index');
+        Route::get('active-campaign-monitor/export', [\App\Http\Controllers\Admin\ActiveCampaignMonitorController::class, 'export'])->name('active-campaign-monitor.export');
 
         // Asistente IA de monitoreo
         Route::get('monitoring-ai', [MonitoringAiController::class, 'index'])->name('monitoring-ai.index');

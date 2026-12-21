@@ -24,6 +24,7 @@ class ActiveCampaignPaymentDriver
 
     public function handleApproved(PaymentAutomationContext $context): PaymentAutomationResult
     {
+        $this->pushMonitorContext('payment_approved', $context);
         $started = hrtime(true);
         $tagName = self::TAG_PAYMENT_DECLINED;
 
@@ -181,6 +182,7 @@ class ActiveCampaignPaymentDriver
 
     public function handleDeclined(PaymentAutomationContext $context): PaymentAutomationResult
     {
+        $this->pushMonitorContext('payment_declined', $context);
         $started = hrtime(true);
         $tagName = self::TAG_PAYMENT_DECLINED;
 
@@ -345,6 +347,14 @@ class ActiveCampaignPaymentDriver
         $ac['message'] = 'No ActiveCampaign sync for technical payment errors.';
         $ac['duration_ms'] = 0;
 
+        app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class)->recordSkipped('technical_payment_error', [
+            'business_event' => 'payment_error',
+            'origin' => 'payment_automation',
+            'customer_id' => $context->customer?->id,
+            'entity_type' => $context->order ? $context->order::class : null,
+            'entity_id' => $context->order?->getKey(),
+        ]);
+
         Log::info('[Payment Automation] [ERROR] No AC sync', [
             'customer_id' => $context->customer?->id,
             'reference' => $context->reference,
@@ -363,6 +373,20 @@ class ActiveCampaignPaymentDriver
             automationsExecuted: false,
             activecampaign: $ac,
         );
+    }
+
+    private function pushMonitorContext(string $event, PaymentAutomationContext $context): void
+    {
+        app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext::class)->push([
+            'business_event' => $event,
+            'trigger_name' => 'ActiveCampaignPaymentDriver',
+            'origin' => 'payment_automation',
+            'customer_id' => $context->customer?->id,
+            'user_id' => $context->customer?->user_id,
+            'entity_type' => $context->order ? class_basename($context->order) : 'payment_attempt',
+            'entity_id' => $context->order?->getKey() ?? $context->attempt->id,
+            'purchase_id' => $context->order instanceof \App\Models\LaboratoryPurchase ? $context->order->getKey() : null,
+        ]);
     }
 
     private function resolveCustomerEmail(PaymentAutomationContext $context): ?string
@@ -436,6 +460,7 @@ class ActiveCampaignPaymentDriver
         ?string $email = null,
     ): PaymentAutomationResult {
         $durationMs = (int) round((hrtime(true) - $started) / 1_000_000);
+        app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext::class)->pop();
 
         $ac = [
             'executed' => $executed,

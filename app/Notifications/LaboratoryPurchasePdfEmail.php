@@ -33,22 +33,29 @@ class LaboratoryPurchasePdfEmail extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        $this->laboratoryPurchase->loadMissing('laboratoryPurchaseItems');
+
         $binary = $this->resolvePdfPath->binary($this->laboratoryPurchase);
-        $filename = 'orden-laboratorio-'.(! empty($this->laboratoryPurchase->gda_order_id)
-            ? $this->laboratoryPurchase->gda_order_id
-            : $this->laboratoryPurchase->id).'.pdf';
+        $filename = $this->resolvePdfPath->filename($this->laboratoryPurchase);
 
         $displayOrderId = ! empty($this->laboratoryPurchase->gda_order_id)
             ? $this->laboratoryPurchase->gda_order_id
             : "#{$this->laboratoryPurchase->id}";
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject('Orden de Laboratorio - '.$displayOrderId)
             ->greeting('¡Hola!')
             ->line($this->senderName.' te ha compartido una orden de laboratorio de Famedic.')
             ->line('**Detalles de la orden:**')
             ->line('Folio: **'.$displayOrderId.'**')
             ->line('Paciente: **'.$this->laboratoryPurchase->full_name.'**')
+            ->line('**Estudios comprados:**');
+
+        foreach ($this->laboratoryPurchase->laboratoryPurchaseItems as $item) {
+            $message->line('• '.$item->name.' — '.$item->formatted_price);
+        }
+
+        return $message
             ->line('Total pagado: **'.$this->laboratoryPurchase->formatted_net_total.'**')
             ->line('Puedes encontrar el PDF de la orden adjunto a este correo.')
             ->line('Para más información sobre Famedic, visita nuestra página web.')

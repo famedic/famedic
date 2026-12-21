@@ -5,6 +5,7 @@ use App\Http\Controllers\Checkout\AddressController as CheckoutAddressController
 use App\Http\Controllers\Checkout\ContactController as CheckoutContactController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FamilyController;
+use App\Http\Controllers\LaboratoryPurchaseConfirmationEmailController;
 use App\Http\Controllers\LaboratoryPurchaseController;
 use App\Http\Controllers\LaboratoryPurchaseShareController;
 use App\Http\Controllers\LaboratoryResultController;
@@ -93,8 +94,14 @@ Route::middleware([
     Route::resource('laboratory-purchases', LaboratoryPurchaseController::class)->only(['index', 'show']);
     Route::post('/laboratory-purchases/{laboratory_purchase}/shares', [LaboratoryPurchaseShareController::class, 'store'])
         ->name('laboratory-purchases.shares.store');
+    Route::post('/laboratory-purchases/{laboratory_purchase}/shares/email', [LaboratoryPurchaseShareController::class, 'email'])
+        ->middleware('throttle:laboratory-purchase-share-email')
+        ->name('laboratory-purchases.shares.email');
     Route::delete('/laboratory-purchases/{laboratory_purchase}/shares/{share}', [LaboratoryPurchaseShareController::class, 'destroy'])
         ->name('laboratory-purchases.shares.destroy');
+    Route::post('/laboratory-purchases/{laboratory_purchase}/send-confirmation-email', LaboratoryPurchaseConfirmationEmailController::class)
+        ->middleware('throttle:laboratory-purchase-share-email')
+        ->name('laboratory-purchases.send-confirmation-email');
 
     Route::resource('laboratory-quotes', LaboratoryQuoteController::class)->only(['index', 'show']);
     Route::resource('laboratory-results', LaboratoryResultController::class)->only(['index', 'show']);

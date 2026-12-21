@@ -32,12 +32,13 @@ class LaboratoryConfirmationContent
         $data = LaboratoryPurchaseConfirmationViewData::build($purchase, $user, false, $presentation);
         $data['unifiedConfirmation'] = true;
         $withAppointment = LaboratoryPurchaseConfirmationViewData::hasAppointmentForConfirmation($purchase);
-        $notification = new LaboratoryPurchaseCreated($purchase, $data, $withAppointment);
+        $notification = new LaboratoryPurchaseCreated($purchase, $data, $withAppointment, attachPdf: false);
         $mail = $notification->toMail($user);
 
         $html = (string) $mail->render();
         return ['recipient' => $user->email, 'subject' => $mail->subject, 'html' => $html,
-            'text' => $this->plainText($html)];
+            'text' => $this->plainText($html),
+            'laboratory_purchase_id' => $purchase->id];
     }
     /** Derive the plain alternative from the same escaped HTML, preserving literal clinical text. */
     private function plainText(string $html): string

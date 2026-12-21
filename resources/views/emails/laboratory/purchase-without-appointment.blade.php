@@ -32,6 +32,12 @@ Te compartimos tu comprobante e instrucciones para que puedas presentarte en suc
 
 <p style="margin:16px 0;color:#a0aec0;letter-spacing:1px;font-size:12px;line-height:1;">────────────────────────────────</p>
 
+@include('emails.laboratory.components.purchased-studies', [
+    'purchased_studies' => $purchased_studies ?? [],
+])
+
+<p style="margin:16px 0;color:#a0aec0;letter-spacing:1px;font-size:12px;line-height:1;">────────────────────────────────</p>
+
 <p style="margin:0 0 12px;color:#3d4852;font-size:16px;line-height:1.5;">
 <strong>RESUMEN DE TU COMPRA</strong>
 </p>

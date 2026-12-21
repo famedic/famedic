@@ -72,6 +72,7 @@ export default function LaboratoryOrderDetail({
 	const [pendingScrollToPreparation, setPendingScrollToPreparation] = useState(false);
 	const [showOtpModal, setShowOtpModal] = useState(false);
 	const [showShareDialog, setShowShareDialog] = useState(false);
+	const [shareDialogFocusEmail, setShareDialogFocusEmail] = useState(false);
 	const [otpPurchaseId, setOtpPurchaseId] = useState(null);
 	const [isProcessingResults, setIsProcessingResults] = useState(false);
 	const [resultsError, setResultsError] = useState(null);
@@ -434,7 +435,14 @@ export default function LaboratoryOrderDetail({
 			cancelledAtLabel={cancelledAtLabel}
 			onRequestInvoice={() => handleTabChange("invoice")}
 			onDownload={handleDownloadOrder}
-			onShare={() => setShowShareDialog(true)}
+			onShare={() => {
+				setShareDialogFocusEmail(false);
+				setShowShareDialog(true);
+			}}
+			onSendEmail={() => {
+				setShareDialogFocusEmail(true);
+				setShowShareDialog(true);
+			}}
 		/>
 	);
 
@@ -669,6 +677,7 @@ export default function LaboratoryOrderDetail({
 				isOpen={showShareDialog}
 				onClose={() => setShowShareDialog(false)}
 				purchaseId={laboratoryPurchase?.id}
+				focusEmail={shareDialogFocusEmail}
 			/>
 		</SettingsLayout>
 	);
