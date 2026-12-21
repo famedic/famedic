@@ -98,6 +98,7 @@ class ActiveCampaignActivityRecorder
         ?string $errorCategory = null,
     ): ?ActiveCampaignActivityLog {
         return $this->safe(function () use ($method, $endpoint, $payload, $httpStatus, $response, $durationMs, $exceptionMessage, $errorCategory) {
+            $this->enrichContextFromHttp($payload, $response);
             $ctx = $this->context->current();
             $event = $this->startEvent();
             $sanitizedRequest = $this->sanitizer->sanitize($payload, (int) config('activecampaign_monitor.payload_max_bytes', 8192));
@@ -105,6 +106,7 @@ class ActiveCampaignActivityRecorder
             $meta = $this->sanitizer->extractMetadata(is_array($payload) ? $payload : []);
             $classification = $this->classify($httpStatus, $response, $exceptionMessage, $errorCategory);
             $status = $this->statusFromClassification($classification, $httpStatus, $exceptionMessage);
+            $contactId = $ctx['ac_contact_id'] ?? $meta['contact_id'] ?? $this->contactIdFromResponse($response);
 
             return ActiveCampaignActivityLog::query()->create([
                 'correlation_id' => $ctx['correlation_id'],
@@ -126,7 +128,7 @@ class ActiveCampaignActivityRecorder
                 'environment' => app()->environment(),
                 'http_method' => strtoupper($method),
                 'endpoint' => $this->sanitizer->sanitizeUrl($endpoint),
-                'ac_contact_id' => $meta['contact_id'] ?? $this->contactIdFromResponse($response),
+                'ac_contact_id' => $contactId,
                 'tags' => $meta['tags'],
                 'lists' => $meta['lists'],
                 'custom_fields' => $meta['custom_fields'],
@@ -219,8 +221,15 @@ class ActiveCampaignActivityRecorder
                 'business_event' => $ctx['business_event'] ?? 'unspecified',
                 'operation_type' => $ctx['operation_type'] ?? 'queued',
                 'origin' => $ctx['origin'] ?? 'queue',
+                'entity_type' => $ctx['entity_type'] ?? null,
+                'entity_id' => $ctx['entity_id'] ?? null,
+                'user_id' => $ctx['user_id'] ?? null,
+                'customer_id' => $ctx['customer_id'] ?? null,
+                'purchase_id' => $ctx['purchase_id'] ?? null,
+                'cart_id' => $ctx['cart_id'] ?? null,
                 'dispatch_id' => $ctx['dispatch_id'] ?? null,
                 'job_class' => $ctx['job_class'] ?? null,
+                'job_uuid' => $ctx['job_uuid'] ?? null,
                 'attempt' => (int) ($ctx['attempt'] ?? 1),
                 'environment' => app()->environment(),
                 'status' => ActiveCampaignActivityLog::STATUS_PENDING,
@@ -405,14 +414,76 @@ class ActiveCampaignActivityRecorder
         return 'http_'.$this->inferOperation($method, $endpoint);
     }
 
+    /**
+     * @param  array<string, mixed>|mixed  $payload
+     */
+    private function enrichContextFromHttp(mixed $payload, mixed $response): void
+    {
+        $resolver = app(ActiveCampaignMonitorContextResolver::class);
+        $contactId = $this->contactIdFromResponse($response) ?? $this->contactIdFromPayload($payload);
+        $email = $this->emailFromPayload($payload);
+
+        $this->context->merge($resolver->mergeNonNull(
+            $resolver->fromEmail($email),
+            $resolver->fromAcContactId($contactId),
+        ));
+
+        if ($contactId) {
+            $this->context->merge(['ac_contact_id' => $contactId]);
+        }
+    }
+
+    private function emailFromPayload(mixed $payload): ?string
+    {
+        if (! is_array($payload)) {
+            return null;
+        }
+
+        $contact = is_array($payload['contact'] ?? null) ? $payload['contact'] : [];
+        $contactTag = is_array($payload['contactTag'] ?? null) ? $payload['contactTag'] : [];
+        $email = $payload['email'] ?? $contact['email'] ?? $contactTag['email'] ?? null;
+
+        return is_string($email) && str_contains($email, '@') ? $email : null;
+    }
+
+    private function contactIdFromPayload(mixed $payload): ?string
+    {
+        if (! is_array($payload)) {
+            return null;
+        }
+
+        $contactTag = is_array($payload['contactTag'] ?? null) ? $payload['contactTag'] : [];
+        $contactList = is_array($payload['contactList'] ?? null) ? $payload['contactList'] : [];
+        $contact = $payload['contact'] ?? null;
+        $id = $contactTag['contact']
+            ?? $contactList['contact']
+            ?? (is_array($contact) ? ($contact['id'] ?? null) : null)
+            ?? (is_scalar($contact) ? $contact : null);
+
+        return $id !== null && $id !== '' ? (string) $id : null;
+    }
+
     private function contactIdFromResponse(mixed $response): ?string
     {
         if (! is_array($response)) {
             return null;
         }
 
-        $id = $response['contact']['id'] ?? $response['contactTag']['contact'] ?? null;
+        if (isset($response['contacts']) && is_array($response['contacts'])) {
+            if (count($response['contacts']) !== 1) {
+                return null;
+            }
 
-        return $id !== null ? (string) $id : null;
+            $id = $response['contacts'][0]['id'] ?? null;
+
+            return $id !== null && $id !== '' ? (string) $id : null;
+        }
+
+        $id = $response['contact']['id']
+            ?? $response['contactTag']['contact']
+            ?? $response['contactList']['contact']
+            ?? null;
+
+        return $id !== null && $id !== '' ? (string) $id : null;
     }
 }

@@ -30,10 +30,14 @@ class ActiveCampaignMonitorController extends Controller
             'timezone' => $query->timezone(),
             'dashboard' => null,
             'logs' => null,
+            'events' => null,
             'catalog' => null,
             'errors' => null,
             'configuration' => null,
             'selectedLog' => null,
+            'selectedEvent' => null,
+            'customerHistory' => null,
+            'view' => $filters['view'],
             'filterOptions' => $this->filterOptions(),
             'hasSyntheticPreview' => $tablesReady
                 && \App\Models\ActiveCampaignActivityLog::query()->where('origin', 'synthetic_preview')->exists(),
@@ -47,16 +51,35 @@ class ActiveCampaignMonitorController extends Controller
         }
 
         $payload['dashboard'] = $tab === 'dashboard' ? $query->dashboard($filters) : null;
-        $payload['logs'] = $tab === 'logs' ? $query->paginateLogs($filters)->through(
-            fn (ActiveCampaignActivityLog $log) => $query->presentLog($log)
-        ) : null;
+        if ($tab === 'logs') {
+            if ($filters['view'] === 'requests') {
+                $payload['logs'] = $query->paginateLogs($filters)->through(
+                    fn (ActiveCampaignActivityLog $log) => $query->presentLog($log)
+                );
+            } else {
+                $payload['events'] = $query->paginateEvents($filters)->through(
+                    fn ($event) => $query->presentEvent($event)
+                );
+            }
+        }
         $payload['catalog'] = $tab === 'catalog' ? $query->catalog() : null;
         $payload['errors'] = $tab === 'errors' ? $query->errors($filters) : null;
         $payload['configuration'] = $tab === 'configuration' ? $query->configuration() : null;
 
         if ($request->filled('log_id')) {
-            $log = ActiveCampaignActivityLog::query()->with('event')->find($request->integer('log_id'));
+            $log = ActiveCampaignActivityLog::query()->with(['event', 'customer.user', 'user'])->find($request->integer('log_id'));
             $payload['selectedLog'] = $log ? $query->presentLog($log, true) : null;
+        }
+
+        if ($request->filled('event_id')) {
+            $event = \App\Models\ActiveCampaignActivityEvent::query()
+                ->with(['customer.user', 'user', 'logs'])
+                ->find($request->integer('event_id'));
+            $payload['selectedEvent'] = $event ? $query->presentEvent($event) : null;
+        }
+
+        if ($request->filled('customer_id')) {
+            $payload['customerHistory'] = $query->customerHistory((int) $request->query('customer_id'), $filters);
         }
 
         return Inertia::render('Admin/ActiveCampaignMonitor', $payload);
@@ -144,6 +167,10 @@ class ActiveCampaignMonitorController extends Controller
             'tag' => (string) $request->query('tag', ''),
             'job' => (string) $request->query('job', ''),
             'log_id' => $request->query('log_id'),
+            'event_id' => $request->query('event_id'),
+            'view' => in_array($request->query('view'), ['events', 'requests'], true)
+                ? (string) $request->query('view')
+                : 'events',
         ];
     }
 

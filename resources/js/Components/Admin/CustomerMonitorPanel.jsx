@@ -56,6 +56,7 @@ export default function CustomerMonitorPanel({
 	activeCampaignMirror,
 	activeCampaignDispatches,
 	activeCampaignContactUrl,
+	activeCampaignMonitorUrl,
 	canViewActiveCampaignHub,
 	taxRegimes = {},
 	laboratoryPurchases,
@@ -190,6 +191,7 @@ export default function CustomerMonitorPanel({
 					mirror={activeCampaignMirror}
 					dispatches={activeCampaignDispatches}
 					activeCampaignContactUrl={activeCampaignContactUrl}
+					activeCampaignMonitorUrl={activeCampaignMonitorUrl}
 					canViewActiveCampaignHub={canViewActiveCampaignHub}
 				/>
 			)}

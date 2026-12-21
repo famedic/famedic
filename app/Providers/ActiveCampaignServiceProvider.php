@@ -51,6 +51,10 @@ class ActiveCampaignServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobProcessed::class, [$listener, 'handleProcessed']);
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobFailed::class, [$listener, 'handleFailed']);
 
+        $this->app->terminating(function () {
+            $this->app->make(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext::class)->reset();
+        });
+
         if (\App\Support\LocalCheckoutQa::enabled()) {
             return;
         }

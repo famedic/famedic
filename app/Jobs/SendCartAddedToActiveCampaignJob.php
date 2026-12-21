@@ -43,6 +43,7 @@ class SendCartAddedToActiveCampaignJob implements ShouldQueue
                 'entity_type' => 'laboratory_cart_item',
                 'entity_id' => $this->item->id,
                 'customer_id' => $this->item->customer_id,
+                'user_id' => $this->item->customer?->user_id,
             ]);
 
             return;

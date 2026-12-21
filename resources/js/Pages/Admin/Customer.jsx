@@ -155,6 +155,7 @@ function DeferredCustomerMonitor({
 			activeCampaignMirror={monitorData.activeCampaignMirror || null}
 			activeCampaignDispatches={monitorData.activeCampaignDispatches || []}
 			activeCampaignContactUrl={monitorData.activeCampaignContactUrl || null}
+			activeCampaignMonitorUrl={monitorData.activeCampaignMonitorUrl || null}
 			canViewActiveCampaignHub={canViewActiveCampaignHub}
 			taxRegimes={taxRegimes}
 			laboratoryPurchases={monitorData.laboratoryPurchases}

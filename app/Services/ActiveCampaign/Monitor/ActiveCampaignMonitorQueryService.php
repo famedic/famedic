@@ -4,11 +4,14 @@ namespace App\Services\ActiveCampaign\Monitor;
 
 use App\Models\ActiveCampaignActivityEvent;
 use App\Models\ActiveCampaignActivityLog;
+use App\Models\Customer;
 use App\Support\ActiveCampaign\ActiveCampaignEventCatalog;
+use App\Support\Database\PersonNameSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 class ActiveCampaignMonitorQueryService
@@ -99,7 +102,40 @@ class ActiveCampaignMonitorQueryService
     public function paginateLogs(array $filters, int $perPage = 25): LengthAwarePaginator
     {
         return $this->logQuery($filters)
+            ->with(['customer.user', 'user', 'event'])
             ->orderByDesc('requested_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateEvents(array $filters, int $perPage = 25): LengthAwarePaginator
+    {
+        [$from, $to] = $this->periodBounds($filters);
+
+        $query = ActiveCampaignActivityEvent::query()
+            ->with([
+                'customer.user',
+                'user',
+                'logs' => fn ($logs) => $logs->orderBy('id'),
+            ])
+            ->whereBetween('started_at', [$from, $to])
+            ->when(! empty($filters['event']), fn (Builder $inner) => $inner->where('business_event', $filters['event']))
+            ->when(! empty($filters['status']), fn (Builder $inner) => $inner->where('status', $filters['status']))
+            ->when(! empty($filters['environment']), fn (Builder $inner) => $inner->where('environment', $filters['environment']))
+            ->when(! empty($filters['customer_id']), fn (Builder $inner) => $inner->where('customer_id', (int) $filters['customer_id']))
+            ->when(! empty($filters['user_id']), fn (Builder $inner) => $inner->where('user_id', (int) $filters['user_id']))
+            ->when(! empty($filters['purchase_id']), fn (Builder $inner) => $inner->where('purchase_id', (int) $filters['purchase_id']))
+            ->when(! empty($filters['cart_id']), fn (Builder $inner) => $inner->where('cart_id', (int) $filters['cart_id']))
+            ->when(! empty($filters['correlation_id']), fn (Builder $inner) => $inner->where('correlation_id', $filters['correlation_id']));
+
+        $this->applyPartySearch($query, $filters, 'events');
+
+        return $query
+            ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -110,12 +146,18 @@ class ActiveCampaignMonitorQueryService
      */
     public function presentLog(ActiveCampaignActivityLog $log, bool $detail = false): array
     {
+        if (! $log->relationLoaded('customer')) {
+            $log->loadMissing(['customer.user', 'user', 'event']);
+        }
+
         $row = [
             'id' => $log->id,
             'requested_at' => $this->presentTime($log->requested_at),
             'business_event' => $log->business_event,
+            'functional_name' => ActiveCampaignEventCatalog::functionalName((string) $log->business_event),
             'operation_type' => $log->operation_type,
-            'entity' => trim(($log->entity_type ?: '—').' #'.($log->entity_id ?: '—')),
+            'entity' => $this->presentEntity($log->entity_type, $log->entity_id),
+            'party' => $this->presentParty($log->customer, $log->user, $log->customer_id, $log->user_id, $log->ac_contact_id, $log->origin),
             'customer_id' => $log->customer_id,
             'user_id' => $log->user_id,
             'status' => $log->status,
@@ -124,16 +166,22 @@ class ActiveCampaignMonitorQueryService
             'correlation_id' => $log->correlation_id,
             'record_kind' => $log->record_kind,
             'skip_reason' => $log->skip_reason,
+            'ac_contact_id' => $log->ac_contact_id,
+            'tags' => $log->tags,
         ];
 
         if (! $detail) {
             return $row;
         }
 
+        $sanitizer = app(ActiveCampaignPayloadSanitizer::class);
+        $user = $log->customer?->user ?? $log->user;
+
         return array_merge($row, [
             'trigger_name' => $log->event?->trigger_name,
             'origin' => $log->origin,
             'purchase_id' => $log->purchase_id,
+            'purchase_type' => $log->entity_type && str_contains((string) $log->entity_type, 'purchase') ? $log->entity_type : null,
             'cart_id' => $log->cart_id,
             'dispatch_id' => $log->dispatch_id,
             'job_class' => $log->job_class,
@@ -142,8 +190,8 @@ class ActiveCampaignMonitorQueryService
             'environment' => $log->environment,
             'http_method' => $log->http_method,
             'endpoint' => $log->endpoint,
-            'ac_contact_id' => $log->ac_contact_id,
-            'tags' => $log->tags,
+            'email_masked' => $sanitizer->maskEmail($user?->email),
+            'phone_masked' => $user?->phone ? $this->maskPhone((string) $user->phone) : null,
             'lists' => $log->lists,
             'custom_fields' => $log->custom_fields,
             'fields_sent' => $log->fields_sent,
@@ -154,9 +202,82 @@ class ActiveCampaignMonitorQueryService
             'error_message' => $log->error_message,
             'responded_at' => $this->presentTime($log->responded_at),
             'payload_notice' => 'El payload mostrado está sanitizado y puede omitir campos por privacidad. No representa necesariamente el contenido completo transmitido.',
+            'tags_notice' => 'Las etiquetas observadas son históricas de FAMEDIC. No representan el estado actual del contacto en ActiveCampaign.',
             'links' => $this->links($log),
             'related' => $this->related($log),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function presentEvent(ActiveCampaignActivityEvent $event): array
+    {
+        $logs = $event->relationLoaded('logs') ? $event->logs : $event->logs()->orderBy('id')->get();
+        $httpLogs = $logs->where('record_kind', ActiveCampaignActivityLog::KIND_HTTP);
+        $contactId = $logs->first(fn ($log) => filled($log->ac_contact_id))?->ac_contact_id;
+
+        return [
+            'id' => $event->id,
+            'correlation_id' => $event->correlation_id,
+            'business_event' => $event->business_event,
+            'functional_name' => ActiveCampaignEventCatalog::functionalName((string) $event->business_event),
+            'trigger_name' => $event->trigger_name,
+            'entity' => $this->presentEntity($event->entity_type, $event->entity_id),
+            'party' => $this->presentParty($event->customer, $event->user, $event->customer_id, $event->user_id, $contactId, $event->origin),
+            'status' => $event->status,
+            'request_count' => $logs->count(),
+            'http_count' => $httpLogs->count(),
+            'duration_ms' => (int) $httpLogs->sum('duration_ms'),
+            'duration_definition' => 'Suma de duration_ms de las solicitudes HTTP del evento.',
+            'started_at' => $this->presentTime($event->started_at),
+            'ac_contact_id' => $contactId,
+            'customer_id' => $event->customer_id,
+            'logs' => $logs->map(fn (ActiveCampaignActivityLog $log) => $this->presentLog($log))->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>|null
+     */
+    public function customerHistory(int $customerId, array $filters): ?array
+    {
+        $customer = Customer::query()->with('user')->find($customerId);
+        if (! $customer) {
+            return null;
+        }
+
+        $logs = $this->logQuery(array_merge($filters, ['customer_id' => $customerId, 'q' => '']))
+            ->with(['customer.user', 'user'])
+            ->orderByDesc('requested_at')
+            ->limit(100)
+            ->get();
+
+        $http = $logs->where('record_kind', ActiveCampaignActivityLog::KIND_HTTP);
+        $tags = [];
+        foreach ($logs as $log) {
+            foreach ((array) $log->tags as $tag) {
+                $tags[] = (string) $tag;
+            }
+        }
+
+        return [
+            'customer_id' => $customer->id,
+            'party' => $this->presentParty($customer, $customer->user, $customer->id, $customer->user_id, $logs->first()?->ac_contact_id, 'customer_history'),
+            'totals' => [
+                'events' => $logs->pluck('event_id')->filter()->unique()->count(),
+                'requests' => $http->count(),
+                'successful' => $http->where('status', ActiveCampaignActivityLog::STATUS_SUCCESSFUL)->count(),
+                'failed' => $http->where('status', ActiveCampaignActivityLog::STATUS_FAILED)->count(),
+            ],
+            'last_activity_at' => $this->presentTime($logs->first()?->requested_at),
+            'ac_contact_id' => $logs->first(fn ($log) => filled($log->ac_contact_id))?->ac_contact_id
+                ?: ($customer->ac_contact_id ? (string) $customer->ac_contact_id : null),
+            'tags_observed' => array_values(array_unique($tags)),
+            'tags_notice' => 'Etiquetas enviadas o quitadas por FAMEDIC en el periodo. No equivalen al estado actual en ActiveCampaign.',
+            'entries' => $logs->map(fn (ActiveCampaignActivityLog $log) => $this->presentLog($log))->values()->all(),
+        ];
     }
 
     /**
@@ -278,24 +399,7 @@ class ActiveCampaignMonitorQueryService
 
         return ActiveCampaignActivityLog::query()
             ->when(! empty($filters['q']), function (Builder $query) use ($filters) {
-                $q = '%'.$filters['q'].'%';
-                $query->where(function (Builder $inner) use ($q, $filters) {
-                    $inner->where('correlation_id', 'like', $q)
-                        ->orWhere('business_event', 'like', $q)
-                        ->orWhere('operation_type', 'like', $q)
-                        ->orWhere('job_class', 'like', $q)
-                        ->orWhere('ac_contact_id', 'like', $q)
-                        ->orWhere('skip_reason', 'like', $q)
-                        ->orWhere('tags', 'like', $q);
-                    if (ctype_digit((string) $filters['q'])) {
-                        $id = (int) $filters['q'];
-                        $inner->orWhere('customer_id', $id)
-                            ->orWhere('user_id', $id)
-                            ->orWhere('purchase_id', $id)
-                            ->orWhere('cart_id', $id)
-                            ->orWhere('http_status', $id);
-                    }
-                });
+                $this->applyIdentifierSearch($query, (string) $filters['q']);
             })
             ->when(! empty($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']))
             ->when(! empty($filters['event']), fn (Builder $query) => $query->where('business_event', $filters['event']))
@@ -432,17 +536,242 @@ class ActiveCampaignMonitorQueryService
     }
 
     /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyPartySearch(Builder $query, array $filters, string $context): void
+    {
+        if (empty($filters['q']) && empty($filters['ac_contact_id']) && empty($filters['tag'])) {
+            return;
+        }
+
+        if (! empty($filters['q'])) {
+            if ($context === 'events') {
+                $this->applyEventSearch($query, (string) $filters['q']);
+            } else {
+                $this->applyIdentifierSearch($query, (string) $filters['q']);
+            }
+        }
+
+        if ($context === 'events' && ! empty($filters['ac_contact_id'])) {
+            $query->whereHas('logs', fn (Builder $logs) => $logs->where('ac_contact_id', $filters['ac_contact_id']));
+        }
+
+        if ($context === 'events' && ! empty($filters['tag'])) {
+            $query->whereHas('logs', fn (Builder $logs) => $logs->where('tags', 'like', '%'.$filters['tag'].'%'));
+        }
+    }
+
+    private function applyEventSearch(Builder $query, string $search): void
+    {
+        $search = trim($search);
+        if ($search === '') {
+            return;
+        }
+
+        $like = '%'.$search.'%';
+        $digits = preg_replace('/\D+/', '', $search) ?? '';
+
+        $query->where(function (Builder $inner) use ($like, $search, $digits) {
+            $inner->where('correlation_id', 'like', $like)
+                ->orWhere('business_event', 'like', $like)
+                ->orWhere('job_class', 'like', $like)
+                ->orWhere('trigger_name', 'like', $like)
+                ->orWhereHas('customer.user', function (Builder $userQuery) use ($search) {
+                    PersonNameSearch::apply($userQuery, $search, 'users', ['email', 'phone']);
+                })
+                ->orWhereHas('user', function (Builder $userQuery) use ($search) {
+                    PersonNameSearch::apply($userQuery, $search, 'users', ['email', 'phone']);
+                })
+                ->orWhereHas('logs', function (Builder $logs) use ($like) {
+                    $logs->where('ac_contact_id', 'like', $like)
+                        ->orWhere('tags', 'like', $like)
+                        ->orWhere('operation_type', 'like', $like);
+                });
+
+            if (ctype_digit($search)) {
+                $id = (int) $search;
+                $inner->orWhere('customer_id', $id)
+                    ->orWhere('user_id', $id)
+                    ->orWhere('purchase_id', $id)
+                    ->orWhere('cart_id', $id)
+                    ->orWhere('entity_id', $id);
+            }
+
+            if (strlen($digits) >= 4) {
+                $inner->orWhereHas('customer.user', fn (Builder $userQuery) => $userQuery->where('phone', 'like', '%'.$digits.'%'));
+            }
+        });
+    }
+
+    private function applyIdentifierSearch(Builder $query, string $search): void
+    {
+        $search = trim($search);
+        if ($search === '') {
+            return;
+        }
+
+        $like = '%'.$search.'%';
+        $digits = preg_replace('/\D+/', '', $search) ?? '';
+
+        $query->where(function (Builder $inner) use ($like, $search, $digits) {
+            $inner->where('correlation_id', 'like', $like)
+                ->orWhere('business_event', 'like', $like)
+                ->orWhere('operation_type', 'like', $like)
+                ->orWhere('job_class', 'like', $like)
+                ->orWhere('ac_contact_id', 'like', $like)
+                ->orWhere('skip_reason', 'like', $like)
+                ->orWhere('tags', 'like', $like)
+                ->orWhereHas('customer.user', function (Builder $userQuery) use ($search) {
+                    PersonNameSearch::apply($userQuery, $search, 'users', ['email', 'phone']);
+                })
+                ->orWhereHas('user', function (Builder $userQuery) use ($search) {
+                    PersonNameSearch::apply($userQuery, $search, 'users', ['email', 'phone']);
+                });
+
+            if (ctype_digit($search)) {
+                $id = (int) $search;
+                $inner->orWhere('customer_id', $id)
+                    ->orWhere('user_id', $id)
+                    ->orWhere('purchase_id', $id)
+                    ->orWhere('cart_id', $id)
+                    ->orWhere('entity_id', $id)
+                    ->orWhere('http_status', $id);
+            }
+
+            if (strlen($digits) >= 4) {
+                $inner->orWhereHas('customer.user', fn (Builder $userQuery) => $userQuery->where('phone', 'like', '%'.$digits.'%'))
+                    ->orWhereHas('user', fn (Builder $userQuery) => $userQuery->where('phone', 'like', '%'.$digits.'%'));
+            }
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentParty(
+        mixed $customer,
+        mixed $user,
+        ?int $customerId,
+        ?int $userId,
+        ?string $acContactId,
+        ?string $origin,
+    ): array {
+        $resolvedUser = $customer?->user ?? $user;
+        $sanitizer = app(ActiveCampaignPayloadSanitizer::class);
+
+        if ($customerId || $resolvedUser || $userId) {
+            $status = 'cliente_identificado';
+            $label = $customerId ? 'Cliente identificado' : 'Usuario identificado';
+        } elseif ($acContactId) {
+            $status = 'contacto_externo';
+            $label = 'Contacto externo identificado';
+        } elseif (in_array($origin, ['admin_read', 'http_client'], true)) {
+            $status = 'evento_sin_cliente';
+            $label = 'Evento sin cliente';
+        } elseif (in_array($origin, ['queue_job', 'web_request', 'integration', 'track_event'], true)) {
+            $status = 'identificacion_pendiente';
+            $label = 'Identificación pendiente';
+        } else {
+            $status = 'historico_sin_contexto';
+            $label = 'Información histórica no disponible';
+        }
+
+        return [
+            'status' => $status,
+            'label' => $label,
+            'name' => $resolvedUser?->full_name,
+            'email_masked' => $sanitizer->maskEmail($resolvedUser?->email),
+            'customer_id' => $customerId,
+            'user_id' => $userId,
+            'ac_contact_id' => $acContactId,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentEntity(?string $type, mixed $id): array
+    {
+        if (! $type && ! $id) {
+            return [
+                'label' => 'Sin entidad relacionada',
+                'type' => null,
+                'id' => null,
+            ];
+        }
+
+        $labels = [
+            'laboratory_cart_item' => 'Ítem de carrito lab',
+            'laboratory_purchase' => 'Compra de laboratorio',
+            'online_pharmacy_purchase' => 'Compra de farmacia',
+            'medical_attention_subscription' => 'Membresía',
+            'invoice' => 'Factura',
+            'contact' => 'Paciente',
+            'customer' => 'Cliente',
+            'user' => 'Usuario',
+            'cart' => 'Carrito',
+            'laboratory_appointment' => 'Cita',
+            'laboratory_notification' => 'Notificación lab',
+        ];
+
+        $typeLabel = $labels[$type] ?? ($type ?: 'Entidad');
+
+        return [
+            'label' => $id ? $typeLabel.' #'.$id : $typeLabel,
+            'type' => $type,
+            'id' => $id,
+        ];
+    }
+
+    private function maskPhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        return $digits === '' ? '[masked]' : '***'.substr($digits, -2);
+    }
+
+    /**
      * @return array<string, string|null>
      */
     private function links(ActiveCampaignActivityLog $log): array
     {
+        $purchaseRoute = match ($log->entity_type) {
+            'online_pharmacy_purchase' => 'admin.online-pharmacy-purchases.show',
+            default => 'admin.laboratory-purchases.show',
+        };
+
         return [
-            'customer' => $log->customer_id ? route('admin.customers.show', $log->customer_id) : null,
-            'user' => $log->user_id ? route('admin.users.show', $log->user_id) : null,
-            'purchase' => $log->purchase_id ? route('admin.laboratory-purchases.show', $log->purchase_id) : null,
-            'cart' => $log->cart_id ? route('admin.carts.show', $log->cart_id) : null,
-            'job' => route('admin.activecampaign-jobs.index', array_filter(['dispatch_id' => $log->dispatch_id])),
+            'customer' => $this->safeRoute('admin.customers.show', $log->customer_id),
+            'user' => $this->safeRoute('admin.users.show', $log->user_id),
+            'purchase' => $log->purchase_id ? $this->safeRoute($purchaseRoute, $log->purchase_id) : null,
+            'cart' => $this->safeRoute('admin.carts.show', $log->cart_id),
+            'job' => $this->safeRoute('admin.activecampaign-jobs.index', array_filter(['dispatch_id' => $log->dispatch_id])),
+            'monitor_history' => $log->customer_id
+                ? $this->safeRoute('admin.active-campaign-monitor.index', [
+                    'tab' => 'logs',
+                    'view' => 'events',
+                    'customer_id' => $log->customer_id,
+                    'period' => '30d',
+                ])
+                : null,
         ];
+    }
+
+    private function safeRoute(string $name, mixed $params = null): ?string
+    {
+        if (! Route::has($name)) {
+            return null;
+        }
+
+        if ($params === null || $params === '') {
+            return null;
+        }
+
+        if ($params === []) {
+            return route($name);
+        }
+
+        return route($name, $params);
     }
 
     /**

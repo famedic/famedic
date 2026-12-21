@@ -29,11 +29,14 @@ class SendCartAbandonedToActiveCampaignJob implements ShouldQueue
     public function handle(ActiveCampaignService $activeCampaignService): void
     {
         if (! config('services.activecampaign.tag_abandoned_carts_enabled', true)) {
-            app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class)->recordSkipped('tag_abandoned_carts_disabled', [
+            $resolved = app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContextResolver::class)
+                ->fromEmail($this->email);
+
+            app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class)->recordSkipped('tag_abandoned_carts_disabled', array_merge($resolved, [
                 'business_event' => 'cart_abandoned_legacy',
                 'origin' => 'queue_job',
                 'job_class' => self::class,
-            ]);
+            ]));
 
             return;
         }

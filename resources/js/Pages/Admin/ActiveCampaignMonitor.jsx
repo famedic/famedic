@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { router, useForm } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
 import { Badge } from "@/Components/Catalyst/badge";
@@ -52,6 +52,14 @@ const STATUS_COLOR = {
 	not_implemented: "zinc",
 };
 
+const PARTY_COLOR = {
+	cliente_identificado: "green",
+	contacto_externo: "sky",
+	identificacion_pendiente: "amber",
+	evento_sin_cliente: "zinc",
+	historico_sin_contexto: "zinc",
+};
+
 function statusLabel(status) {
 	return (
 		{
@@ -67,6 +75,16 @@ function statusLabel(status) {
 			not_implemented: "No implementado",
 		}[status] || status
 	);
+}
+
+function entityLabel(entity) {
+	if (!entity) {
+		return "Sin entidad relacionada";
+	}
+	if (typeof entity === "string") {
+		return entity === "— #—" ? "Sin entidad relacionada" : entity;
+	}
+	return entity.label || "Sin entidad relacionada";
 }
 
 function visit(filters, extra = {}) {
@@ -111,10 +129,50 @@ function ChartCard({ title, data, dataKey = "value" }) {
 	);
 }
 
+function PartyCell({ party, filters }) {
+	if (!party) {
+		return <span className="text-xs text-zinc-400">Identificación pendiente</span>;
+	}
+
+	return (
+		<div className="min-w-[11rem] max-w-[16rem]">
+			<button
+				type="button"
+				className="block truncate text-left text-sm font-medium text-zinc-900 hover:underline dark:text-white"
+				disabled={!party.customer_id}
+				onClick={() =>
+					party.customer_id
+						? visit({ ...filters, tab: "logs", customer_id: party.customer_id, period: filters.period || "30d" })
+						: null
+				}
+			>
+				{party.name || party.label}
+			</button>
+			<p className="truncate text-[11px] text-zinc-500">{party.email_masked || "Sin correo interno"}</p>
+			<p className="truncate text-[11px] text-zinc-400">
+				{party.customer_id ? `Cliente #${party.customer_id}` : party.user_id ? `Usuario #${party.user_id}` : party.ac_contact_id ? `AC ${party.ac_contact_id}` : party.label}
+			</p>
+			<Badge color={PARTY_COLOR[party.status] || "zinc"}>{party.label}</Badge>
+		</div>
+	);
+}
+
 function Filters({ filters, filterOptions, extra = false }) {
-	const [open, setOpen] = useState(Boolean(filters.q || filters.correlation_id || filters.customer_id || filters.from));
+	const advancedOpenDefault = Boolean(
+		filters.correlation_id ||
+			filters.user_id ||
+			filters.purchase_id ||
+			filters.cart_id ||
+			filters.tag ||
+			filters.job ||
+			filters.http_status ||
+			filters.operation ||
+			filters.ac_contact_id,
+	);
+	const [open, setOpen] = useState(advancedOpenDefault);
 	const form = useForm({
 		tab: filters.tab,
+		view: filters.view || "events",
 		period: filters.period || "today",
 		from: filters.from || "",
 		to: filters.to || "",
@@ -131,6 +189,7 @@ function Filters({ filters, filterOptions, extra = false }) {
 		tag: filters.tag || "",
 		job: filters.job || "",
 		http_status: filters.http_status || "",
+		ac_contact_id: filters.ac_contact_id || "",
 	});
 
 	return (
@@ -141,6 +200,21 @@ function Filters({ filters, filterOptions, extra = false }) {
 				form.get(route("admin.active-campaign-monitor.index"), { preserveState: true });
 			}}
 		>
+			{extra ? (
+				<div className="flex flex-wrap items-end gap-2">
+					<div className="min-w-[16rem] flex-1">
+						<Input
+							placeholder="Buscar cliente, correo, teléfono, IDs, correlation o etiqueta"
+							value={form.data.q}
+							onChange={(e) => form.setData("q", e.target.value)}
+						/>
+					</div>
+					<Button type="submit">Buscar</Button>
+					<Button type="button" outline onClick={() => visit({ tab: filters.tab, view: form.data.view, period: "today" })}>
+						Limpiar
+					</Button>
+				</div>
+			) : null}
 			<div className="flex flex-wrap items-end gap-2">
 				<Select value={form.data.period} onChange={(e) => form.setData("period", e.target.value)}>
 					{(filterOptions?.periods || []).map((period) => (
@@ -163,25 +237,30 @@ function Filters({ filters, filterOptions, extra = false }) {
 						</option>
 					))}
 				</Select>
-				<Input placeholder="Evento" value={form.data.event} onChange={(e) => form.setData("event", e.target.value)} />
-				<Button type="submit">Filtrar</Button>
-				<Button type="button" outline onClick={() => visit({ tab: filters.tab, period: "today" })}>
-					Limpiar
-				</Button>
+				{extra ? (
+					<Select value={form.data.view} onChange={(e) => form.setData("view", e.target.value)}>
+						<option value="events">Vista por eventos</option>
+						<option value="requests">Vista por solicitudes</option>
+					</Select>
+				) : (
+					<Input placeholder="Evento" value={form.data.event} onChange={(e) => form.setData("event", e.target.value)} />
+				)}
+				{!extra ? <Button type="submit">Filtrar</Button> : null}
 				{extra ? (
 					<Button type="button" plain onClick={() => setOpen((value) => !value)}>
-						{open ? "Menos filtros" : "Más filtros"}
+						{open ? "Ocultar filtros avanzados" : "Filtros avanzados"}
 					</Button>
 				) : null}
 			</div>
 			{extra && open ? (
 				<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-					<Input placeholder="Buscar" value={form.data.q} onChange={(e) => form.setData("q", e.target.value)} />
+					<Input placeholder="Evento técnico" value={form.data.event} onChange={(e) => form.setData("event", e.target.value)} />
 					<Input placeholder="Correlation ID" value={form.data.correlation_id} onChange={(e) => form.setData("correlation_id", e.target.value)} />
-					<Input placeholder="Cliente" value={form.data.customer_id} onChange={(e) => form.setData("customer_id", e.target.value)} />
-					<Input placeholder="Usuario" value={form.data.user_id} onChange={(e) => form.setData("user_id", e.target.value)} />
-					<Input placeholder="Compra" value={form.data.purchase_id} onChange={(e) => form.setData("purchase_id", e.target.value)} />
-					<Input placeholder="Carrito" value={form.data.cart_id} onChange={(e) => form.setData("cart_id", e.target.value)} />
+					<Input placeholder="ID cliente" value={form.data.customer_id} onChange={(e) => form.setData("customer_id", e.target.value)} />
+					<Input placeholder="ID usuario" value={form.data.user_id} onChange={(e) => form.setData("user_id", e.target.value)} />
+					<Input placeholder="ID compra" value={form.data.purchase_id} onChange={(e) => form.setData("purchase_id", e.target.value)} />
+					<Input placeholder="ID carrito" value={form.data.cart_id} onChange={(e) => form.setData("cart_id", e.target.value)} />
+					<Input placeholder="ID contacto AC" value={form.data.ac_contact_id} onChange={(e) => form.setData("ac_contact_id", e.target.value)} />
 					<Input placeholder="Etiqueta" value={form.data.tag} onChange={(e) => form.setData("tag", e.target.value)} />
 					<Input placeholder="Job" value={form.data.job} onChange={(e) => form.setData("job", e.target.value)} />
 					<Input placeholder="HTTP" value={form.data.http_status} onChange={(e) => form.setData("http_status", e.target.value)} />
@@ -207,7 +286,8 @@ function DetailPanel({ log, onClose }) {
 				<div className="flex items-start justify-between gap-3 border-b border-zinc-200 p-4 dark:border-zinc-700">
 					<div className="min-w-0">
 						<p className="text-sm text-zinc-500">Operación #{log.id}</p>
-						<h2 className="truncate text-lg font-semibold">{log.business_event}</h2>
+						<h2 className="truncate text-lg font-semibold">{log.functional_name || log.business_event}</h2>
+						<p className="text-xs text-zinc-500">{log.business_event}</p>
 						<Badge color={STATUS_COLOR[log.status] || "zinc"}>{statusLabel(log.status)}</Badge>
 					</div>
 					<Button outline onClick={onClose}>
@@ -233,15 +313,32 @@ function DetailPanel({ log, onClose }) {
 				</div>
 				<div className="flex-1 overflow-y-auto p-4 text-sm">
 					{tab === "summary" ? (
-						<dl className="grid grid-cols-[8rem_1fr] gap-y-2">
+						<dl className="grid grid-cols-[9rem_1fr] gap-y-2">
+							<dt className="text-zinc-500">Cliente</dt>
+							<dd>
+								<div>{log.party?.name || log.party?.label || "—"}</div>
+								<div className="text-xs text-zinc-500">{log.email_masked || log.party?.email_masked}</div>
+							</dd>
+							<dt className="text-zinc-500">ID cliente</dt>
+							<dd>{log.customer_id || "—"}</dd>
+							<dt className="text-zinc-500">ID usuario</dt>
+							<dd>{log.user_id || "—"}</dd>
+							<dt className="text-zinc-500">Contacto AC</dt>
+							<dd>{log.ac_contact_id || "—"}</dd>
+							<dt className="text-zinc-500">Teléfono</dt>
+							<dd>{log.phone_masked || "—"}</dd>
 							<dt className="text-zinc-500">Trigger</dt>
 							<dd className="break-all">{log.trigger_name || "—"}</dd>
 							<dt className="text-zinc-500">Fecha</dt>
 							<dd>{log.requested_at}</dd>
 							<dt className="text-zinc-500">Entidad</dt>
-							<dd>{log.entity}</dd>
-							<dt className="text-zinc-500">Cliente</dt>
-							<dd>{log.customer_id || "—"}</dd>
+							<dd>{entityLabel(log.entity)}</dd>
+							<dt className="text-zinc-500">Carrito</dt>
+							<dd>{log.cart_id || "—"}</dd>
+							<dt className="text-zinc-500">Compra</dt>
+							<dd>{log.purchase_id ? `${log.purchase_type || "compra"} #${log.purchase_id}` : "—"}</dd>
+							<dt className="text-zinc-500">Etiqueta</dt>
+							<dd>{(log.tags || []).join(", ") || "—"}</dd>
 							<dt className="text-zinc-500">Job</dt>
 							<dd className="break-all">{log.job_class || "—"}</dd>
 							<dt className="text-zinc-500">Duración</dt>
@@ -256,6 +353,8 @@ function DetailPanel({ log, onClose }) {
 									<dd>{log.skip_reason}</dd>
 								</>
 							) : null}
+							<dt className="text-zinc-500">Nota tags</dt>
+							<dd className="text-xs text-zinc-500">{log.tags_notice}</dd>
 						</dl>
 					) : null}
 					{tab === "summary" ? (
@@ -283,6 +382,11 @@ function DetailPanel({ log, onClose }) {
 							{log.links?.job ? (
 								<Button href={log.links.job} outline>
 									Jobs
+								</Button>
+							) : null}
+							{log.links?.monitor_history ? (
+								<Button href={log.links.monitor_history} outline>
+									Historial AC
 								</Button>
 							) : null}
 						</div>
@@ -337,6 +441,173 @@ function DetailPanel({ log, onClose }) {
 	);
 }
 
+function HistoryPanel({ history, filters, onClose }) {
+	if (!history) {
+		return null;
+	}
+
+	return (
+		<div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+			<div className="mb-3 flex items-start justify-between gap-3">
+				<div>
+					<p className="text-sm font-semibold">Historial ActiveCampaign</p>
+					<p className="text-sm">{history.party?.name}</p>
+					<p className="text-xs text-zinc-500">{history.party?.email_masked}</p>
+					<p className="text-xs text-zinc-400">Contacto externo: {history.ac_contact_id || "no registrado"}</p>
+				</div>
+				<Button outline onClick={onClose}>
+					Cerrar
+				</Button>
+			</div>
+			<div className="mb-3 grid gap-2 sm:grid-cols-4">
+				<Kpi label="Eventos" value={history.totals?.events} />
+				<Kpi label="Solicitudes" value={history.totals?.requests} />
+				<Kpi label="Exitosas" value={history.totals?.successful} />
+				<Kpi label="Fallidas" value={history.totals?.failed} />
+			</div>
+			<p className="text-xs text-zinc-500">Última actividad: {history.last_activity_at || "—"}</p>
+			<p className="mt-2 text-xs text-amber-800 dark:text-amber-200">{history.tags_notice}</p>
+			<p className="mt-1 text-xs text-zinc-500">Etiquetas observadas: {(history.tags_observed || []).join(", ") || "ninguna"}</p>
+			<div className="mt-3 space-y-2">
+				{(history.entries || []).map((entry) => (
+					<div key={entry.id} className="rounded border border-zinc-200 p-2 text-xs dark:border-zinc-700">
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<span className="font-medium">{entry.functional_name || entry.business_event}</span>
+							<Badge color={STATUS_COLOR[entry.status] || "zinc"}>{statusLabel(entry.status)}</Badge>
+						</div>
+						<div className="text-zinc-500">
+							{entry.requested_at} · {entry.operation_type} · {entityLabel(entry.entity)}
+						</div>
+						<Button outline onClick={() => visit({ ...filters, tab: "logs", log_id: entry.id })}>
+							Ver operación
+						</Button>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+function EventsTable({ events, filters, expandedId, onToggle }) {
+	if (!events?.data?.length) {
+		return <p className="p-4 text-sm text-zinc-500">Sin registros para los filtros actuales.</p>;
+	}
+
+	return (
+		<Table className="min-w-full">
+			<TableHead>
+				<TableRow>
+					<TableHeader>Fecha</TableHeader>
+					<TableHeader>Cliente</TableHeader>
+					<TableHeader>Evento</TableHeader>
+					<TableHeader>Entidad</TableHeader>
+					<TableHeader>Solicitudes</TableHeader>
+					<TableHeader>Estado</TableHeader>
+					<TableHeader>Duración</TableHeader>
+					<TableHeader></TableHeader>
+				</TableRow>
+			</TableHead>
+			<TableBody>
+				{events.data.map((row) => (
+					<Fragment key={row.id}>
+						<TableRow>
+							<TableCell className="whitespace-nowrap text-xs">{row.started_at}</TableCell>
+							<TableCell>
+								<PartyCell party={row.party} filters={filters} />
+							</TableCell>
+							<TableCell className="min-w-[10rem] max-w-[14rem]">
+								<div className="text-sm font-medium">{row.functional_name}</div>
+								<div className="text-[11px] text-zinc-500">{row.business_event}</div>
+							</TableCell>
+							<TableCell className="max-w-[9rem] truncate text-xs">{entityLabel(row.entity)}</TableCell>
+							<TableCell className="text-xs">{row.request_count}</TableCell>
+							<TableCell>
+								<Badge color={STATUS_COLOR[row.status] || "zinc"}>{statusLabel(row.status)}</Badge>
+							</TableCell>
+							<TableCell className="whitespace-nowrap text-xs" title={row.duration_definition}>
+								{row.duration_ms != null ? `${row.duration_ms} ms` : "—"}
+							</TableCell>
+							<TableCell>
+								<Button outline onClick={() => onToggle(row.id)}>
+									{expandedId === row.id ? "Ocultar" : "Operaciones"}
+								</Button>
+							</TableCell>
+						</TableRow>
+						{expandedId === row.id
+							? (row.logs || []).map((log) => (
+									<TableRow key={`op-${log.id}`}>
+										<TableCell className="text-xs text-zinc-500">{log.requested_at}</TableCell>
+										<TableCell className="text-xs text-zinc-500">intento {log.attempt || 1}</TableCell>
+										<TableCell className="text-xs">{log.operation_type}</TableCell>
+										<TableCell className="text-xs">{(log.tags || []).join(", ") || "—"}</TableCell>
+										<TableCell className="text-xs">{log.http_status ?? "—"}</TableCell>
+										<TableCell>
+											<Badge color={STATUS_COLOR[log.status] || "zinc"}>{statusLabel(log.status)}</Badge>
+										</TableCell>
+										<TableCell className="text-xs">{log.duration_ms != null ? `${log.duration_ms} ms` : "—"}</TableCell>
+										<TableCell>
+											<Button outline onClick={() => visit({ ...filters, tab: "logs", view: "events", log_id: log.id })}>
+												Ver
+											</Button>
+										</TableCell>
+									</TableRow>
+								))
+							: null}
+					</Fragment>
+				))}
+			</TableBody>
+		</Table>
+	);
+}
+
+function RequestsTable({ logs, filters }) {
+	if (!logs?.data?.length) {
+		return <p className="p-4 text-sm text-zinc-500">Sin registros para los filtros actuales.</p>;
+	}
+
+	return (
+		<Table className="min-w-full">
+			<TableHead>
+				<TableRow>
+					<TableHeader>Fecha</TableHeader>
+					<TableHeader>Cliente</TableHeader>
+					<TableHeader>Evento</TableHeader>
+					<TableHeader>Operación</TableHeader>
+					<TableHeader>Entidad</TableHeader>
+					<TableHeader>Estado</TableHeader>
+					<TableHeader>HTTP</TableHeader>
+					<TableHeader></TableHeader>
+				</TableRow>
+			</TableHead>
+			<TableBody>
+				{logs.data.map((row) => (
+					<TableRow key={row.id}>
+						<TableCell className="whitespace-nowrap text-xs">{row.requested_at}</TableCell>
+						<TableCell>
+							<PartyCell party={row.party} filters={filters} />
+						</TableCell>
+						<TableCell className="min-w-[10rem] max-w-[14rem]">
+							<div className="text-sm font-medium">{row.functional_name}</div>
+							<div className="text-[11px] text-zinc-500">{row.business_event}</div>
+						</TableCell>
+						<TableCell className="max-w-[9rem] truncate text-xs">{row.operation_type}</TableCell>
+						<TableCell className="max-w-[9rem] truncate text-xs">{entityLabel(row.entity)}</TableCell>
+						<TableCell>
+							<Badge color={STATUS_COLOR[row.status] || "zinc"}>{statusLabel(row.status)}</Badge>
+						</TableCell>
+						<TableCell>{row.http_status ?? "—"}</TableCell>
+						<TableCell>
+							<Button outline onClick={() => visit({ ...filters, tab: "logs", view: "requests", log_id: row.id })}>
+								Ver
+							</Button>
+						</TableCell>
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	);
+}
+
 export default function ActiveCampaignMonitor({
 	tab,
 	filters,
@@ -344,17 +615,25 @@ export default function ActiveCampaignMonitor({
 	timezone,
 	dashboard,
 	logs,
+	events,
 	catalog,
 	errors,
 	configuration,
 	selectedLog,
+	customerHistory,
 	filterOptions,
 	hasSyntheticPreview,
+	view,
 }) {
 	const [loading, setLoading] = useState(false);
+	const [expandedId, setExpandedId] = useState(null);
 	const kpis = dashboard?.kpis || {};
+	const currentView = view || filters?.view || "events";
 	const applied = useMemo(
-		() => Object.entries(filters || {}).filter(([key, value]) => value && !["tab", "log_id"].includes(key) && value !== "today"),
+		() =>
+			Object.entries(filters || {}).filter(
+				([key, value]) => value && !["tab", "log_id", "event_id", "view"].includes(key) && value !== "today",
+			),
 		[filters],
 	);
 
@@ -401,7 +680,7 @@ export default function ActiveCampaignMonitor({
 						<Button
 							key={item.id}
 							{...(tab === item.id ? {} : { outline: true })}
-							onClick={() => visit({ ...filters, tab: item.id, log_id: undefined })}
+							onClick={() => visit({ ...filters, tab: item.id, log_id: undefined, event_id: undefined })}
 						>
 							{item.label}
 						</Button>
@@ -464,55 +743,38 @@ export default function ActiveCampaignMonitor({
 				) : null}
 
 				{tab === "logs" ? (
-					<div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
-						<Table className="min-w-full">
-							<TableHead>
-								<TableRow>
-									<TableHeader>Fecha</TableHeader>
-									<TableHeader>Evento</TableHeader>
-									<TableHeader>Operación</TableHeader>
-									<TableHeader>Entidad</TableHeader>
-									<TableHeader>Estado</TableHeader>
-									<TableHeader>HTTP</TableHeader>
-									<TableHeader>Duración</TableHeader>
-									<TableHeader></TableHeader>
-								</TableRow>
-							</TableHead>
-							<TableBody>
-								{(logs?.data || []).length === 0 ? (
-									<TableRow>
-										<TableCell colSpan={8}>Sin registros para los filtros actuales.</TableCell>
-									</TableRow>
-								) : (
-									logs.data.map((row) => (
-										<TableRow key={row.id}>
-											<TableCell className="whitespace-nowrap text-xs">{row.requested_at}</TableCell>
-											<TableCell className="max-w-[10rem] truncate text-sm">{row.business_event}</TableCell>
-											<TableCell className="max-w-[9rem] truncate text-xs">{row.operation_type}</TableCell>
-											<TableCell className="max-w-[8rem] truncate text-xs">{row.entity}</TableCell>
-											<TableCell>
-												<Badge color={STATUS_COLOR[row.status] || "zinc"}>{statusLabel(row.status)}</Badge>
-											</TableCell>
-											<TableCell>{row.http_status ?? "—"}</TableCell>
-											<TableCell className="whitespace-nowrap">{row.duration_ms != null ? `${row.duration_ms} ms` : "—"}</TableCell>
-											<TableCell>
-												<Button outline onClick={() => visit({ ...filters, tab: "logs", log_id: row.id })}>
-													Ver
-												</Button>
-											</TableCell>
-										</TableRow>
-									))
-								)}
-							</TableBody>
-						</Table>
-						{logs?.links ? (
-							<div className="flex justify-end gap-2 p-3">
-								<Pagination>
-									{logs.prev_page_url ? <PaginationPrevious href={logs.prev_page_url} /> : null}
-									{logs.next_page_url ? <PaginationNext href={logs.next_page_url} /> : null}
-								</Pagination>
-							</div>
+					<div className="space-y-3">
+						{customerHistory ? (
+							<HistoryPanel
+								history={customerHistory}
+								filters={filters}
+								onClose={() => visit({ ...filters, tab: "logs", customer_id: undefined })}
+							/>
 						) : null}
+						<div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+							{currentView === "requests" ? (
+								<RequestsTable logs={logs} filters={filters} />
+							) : (
+								<EventsTable
+									events={events}
+									filters={filters}
+									expandedId={expandedId}
+									onToggle={(id) => setExpandedId((current) => (current === id ? null : id))}
+								/>
+							)}
+							{(currentView === "requests" ? logs?.links : events?.links) ? (
+								<div className="flex justify-end gap-2 p-3">
+									<Pagination>
+										{(currentView === "requests" ? logs.prev_page_url : events?.prev_page_url) ? (
+											<PaginationPrevious href={currentView === "requests" ? logs.prev_page_url : events.prev_page_url} />
+										) : null}
+										{(currentView === "requests" ? logs.next_page_url : events?.next_page_url) ? (
+											<PaginationNext href={currentView === "requests" ? logs.next_page_url : events.next_page_url} />
+										) : null}
+									</Pagination>
+								</div>
+							) : null}
+						</div>
 					</div>
 				) : null}
 
@@ -591,7 +853,7 @@ export default function ActiveCampaignMonitor({
 											<TableCell className="whitespace-nowrap text-xs">{row.last_seen}</TableCell>
 											<TableCell className="max-w-[12rem] truncate text-xs">{row.events}</TableCell>
 											<TableCell>
-												<Button outline onClick={() => visit({ ...filters, tab: "logs", log_id: row.sample_id })}>
+												<Button outline onClick={() => visit({ ...filters, tab: "logs", view: "requests", log_id: row.sample_id })}>
 													Detalle
 												</Button>
 											</TableCell>
