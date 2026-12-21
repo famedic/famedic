@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ActiveCampaignActivityEvent extends Model
@@ -56,5 +57,15 @@ class ActiveCampaignActivityEvent extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(ActiveCampaignActivityLog::class, 'event_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

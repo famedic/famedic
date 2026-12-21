@@ -216,6 +216,10 @@ class ActiveCampaignService
             'business_event' => 'user_registered',
             'trigger_name' => 'RegisteredUserController::store',
             'origin' => 'web_request',
+            'entity_type' => isset($data['user_id']) ? 'user' : null,
+            'entity_id' => $data['user_id'] ?? null,
+            'user_id' => $data['user_id'] ?? null,
+            'customer_id' => $data['customer_id'] ?? null,
         ], function () use ($data) {
             $this->performNewRegistration($data);
         });

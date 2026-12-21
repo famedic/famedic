@@ -5,6 +5,7 @@ namespace App\Listeners\ActiveCampaign;
 use App\Models\ActiveCampaignDispatch;
 use App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder;
 use App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext;
+use App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContextResolver;
 use App\Support\ActiveCampaign\ActiveCampaignEventCatalog;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -15,6 +16,7 @@ class BindActiveCampaignMonitorContext
     public function __construct(
         private ActiveCampaignMonitorContext $context,
         private ActiveCampaignActivityRecorder $recorder,
+        private ActiveCampaignMonitorContextResolver $resolver,
     ) {
     }
 
@@ -31,25 +33,21 @@ class BindActiveCampaignMonitorContext
         $dispatch = $dispatchId ? ActiveCampaignDispatch::query()->find($dispatchId) : null;
         $attempt = method_exists($event->job, 'attempts') ? (int) $event->job->attempts() : 1;
         $uuid = method_exists($event->job, 'uuid') ? $event->job->uuid() : null;
+        $payloadUuid = is_array($payload) ? ($payload['uuid'] ?? null) : null;
 
         $businessEvent = $dispatch?->event_type ?: ActiveCampaignEventCatalog::businessEventForJob($jobClass);
+        $resolved = $this->resolver->fromJobCommand($command, $dispatch, $jobClass);
 
-        $this->context->push([
-            'correlation_id' => $uuid ?: ($dispatch?->idempotency_key ?: null),
+        $this->context->push(array_merge($resolved, [
+            'correlation_id' => $uuid ?: ($payloadUuid ?: ($dispatch?->idempotency_key ?: null)),
             'business_event' => $businessEvent,
             'trigger_name' => $jobClass,
             'origin' => 'queue_job',
-            'entity_type' => $dispatch?->entity_type,
-            'entity_id' => $dispatch?->entity_id,
-            'user_id' => $dispatch?->user_id,
-            'customer_id' => $dispatch?->customer_id,
-            'purchase_id' => $dispatch?->related_entity_type === 'laboratory_purchase' ? $dispatch->related_entity_id : null,
-            'cart_id' => $dispatch?->entity_type === 'cart' ? $dispatch->entity_id : null,
-            'dispatch_id' => $dispatch?->id,
+            'dispatch_id' => $resolved['dispatch_id'] ?? $dispatch?->id,
             'job_class' => $jobClass,
             'job_uuid' => $uuid,
             'attempt' => $attempt,
-        ]);
+        ]));
 
         $this->recorder->startEvent([
             'status' => $attempt > 1 ? 'retrying' : 'processing',

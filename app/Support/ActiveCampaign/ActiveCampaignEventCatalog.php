@@ -58,6 +58,11 @@ class ActiveCampaignEventCatalog
         return null;
     }
 
+    public static function functionalName(string $key): string
+    {
+        return self::find($key)['functional_name'] ?? $key;
+    }
+
     public static function businessEventForJob(string $jobClass): string
     {
         return match ($jobClass) {

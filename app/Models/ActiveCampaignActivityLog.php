@@ -86,4 +86,14 @@ class ActiveCampaignActivityLog extends Model
     {
         return $this->belongsTo(ActiveCampaignActivityEvent::class, 'event_id');
     }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
