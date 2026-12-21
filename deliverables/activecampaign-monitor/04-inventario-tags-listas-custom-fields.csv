@@ -1,0 +1,52 @@
+tipo,identificador,nombre_o_clave,origen_codigo,uso,estado
+tag,3,RegistroNuevo / tag_registro_nuevo,ActiveCampaignService::addTag; config services.activecampaign.tag_registro_nuevo,Registro y jobs de laboratorio,verified_in_code
+tag,17,tag_pharmacy_purchase_completed,config/services.php,Compra farmacia,verified_in_code
+tag,18,tag_laboratory_purchase_completed,config/services.php,Compra laboratorio,verified_in_code
+tag,19,cart added,ActiveCampaignService::cartAdded; tags.cart.added,Item agregado al carrito,verified_in_code
+tag,20,cart abandoned,ActiveCampaignService::cartAbandoned; tags.cart.abandoned,Carrito abandonado,verified_in_code
+tag,21,membresia activa,ActiveCampaignService::membershipActivated,Alta membresia,verified_in_code
+tag,22,membresia terminada,ActiveCampaignService::membershipEnded,Fin membresia,verified_in_code
+tag,23,paciente creado,ActiveCampaignService::patientCreated,Alta paciente,verified_in_code
+tag,25,factura disponible,ActiveCampaignService::invoiceAvailable,Factura,verified_in_code
+tag,32,tag_lab_sample_collected,config/services.php,Toma de muestra,verified_in_code
+tag,33,tag_lab_results_available,config/services.php,Resultados disponibles,verified_in_code
+tag,nombre,Compra-lab-con-cita,config tag_laboratory_purchase_with_appointment,Compra lab con cita,verified_in_code
+tag,nombre,Compra-lab-sin-cita,config tag_laboratory_purchase_without_appointment,Compra lab sin cita,verified_in_code
+tag,nombre,WA-PagoRechazado,ActiveCampaignPaymentDriver::TAG_PAYMENT_DECLINED,Pago rechazado / se quita al aprobar,verified_in_code
+tag,nombre,FM-Credito-Disponible,config tags.credit.available,Credito asignado,verified_in_code
+tag,nombre,FM-Credito-Por-Vencer,config tags.credit.expiring,Credito por vencer,verified_in_code
+tag,nombre,FM-Credito-Usado,config tags.credit.used,Credito usado,verified_in_code
+tag,nombre,FM-Credito-Restaurado,config tags.credit.restored,Credito restaurado,verified_in_code
+tag,nombre,FM-Credito-Revocado,config tags.credit.revoked,Credito revocado,verified_in_code
+tag,nombre,FM-Credito-Cerrado,config tags.credit.closed,Credito cerrado,verified_in_code
+tag,nombre,FM-Beneficiario-Pendiente-Registro,config tags.beneficiary.pending,Beneficiario pendiente,verified_in_code
+tag,nombre,FM-Beneficio-Activado,config tags.benefit.activated,Beneficio activado,verified_in_code
+tag,nombre,FM-Promo-Validada,config tags.promo.validated,Promo validada,verified_in_code
+tag,nombre,FM-Promo-Usada,config tags.promo.used,Promo usada,verified_in_code
+tag,nombre,FM-Promo-Abandonada,config tags.promo.abandoned,Promo abandonada,verified_in_code
+tag,nombre,FM-Autorizacion-Pendiente,config tags.authorization.pending,Configurado; sin dispatch de envio confirmado,unused_or_unconfirmed
+tag,nombre,Cita pendiente,config tags.cart.appointment_pending,Cita pendiente 5m,verified_in_code
+tag,nombre,Solicito llamada,config tags.call.requested,Llamada solicitada,verified_in_code
+tag,nombre,Intento llamar,config tags.call.attempted,Intento de llamada,verified_in_code
+tag,config,ACTIVE_CAMPAIGN_TAG_REGISTRO_WEB,config/services.php,Definido; sin referencias en app/,unused_code
+list,env,ACTIVE_CAMPAIGN_LIST_NEW_USERS,ActiveCampaignService::addToList,Lista de nuevos usuarios,verified_in_code
+custom_field,18,Apellido paterno,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,19,Apellido materno,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,2,Sexo,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,3,Fecha nacimiento,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,6,Fecha registro,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,8,Pais telefono,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,10,Entidad,ActiveCampaignService::syncContact,Registro / sync legacy,verified_in_code
+custom_field,env,fm_user_id,ACTIVECAMPAIGN_FIELD_FM_USER_ID,Cupones / identidad interna,config_dependent
+custom_field,env,fm_customer_id,ACTIVECAMPAIGN_FIELD_FM_CUSTOMER_ID,Cupones / identidad interna,config_dependent
+custom_field,env,fm_credito_*,ACTIVECAMPAIGN_FIELD_FM_CREDITO_*,Estado y montos de credito,config_dependent
+custom_field,env,fm_saldo_*,ACTIVECAMPAIGN_FIELD_FM_SALDO_*,Saldos,config_dependent
+custom_field,env,fm_promo_*,ACTIVECAMPAIGN_FIELD_FM_PROMO_*,Promos,config_dependent
+custom_field,env,fm_ultima_compra_lab_at,ACTIVECAMPAIGN_FIELD_FM_ULTIMA_COMPRA_LAB_AT,Ultima compra lab,config_dependent
+custom_field,env,paciente_lab,ACTIVECAMPAIGN_FIELD_LAB_PACIENTE,Nombre de paciente,config_dependent
+custom_field,env,sucursal_lab,ACTIVECAMPAIGN_FIELD_LAB_SUCURSAL,Sucursal,config_dependent
+custom_field,env,direccion_lab,ACTIVECAMPAIGN_FIELD_LAB_DIRECCION,Domicilio sucursal/cita,config_dependent
+custom_field,env,estudios_comprados,ACTIVECAMPAIGN_FIELD_LAB_ESTUDIOS,Nombres de estudios medicos,config_dependent
+custom_field,env,estudios_instrucciones,ACTIVECAMPAIGN_FIELD_LAB_ESTUDIOS_INSTRUCCIONES,Indicaciones de preparacion,config_dependent
+custom_field,env,resultados_lab,ACTIVECAMPAIGN_FIELD_LAB_RESULTADOS,Disponibilidad de resultados,config_dependent
+custom_field,env,toma_de_muestra_lab,ACTIVECAMPAIGN_FIELD_LAB_TOMA_MUESTRA,Toma de muestra,config_dependent

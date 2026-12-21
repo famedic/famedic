@@ -36,6 +36,15 @@ class SendCartAddedToActiveCampaignJob implements ShouldQueue
                 'cart_item_id' => $this->item->id,
             ]);
 
+            app(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class)->recordSkipped('non_production_environment', [
+                'business_event' => 'cart_item_added',
+                'origin' => 'queue_job',
+                'job_class' => self::class,
+                'entity_type' => 'laboratory_cart_item',
+                'entity_id' => $this->item->id,
+                'customer_id' => $this->item->customer_id,
+            ]);
+
             return;
         }
 
