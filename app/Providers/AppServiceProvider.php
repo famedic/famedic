@@ -148,6 +148,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(3)->by((string) ($request->user()?->id ?: 'guest'));
         });
 
+        RateLimiter::for('laboratory-purchase-share-email', function (Request $request) {
+            return Limit::perMinute(8)->by((string) ($request->user()?->id ?: $request->ip()));
+        });
+
         Event::listen(Verified::class, LinkPendingCouponBeneficiaries::class);
         Event::listen(MessageSending::class, ApplyMailSafetyPolicy::class);
 

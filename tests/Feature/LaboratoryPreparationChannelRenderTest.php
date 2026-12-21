@@ -558,3 +558,23 @@ it('shows purchase item indications in email and pdf when no preparation summary
         ->and($emailHtml)->toContain('Indicacion historica sin resumen AI.')
         ->and($pdfHtml)->toContain('Indicacion historica sin resumen AI.');
 });
+
+it('lists purchased laboratory studies in the confirmation email and pdf', function () {
+    $purchase = channelRenderPurchase();
+    channelRenderItem($purchase, [
+        'name' => 'Quimica sanguinea 6 elementos',
+        'price_cents' => 25100,
+        'indications' => 'Ayuno de 10 a 12 horas.',
+    ]);
+
+    $data = channelRenderData($purchase);
+    $preview = (new \App\Notifications\LaboratoryPurchaseCreated($purchase, attachPdf: false))->previewMail($purchase->customer->user, 'without');
+    $emailHtml = (string) app(\Illuminate\Mail\Markdown::class)->render($preview['view'], $preview['data']);
+    $pdfHtml = channelRenderPdfHtml($data);
+
+    expect($data['purchased_studies'][0]['name'])->toBe('Quimica sanguinea 6 elementos')
+        ->and($emailHtml)->toContain('ESTUDIOS DE LABORATORIO')
+        ->and($emailHtml)->toContain('Quimica sanguinea 6 elementos')
+        ->and($pdfHtml)->toContain('Estudios de laboratorio')
+        ->and($pdfHtml)->toContain('Quimica sanguinea 6 elementos');
+});

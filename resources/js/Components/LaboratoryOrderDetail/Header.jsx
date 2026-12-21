@@ -7,6 +7,7 @@ import {
 	ArrowsRightLeftIcon,
 	QrCodeIcon,
 	ShareIcon,
+	EnvelopeIcon,
 	ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 
@@ -65,6 +66,7 @@ export default function Header({
 	onRequestInvoice,
 	onDownload,
 	onShare,
+	onSendEmail,
 	isCancelled = false,
 	cancelledAtLabel = null,
 }) {
@@ -157,6 +159,19 @@ export default function Header({
 						<PdfFileIcon data-slot="icon" className="size-4" />
 						Descargar orden
 					</Button>
+					{!isCancelled && onSendEmail && (
+						<Button
+							outline
+							type="button"
+							className="w-full shrink-0 justify-center self-start sm:w-auto"
+							onClick={onSendEmail}
+							title="Enviar correo de orden de compra"
+							aria-label="Enviar correo de orden de compra"
+						>
+							<EnvelopeIcon data-slot="icon" className="size-4" aria-hidden />
+							Enviar correo
+						</Button>
+					)}
 					{!isCancelled && onShare && (
 						<Button
 							outline

@@ -33,6 +33,15 @@ final class LaboratoryPurchaseConfirmationViewData
 
         $preparation = $preparationOverride ?? app(LaboratoryPreparationPresenter::class)->present($purchase);
         $studies = $preparation['studies'];
+        $purchasedStudies = $purchase->laboratoryPurchaseItems
+            ->sortBy('id')
+            ->values()
+            ->map(fn ($item) => [
+                'name' => (string) $item->name,
+                'price' => formattedCentsPrice((int) $item->price_cents),
+                'feature_list' => self::normalizePackageFeatureList($item->feature_list),
+            ])
+            ->all();
 
         $patientDetails = PatientEmailDetails::fromPurchase($purchase);
 
@@ -75,6 +84,7 @@ final class LaboratoryPurchaseConfirmationViewData
             'fecha_compra' => $purchase->formatted_created_at ?? '—',
             'preparation' => $preparation,
             'studies' => $studies,
+            'purchased_studies' => $purchasedStudies,
             'branches_url' => URL::route('laboratory-stores.index', ['brand' => $purchase->brand->value]),
             ...self::supportContactData(),
         ];
