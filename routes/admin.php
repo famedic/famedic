@@ -256,6 +256,18 @@ Route::prefix('admin')->middleware([
             [LaboratoryPurchaseController::class, 'recoverGda']
         )->name('laboratory-purchases.recover-gda');
         Route::post(
+            'laboratory-purchases/{laboratory_purchase}/original-payment-reconciliation',
+            [LaboratoryPurchaseController::class, 'recordOriginalPaymentReconciliation']
+        )->name('laboratory-purchases.original-payment-reconciliation');
+        Route::post(
+            'laboratory-purchases/{laboratory_purchase}/original-payment-correction',
+            [LaboratoryPurchaseController::class, 'applyOriginalPaymentCorrection']
+        )->name('laboratory-purchases.original-payment-correction');
+        Route::post(
+            'laboratory-purchases/{laboratory_purchase}/recover-gda-original-payment',
+            [LaboratoryPurchaseController::class, 'recoverGdaWithOriginalPayment']
+        )->name('laboratory-purchases.recover-gda-original-payment');
+        Route::post(
             'laboratory-purchases/{laboratory_purchase}/replace-gda',
             [LaboratoryPurchaseController::class, 'replaceGda']
         )->name('laboratory-purchases.replace-gda');

@@ -20,6 +20,7 @@ return [
             ['manage.cancel' => 'Cancelar ordenes'],
             ['manage.export' => 'Descargar ordenes'],
             ['manage.recover-gda' => 'Recuperar pedidos con GDA incierto usando saldo a favor'],
+            ['manage.recover-gda-original-payment' => 'Recuperar pedidos GDA fallidos usando el pago original conciliado'],
             ['manage.vendor-payments' => 'Gestionar pagos a proveedor'],
 
         ],
