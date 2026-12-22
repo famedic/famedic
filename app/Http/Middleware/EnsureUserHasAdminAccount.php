@@ -362,7 +362,6 @@ class EnsureUserHasAdminAccount
                 'label' => 'Jobs ActiveCampaign',
                 'url' => route('admin.activecampaign-jobs.index'),
                 'current' => Route::currentRouteName() === 'admin.activecampaign-jobs.index',
-                ] : null,
             ] : null,
             $this->adminHasPermission($administrator, 'activecampaign.manage') ? [
                 'label' => 'Monitor ActiveCampaign',
