@@ -145,6 +145,7 @@ export default function CustomerActiveCampaignPanel({
 	mirror = null,
 	dispatches = [],
 	activeCampaignContactUrl = null,
+	activeCampaignMonitorUrl = null,
 	canViewActiveCampaignHub = false,
 	compact = false,
 }) {
@@ -155,6 +156,11 @@ export default function CustomerActiveCampaignPanel({
 			<div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 				<div className="flex items-center justify-between gap-3">
 					<Subheading>ActiveCampaign</Subheading>
+					{canViewActiveCampaignHub && activeCampaignMonitorUrl ? (
+						<Button outline size="sm" href={activeCampaignMonitorUrl}>
+							Bitácora AC
+						</Button>
+					) : null}
 					{canViewActiveCampaignHub && activeCampaignContactUrl ? (
 						<Button outline size="sm" href={activeCampaignContactUrl}>
 							Ver 360
@@ -189,6 +195,11 @@ export default function CustomerActiveCampaignPanel({
 					</Text>
 				</div>
 				<div className="flex flex-wrap gap-2">
+					{canViewActiveCampaignHub && activeCampaignMonitorUrl ? (
+						<Button outline href={activeCampaignMonitorUrl}>
+							Historial ActiveCampaign
+						</Button>
+					) : null}
 					{canViewActiveCampaignHub && activeCampaignContactUrl ? (
 						<Button outline href={activeCampaignContactUrl}>
 							Abrir vista 360

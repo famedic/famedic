@@ -321,6 +321,14 @@ class CustomerController extends Controller
         $activeCampaignContactUrl = $canViewActiveCampaignHub && $activeCampaignContact
             ? route('admin.activecampaign.contacts', ['drawer_contact_id' => $activeCampaignContact->id])
             : null;
+        $activeCampaignMonitorUrl = $canViewActiveCampaignHub
+            ? route('admin.active-campaign-monitor.index', [
+                'tab' => 'logs',
+                'view' => 'events',
+                'customer_id' => $customer->id,
+                'period' => '30d',
+            ])
+            : null;
 
         return [
             'customer' => $customer,
@@ -340,6 +348,7 @@ class CustomerController extends Controller
             'activeCampaignMirror' => $activeCampaignMirror,
             'activeCampaignDispatches' => $activeCampaignDispatches,
             'activeCampaignContactUrl' => $activeCampaignContactUrl,
+            'activeCampaignMonitorUrl' => $activeCampaignMonitorUrl,
             'laboratoryPurchases' => $customer->laboratoryPurchases()
                 ->with(['transactions', 'vendorPayments', 'laboratoryPurchaseItems', 'invoice', 'invoiceRequest', 'devAssistanceRequests'])
                 ->latest()

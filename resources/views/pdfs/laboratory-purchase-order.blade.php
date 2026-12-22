@@ -238,6 +238,51 @@
             line-height: 1.4;
         }
 
+        .purchased-studies {
+            margin-top: 18px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #d5dde8;
+        }
+
+        .purchased-studies-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .purchased-studies-table th {
+            padding: 0 10px 8px 0;
+            color: #4a5568;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .purchased-studies-table th.price,
+        .purchased-studies-table td.price {
+            padding-right: 0;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .purchased-studies-table td {
+            padding: 8px 10px 8px 0;
+            border-top: 1px solid #e8edf4;
+            color: #141c2e;
+            font-size: 12.5px;
+            font-weight: 700;
+            vertical-align: top;
+        }
+
+        .purchased-study-includes {
+            margin-top: 4px;
+            color: #3a4659;
+            font-size: 11.5px;
+            font-weight: 400;
+            line-height: 1.45;
+        }
+
         .summary {
             padding-bottom: 12px;
             border-bottom: 1px solid #d5dde8;
@@ -789,6 +834,7 @@
     $sections = array_values($summary['sections'] ?? []);
     $specialInstructions = array_values($summary['special_instructions'] ?? []);
     $individualInstructions = array_values($summary['individual_instructions'] ?? []);
+    $purchasedStudies = array_values($purchased_studies ?? []);
 @endphp
 
 <table class="topbar">
@@ -878,6 +924,35 @@
             </td>
         </tr>
     </table>
+</div>
+
+<div class="section purchased-studies avoid-break">
+    <div class="section-title">Estudios de laboratorio</div>
+    @if (count($purchasedStudies) > 0)
+        <table class="purchased-studies-table">
+            <thead>
+                <tr>
+                    <th>Estudio</th>
+                    <th class="price">Precio</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($purchasedStudies as $purchasedStudy)
+                    <tr>
+                        <td>
+                            {{ $purchasedStudy['name'] ?? '—' }}
+                            @if (!empty($purchasedStudy['feature_list']) && is_array($purchasedStudy['feature_list']))
+                                <div class="purchased-study-includes">Incluye: {{ implode(', ', $purchasedStudy['feature_list']) }}</div>
+                            @endif
+                        </td>
+                        <td class="price">{{ $purchasedStudy['price'] ?? '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <p class="muted">Sin estudios registrados en esta orden.</p>
+    @endif
 </div>
 
 <div class="section summary avoid-break">

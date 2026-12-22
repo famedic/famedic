@@ -33,13 +33,6 @@ class ResolveLaboratoryPurchasePdfPath
             }
         }
 
-        if ($gdaBinary = $this->decodeGdaPdfBase64($laboratoryPurchase)) {
-            $gdaPath = $this->gdaStoragePath($laboratoryPurchase);
-            $this->tryPutToStorage($gdaPath, $gdaBinary);
-
-            return $gdaBinary;
-        }
-
         $this->tryDeleteStaleFile($laboratoryPurchase);
 
         $binary = $this->generateBinary($laboratoryPurchase);
@@ -56,13 +49,12 @@ class ResolveLaboratoryPurchasePdfPath
     {
         $this->binary($laboratoryPurchase);
 
-        $gdaPath = $this->gdaStoragePath($laboratoryPurchase);
-
-        if ($this->tryStorageExists($gdaPath)) {
-            return $gdaPath;
-        }
-
         return $this->storagePath();
+    }
+
+    public function filename(LaboratoryPurchase $laboratoryPurchase): string
+    {
+        return 'orden-laboratorio-'.($laboratoryPurchase->gda_order_id ?: $laboratoryPurchase->id).'.pdf';
     }
 
     public function content(LaboratoryPurchase $laboratoryPurchase): string
@@ -178,7 +170,7 @@ class ResolveLaboratoryPurchasePdfPath
     protected function calculateContentHash(LaboratoryPurchase $laboratoryPurchase): string
     {
         $contentData = [
-            'pdf_engine' => 'dompdf-v7-support-phone-whatsapp',
+            'pdf_engine' => 'dompdf-v8-purchased-studies',
             'purchase' => [
                 'id' => $laboratoryPurchase->id,
                 'gda_order_id' => $laboratoryPurchase->gda_order_id,
@@ -194,6 +186,7 @@ class ResolveLaboratoryPurchasePdfPath
             ],
             'items' => $laboratoryPurchase->laboratoryPurchaseItems->map(fn ($item) => [
                 'name' => $item->name,
+                'price_cents' => $item->price_cents,
                 'indications' => $item->indications,
                 'feature_list' => LaboratoryPurchaseConfirmationViewData::normalizePackageFeatureList($item->feature_list),
             ])->toArray(),

@@ -13,7 +13,7 @@ return [
         '612' => ['name' => 'Personas Físicas con Actividades Empresariales y Profesionales', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01', 'CP01']],
         '614' => ['name' => 'Ingresos por intereses', 'uses' => ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01', 'CP01']],
         '615' => ['name' => 'Régimen de los ingresos por obtención de premios', 'uses' => ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01', 'CP01']],
-        '616' => ['name' => 'Sin obligaciones fiscales', 'uses' => ['S01', 'CP01']],
+        '616' => ['name' => 'Sin obligaciones fiscales', 'uses' => ['G02', 'S01', 'CP01']],
         '620' => ['name' => 'Sociedades Cooperativas de Producción que optan por diferir sus ingresos', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'S01', 'CP01']],
         '621' => ['name' => 'Incorporación Fiscal', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'S01', 'CP01']],
         '622' => ['name' => 'Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'S01', 'CP01']],
@@ -22,6 +22,18 @@ return [
         '625' => ['name' => 'Régimen de las Actividades Empresariales con ingresos a través de Plataformas Tecnológicas', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01', 'CP01']],
         '626' => ['name' => 'Régimen Simplificado de Confianza', 'uses' => ['G01', 'G02', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'S01', 'CP01']],
     ],
+    // Regímenes que Famedic acepta en perfiles de pacientes (solo personas físicas).
+    'individual_regimes' => ['605', '606', '607', '608', '610', '611', '612', '614', '615', '616', '621', '625', '626'],
+
+    // Usos del catálogo SAT que no aplican a una factura de ingreso (tipo I):
+    // CP01 es exclusivo del complemento de pago y CN01 del recibo de nómina.
+    // Se conservan en 'uses' para mostrar etiquetas, pero no se ofrecen ni se aceptan
+    // al solicitar factura.
+    'non_invoice_uses' => ['CP01', 'CN01'],
+
+    // Usos de CFDI que se sugieren primero al solicitar factura.
+    'suggested_uses' => ['D01', 'G03'],
+
     'uses' => [
         'G01' => 'Adquisición de mercancías.',
         'G02' => 'Devoluciones, descuentos o bonificaciones.',

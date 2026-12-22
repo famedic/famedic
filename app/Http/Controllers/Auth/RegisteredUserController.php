@@ -129,6 +129,8 @@ class RegisteredUserController extends Controller
                     'gender' => $request->gender == 1 ? 'Masculino' : 'Femenino',
                     'state' => $request->state,
                     'phone_country' => $request->phone_country,
+                    'user_id' => $regularAccount->customer->user_id,
+                    'customer_id' => $regularAccount->customer->id,
                 ]);
                 Log::channel('single')->info('ActiveCampaign: Contacto sincronizado');
             } catch (\Throwable $e) {

@@ -48,6 +48,7 @@ import DeleteConfirmationModal from "@/Components/DeleteConfirmationModal";
 import PaymentDetails from "@/Components/PaymentDetails";
 import CouponReversalNotice from "@/Components/Admin/CouponReversalNotice";
 import RecoverGdaModal from "@/Components/Admin/RecoverGdaModal";
+import RecoverOriginalPaymentGdaModal from "@/Components/Admin/RecoverOriginalPaymentGdaModal";
 import ReplaceGdaModal from "@/Components/Admin/ReplaceGdaModal";
 import { buildLaboratoryPurchaseTotals } from "@/lib/laboratoryPurchaseTotals";
 
@@ -261,6 +262,9 @@ export default function LaboratoryPurchase({
 	canUploadInvoice = false,
 	canRecoverGda = false,
 	gdaRecoverPreview = null,
+	canRecoverGdaWithOriginalPayment = false,
+	gdaOriginalPaymentRecoverPreview = null,
+	originalPaymentRecoveryHistory = [],
 	canReplaceGda = false,
 	gdaReplacePreview = null,
 	hasSampleCollected,
@@ -302,6 +306,9 @@ export default function LaboratoryPurchase({
 				canUploadInvoice={canUploadInvoice}
 				canRecoverGda={canRecoverGda}
 				gdaRecoverPreview={gdaRecoverPreview}
+				canRecoverGdaWithOriginalPayment={canRecoverGdaWithOriginalPayment}
+				gdaOriginalPaymentRecoverPreview={gdaOriginalPaymentRecoverPreview}
+				originalPaymentRecoveryHistory={originalPaymentRecoveryHistory}
 				canReplaceGda={canReplaceGda}
 				gdaReplacePreview={gdaReplacePreview}
 				hasSampleCollected={hasSampleCollected}
@@ -368,6 +375,9 @@ export default function LaboratoryPurchase({
 									latestSampleCollectionAt
 								}
 								latestResultsAt={latestResultsAt}
+								originalPaymentRecoveryHistory={
+									originalPaymentRecoveryHistory
+								}
 							/>
 						)}
 					</div>
@@ -391,6 +401,9 @@ function Header({
 	canUploadInvoice = false,
 	canRecoverGda = false,
 	gdaRecoverPreview = null,
+	canRecoverGdaWithOriginalPayment = false,
+	gdaOriginalPaymentRecoverPreview = null,
+	originalPaymentRecoveryHistory = [],
 	canReplaceGda = false,
 	gdaReplacePreview = null,
 	hasSampleCollected,
@@ -401,6 +414,8 @@ function Header({
 }) {
 	const resendForm = useForm({});
 	const [recoverGdaOpen, setRecoverGdaOpen] = useState(false);
+	const [recoverOriginalPaymentOpen, setRecoverOriginalPaymentOpen] =
+		useState(false);
 	const [replaceGdaOpen, setReplaceGdaOpen] = useState(false);
 
 	const [loadingResults, setLoadingResults] = useState(false);
@@ -544,6 +559,19 @@ function Header({
 							gdaRecoverPreview={gdaRecoverPreview}
 							recoverGdaOpen={recoverGdaOpen}
 							setRecoverGdaOpen={setRecoverGdaOpen}
+							canRecoverGdaWithOriginalPayment={
+								canRecoverGdaWithOriginalPayment
+							}
+							gdaOriginalPaymentRecoverPreview={
+								gdaOriginalPaymentRecoverPreview
+							}
+							originalPaymentRecoveryHistory={
+								originalPaymentRecoveryHistory
+							}
+							recoverOriginalPaymentOpen={recoverOriginalPaymentOpen}
+							setRecoverOriginalPaymentOpen={
+								setRecoverOriginalPaymentOpen
+							}
 							canReplaceGda={canReplaceGda}
 							gdaReplacePreview={gdaReplacePreview}
 							replaceGdaOpen={replaceGdaOpen}
@@ -2030,6 +2058,7 @@ function HistoryPanel({
 	hasResultsAvailable,
 	latestSampleCollectionAt,
 	latestResultsAt,
+	originalPaymentRecoveryHistory = [],
 }) {
 	const hasPayment = laboratoryPurchase.transactions.length > 0;
 	const hasAppointment = Boolean(laboratoryPurchase.laboratory_appointment);
@@ -2051,6 +2080,35 @@ function HistoryPanel({
 				latestSampleCollectionAt={latestSampleCollectionAt}
 				latestResultsAt={latestResultsAt}
 			/>
+			{originalPaymentRecoveryHistory.length > 0 && (
+				<div className="mt-6 space-y-3">
+					<p className="text-sm font-semibold text-famedic-darker">
+						Recuperaciones con pago original
+					</p>
+					{originalPaymentRecoveryHistory.map((entry) => (
+						<div
+							key={entry.id}
+							className="rounded-lg border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700"
+						>
+							<p className="font-medium">
+								{entry.status} · {entry.created_at}
+							</p>
+							<p className="text-zinc-600 dark:text-zinc-300">
+								Método: pago original
+								{entry.gda_order_id
+									? ` · Folio ${entry.gda_order_id}`
+									: ""}
+							</p>
+							<p className="text-zinc-600 dark:text-zinc-300">
+								{entry.reason}
+							</p>
+							<p className="text-xs text-zinc-500">
+								Correlación: {entry.correlation_id}
+							</p>
+						</div>
+					))}
+				</div>
+			)}
 		</SummaryCard>
 	);
 }
@@ -2657,6 +2715,11 @@ function ActionsMenu({
 	gdaRecoverPreview,
 	recoverGdaOpen,
 	setRecoverGdaOpen,
+	canRecoverGdaWithOriginalPayment,
+	gdaOriginalPaymentRecoverPreview,
+	originalPaymentRecoveryHistory = [],
+	recoverOriginalPaymentOpen,
+	setRecoverOriginalPaymentOpen,
 	canReplaceGda,
 	gdaReplacePreview,
 	replaceGdaOpen,
@@ -2812,6 +2875,15 @@ function ActionsMenu({
 						</DropdownItem>
 					)}
 
+					{canRecoverGdaWithOriginalPayment && (
+						<DropdownItem
+							onClick={() => setRecoverOriginalPaymentOpen(true)}
+						>
+							<CreditCardIcon />
+							Recuperar con pago original
+						</DropdownItem>
+					)}
+
 					{showDeleteButton && (
 						<DropdownItem onClick={() => setDeleteOpen(true)}>
 							<TrashIcon className="stroke-red-500 dark:stroke-red-400" />
@@ -2842,6 +2914,16 @@ function ActionsMenu({
 					onClose={() => setRecoverGdaOpen(false)}
 					laboratoryPurchase={laboratoryPurchase}
 					preview={gdaRecoverPreview}
+				/>
+			)}
+
+			{(canRecoverGdaWithOriginalPayment || recoverOriginalPaymentOpen) && (
+				<RecoverOriginalPaymentGdaModal
+					open={recoverOriginalPaymentOpen}
+					onClose={() => setRecoverOriginalPaymentOpen(false)}
+					laboratoryPurchase={laboratoryPurchase}
+					preview={gdaOriginalPaymentRecoverPreview}
+					history={originalPaymentRecoveryHistory}
 				/>
 			)}
 

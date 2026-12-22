@@ -6,6 +6,7 @@ use App\Exceptions\TaxProfiles\ConstanciaExtractionException;
 use App\Rules\IndividualRfc;
 use App\Services\TaxProfiles\IndividualTaxpayerValidator;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Support\TaxProfiles\CfdiCatalog;
 use Illuminate\Validation\Rule;
 
 class UpdateTaxProfileRequest extends FormRequest
@@ -23,7 +24,7 @@ class UpdateTaxProfileRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'rfc' => ['required', 'string', new IndividualRfc],
             'zipcode' => ['required', 'string', 'size:5'],
-            'tax_regime' => ['required', 'string'],
+            'tax_regime' => ['required', 'string', Rule::in(CfdiCatalog::individualRegimeCodes())],
             'cfdi_use' => ['required', 'string', Rule::in($cfdiUses)],
             'extracted_data' => ['nullable'],
             'confirm_data' => ['sometimes', 'boolean'],
@@ -43,6 +44,7 @@ class UpdateTaxProfileRequest extends FormRequest
     {
         return [
             'cfdi_use.required' => 'El uso de CFDI es obligatorio.',
+            'tax_regime.in' => 'Selecciona un régimen fiscal válido para personas físicas.',
             'cfdi_use.in' => 'El uso de CFDI seleccionado no es válido.',
         ];
     }

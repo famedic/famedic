@@ -6,6 +6,7 @@ use App\Actions\Laboratories\CreateReplacementGdaLaboratoryPurchaseAction;
 use App\Actions\Laboratories\RecoverUncertainGdaLaboratoryPurchaseAction;
 use App\Models\LaboratoryPurchase;
 use App\Models\User;
+use App\Services\Laboratory\OriginalPaymentRecoveryEligibility;
 use App\Services\LaboratoryBilling\LaboratoryBillingAccess;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\Exceptions\RoleDoesNotExist;
@@ -79,6 +80,20 @@ class LaboratoryPurchasePolicy
         return app(RecoverUncertainGdaLaboratoryPurchaseAction::class)->needsGdaRecovery($laboratoryPurchase);
     }
 
+    public function recoverGdaWithOriginalPayment(User $user, LaboratoryPurchase $laboratoryPurchase): bool
+    {
+        if (! $this->hasAdministratorRole($user)) {
+            return false;
+        }
+
+        if (! $this->administratorHasPermission($user, 'laboratory-purchases.manage.recover-gda-original-payment')
+            && ! $this->isSuperAdmin($user)) {
+            return false;
+        }
+
+        return app(OriginalPaymentRecoveryEligibility::class)->canShowAction($laboratoryPurchase);
+    }
+
     public function replaceGda(User $user, LaboratoryPurchase $laboratoryPurchase): bool
     {
         if (! $this->administratorHasPermission($user, 'laboratory-purchases.manage.recover-gda')
@@ -121,5 +136,23 @@ class LaboratoryPurchasePolicy
         }
 
         return $administrator->roles()->where('roles.id', 1)->exists();
+    }
+
+    private function hasAdministratorRole(User $user): bool
+    {
+        if ($this->isSuperAdmin($user)) {
+            return true;
+        }
+
+        $administrator = $user->administrator;
+        if (! $administrator) {
+            return false;
+        }
+
+        try {
+            return $administrator->hasRole('Administrador');
+        } catch (RoleDoesNotExist) {
+            return false;
+        }
     }
 }

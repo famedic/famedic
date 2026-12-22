@@ -89,6 +89,10 @@ const EXTRACTION_MESSAGES = [
 	"Preparando la información para que la revises…",
 ];
 
+// En móvil las acciones quedan fijas al fondo de la hoja inferior.
+const STICKY_ACTIONS_CLASSES =
+	"max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-[--gutter] max-sm:mb-[calc(var(--gutter)*-1)] max-sm:border-t max-sm:border-slate-200 max-sm:bg-white max-sm:px-[--gutter] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pt-4 dark:max-sm:border-slate-800 dark:max-sm:bg-slate-900";
+
 const EXTRACTION_MESSAGE_INTERVAL_MS = 2600;
 const EXTRACTION_SLOW_NOTICE_MS = 12000;
 const EXTRACTION_TIMEOUT_MS = 45000;
@@ -106,7 +110,14 @@ export default function TaxProfileForm({
 	dialogTitle = null,
 	dialogDescription = null,
 	successMessage = null,
+	// embedded: el formulario se usa dentro de otra pantalla (p. ej. la pestaña
+	// Facturas del pedido). Al guardar llama onCreated(perfil) y no navega.
+	embedded = false,
+	// requireCertificate: en edición, exige subir una constancia nueva
+	// (perfiles marcados como "Requiere actualización").
+	requireCertificate = false,
 }) {
+	const callbackMode = adminMode || embedded;
 	const pageProps = usePage().props;
 	const { taxProfile: pageTaxProfile, taxRegimes: pageTaxRegimes } =
 		pageProps;
@@ -131,18 +142,23 @@ export default function TaxProfileForm({
 	const [cachedTaxRegimes, setCachedTaxRegimes] =
 		useState(resolvedTaxRegimes);
 	const [cachedEditMode, setCachedEditMode] = useState(
-		adminMode
+		callbackMode
 			? Boolean(taxProfileProp)
 			: route().current("tax-profiles.edit") || false,
 	);
 	const [cachedTaxProfile, setCachedTaxProfile] =
 		useState(resolvedTaxProfile);
 
-	const [activeStep, setActiveStep] = useState(STEPS.ELIGIBILITY);
-	const [taxPersonType, setTaxPersonType] = useState(null);
+	// Flujo en 2 pasos: 1) subir constancia, 2) revisar y guardar.
+	// La confirmación de persona física se comunica con un aviso y se valida con el RFC.
+	const [activeStep, setActiveStep] = useState(STEPS.METHOD);
+	const [taxPersonType, setTaxPersonType] = useState(
+		TAX_PERSON_TYPES.INDIVIDUAL,
+	);
 	const [entryMode, setEntryMode] = useState(ENTRY_MODES.AUTOMATIC);
-	const [isModeSelected, setIsModeSelected] = useState(false);
-	const [showAutomaticUpload, setShowAutomaticUpload] = useState(false);
+	const [isModeSelected, setIsModeSelected] = useState(true);
+	const [showAutomaticUpload, setShowAutomaticUpload] = useState(true);
+	const [autoExtractToken, setAutoExtractToken] = useState(0);
 
 	const [uploadedFile, setUploadedFile] = useState(null);
 	const [isDragging, setIsDragging] = useState(false);
@@ -262,7 +278,7 @@ export default function TaxProfileForm({
 		if (!isOpen) return;
 
 		const profileSource = taxProfileProp ?? pageTaxProfile ?? null;
-		const isEditMode = adminMode
+		const isEditMode = callbackMode
 			? Boolean(taxProfileProp)
 			: route().current("tax-profiles.edit") || false;
 		const nextForm = resetFormData(profileSource || {});
@@ -300,18 +316,18 @@ export default function TaxProfileForm({
 		stopExtractionMessageCycle();
 		abortReasonRef.current = null;
 
-		if (isEditMode && profileSource) {
+		if (isEditMode && profileSource && !requireCertificate) {
 			setTaxPersonType(TAX_PERSON_TYPES.INDIVIDUAL);
 			setEntryMode(ENTRY_MODES.MANUAL);
 			setIsModeSelected(true);
 			setShowAutomaticUpload(false);
 			setActiveStep(STEPS.REVIEW);
 		} else {
-			setTaxPersonType(null);
+			setTaxPersonType(TAX_PERSON_TYPES.INDIVIDUAL);
 			setEntryMode(ENTRY_MODES.AUTOMATIC);
-			setIsModeSelected(false);
-			setShowAutomaticUpload(false);
-			setActiveStep(STEPS.ELIGIBILITY);
+			setIsModeSelected(true);
+			setShowAutomaticUpload(true);
+			setActiveStep(STEPS.METHOD);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
@@ -320,6 +336,7 @@ export default function TaxProfileForm({
 		taxProfileProp,
 		pageTaxProfile,
 		resolvedTaxRegimes,
+		requireCertificate,
 		setData,
 	]);
 
@@ -413,6 +430,10 @@ export default function TaxProfileForm({
 		setData("confirm_data", false);
 		setUploadedFile(file);
 		setData("fiscal_certificate", file);
+		if (entryMode === ENTRY_MODES.AUTOMATIC) {
+			// Lee la constancia en cuanto se elige: un toque menos para el paciente.
+			setAutoExtractToken((token) => token + 1);
+		}
 	};
 
 	const handleFileInputChange = (e) => {
@@ -690,6 +711,13 @@ export default function TaxProfileForm({
 		}
 	};
 
+	useEffect(() => {
+		if (autoExtractToken === 0) return;
+		if (!uploadedFile || processingPdf || extractInFlightRef.current) return;
+		startExtraction();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [autoExtractToken]);
+
 	const handleRetryWithNewFile = () => {
 		setUploadedFile(null);
 		setData("fiscal_certificate", null);
@@ -793,11 +821,12 @@ export default function TaxProfileForm({
 
 	const handleBackFromReview = () => {
 		if (isSaving) return;
-		if (cachedEditMode) {
+		if (cachedEditMode && !requireCertificate) {
 			requestClose();
 			return;
 		}
-		setShowAutomaticUpload(false);
+		setEntryMode(ENTRY_MODES.AUTOMATIC);
+		setShowAutomaticUpload(true);
 		setActiveStep(STEPS.METHOD);
 	};
 
@@ -854,13 +883,14 @@ export default function TaxProfileForm({
 		setExtractionError(null);
 		setInfoMessage(null);
 		clearErrors();
-		setActiveStep(STEPS.ELIGIBILITY);
-		setTaxPersonType(null);
-		setIsModeSelected(false);
-		setShowAutomaticUpload(false);
+		setActiveStep(STEPS.METHOD);
+		setTaxPersonType(TAX_PERSON_TYPES.INDIVIDUAL);
+		setEntryMode(ENTRY_MODES.AUTOMATIC);
+		setIsModeSelected(true);
+		setShowAutomaticUpload(true);
 		initialFormSnapshotRef.current = null;
 
-		if (adminMode && onClose) {
+		if (callbackMode && onClose) {
 			onClose();
 			return;
 		}
@@ -952,7 +982,7 @@ export default function TaxProfileForm({
 					? uploadedFile
 					: null;
 
-		if (!cachedEditMode && !certificateFile) {
+		if ((!cachedEditMode || requireCertificate) && !certificateFile) {
 			setError("fiscal_certificate", "Debe subir una constancia fiscal");
 			setInfoMessage({
 				type: "error",
@@ -961,13 +991,8 @@ export default function TaxProfileForm({
 			return;
 		}
 
-		if (extractedData && !data.confirm_data) {
-			setError(
-				"confirm_data",
-				"Debe confirmar que los datos extraídos son correctos",
-			);
-			return;
-		}
+		// Guardar desde la revisión equivale a confirmar los datos extraídos.
+		const confirmFlag = Boolean(extractedData) || Boolean(data.confirm_data);
 
 		saveInFlightRef.current = true;
 		setIsSaving(true);
@@ -989,7 +1014,7 @@ export default function TaxProfileForm({
 				formData.append("fiscal_certificate", certificateFile);
 			}
 
-			formData.append("confirm_data", data.confirm_data ? "1" : "0");
+			formData.append("confirm_data", confirmFlag ? "1" : "0");
 
 			const storeExtracted = buildStoreExtractedData();
 			if (storeExtracted) {
@@ -1047,6 +1072,11 @@ export default function TaxProfileForm({
 						message: resolvedSuccessMessage,
 					});
 
+					if (embedded && onCreated) {
+						onCreated({ ...(result.data || {}), ...(result.profile || {}) });
+						return;
+					}
+
 					setTimeout(() => {
 						if (adminMode && onCreated) {
 							onCreated(result.data);
@@ -1057,7 +1087,7 @@ export default function TaxProfileForm({
 							preserveState: true,
 							preserveScroll: true,
 						});
-					}, 1500);
+					}, 800);
 				} else {
 					if (result.errors) {
 						Object.keys(result.errors).forEach((key) => {
@@ -1378,20 +1408,15 @@ export default function TaxProfileForm({
 		return (
 			<>
 				<DialogTitle>
-					<button
-						type="button"
-						onClick={handleBackToModeSelection}
-						className="mb-2 flex items-center text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
-						disabled={processingPdf}
-					>
-						<ArrowLeftIcon className="mr-1 h-4 w-4" />
-						Cambiar método
-					</button>
-					Sube tu constancia fiscal
+					{dialogTitle ||
+						(cachedEditMode
+							? "Actualiza tu constancia fiscal"
+							: "Sube tu constancia fiscal")}
 				</DialogTitle>
 				<DialogDescription>
-					Sube el PDF de tu Constancia de Situación Fiscal. Después de
-					subirlo, extraeremos tus datos para que los revises.
+					{cachedEditMode
+						? "Necesitamos tu Constancia de Situación Fiscal vigente. Leeremos el PDF y podrás revisar tus datos antes de guardar."
+						: "Elige el PDF de tu Constancia de Situación Fiscal. Leeremos tus datos para que solo tengas que revisarlos."}
 				</DialogDescription>
 
 				<DialogBody className="space-y-6">
@@ -1411,7 +1436,7 @@ export default function TaxProfileForm({
 									fileInputRef.current?.click();
 								}
 							}}
-							className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
+							className={`rounded-xl border-2 border-dashed p-5 text-center sm:p-8 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
 								isDragging
 									? "border-blue-400 bg-blue-50"
 									: "border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/40"
@@ -1421,12 +1446,18 @@ export default function TaxProfileForm({
 								<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100">
 									<ArrowUpTrayIcon className="h-6 w-6 text-blue-600" />
 								</div>
-								<p className="text-base font-semibold text-slate-900 dark:text-white">
+								<p className="hidden text-base font-semibold text-slate-900 sm:block dark:text-white">
 									Arrastra tu constancia aquí
 								</p>
-								<p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+								<p className="mt-1 hidden text-sm text-slate-500 sm:block dark:text-slate-400">
 									o selecciona el archivo PDF desde tu
 									computadora
+								</p>
+								<p className="text-base font-semibold text-slate-900 sm:hidden dark:text-white">
+									Elige tu constancia en PDF
+								</p>
+								<p className="mt-1 text-sm text-slate-500 sm:hidden dark:text-slate-400">
+									Desde los archivos de tu celular
 								</p>
 								<Button
 									type="button"
@@ -1457,6 +1488,26 @@ export default function TaxProfileForm({
 
 					{errors.fiscal_certificate && (
 						<ErrorMessage>{errors.fiscal_certificate}</ErrorMessage>
+					)}
+
+					{!uploadedFile && (
+						<div className="space-y-2 text-sm">
+							<a
+								href="https://wwwmat.sat.gob.mx/aplicacion/login/53027/genera-tu-constancia-de-situacion-fiscal"
+								target="_blank"
+								rel="noopener noreferrer"
+								className="inline-flex min-h-11 items-center font-medium text-famedic-dark underline-offset-4 hover:underline dark:text-famedic-lime"
+							>
+								¿No tienes tu constancia? Descárgala en el SAT
+							</a>
+							<button
+								type="button"
+								onClick={handleSwitchToManual}
+								className="block min-h-11 text-left text-slate-500 underline-offset-4 hover:text-slate-700 hover:underline dark:text-slate-400 dark:hover:text-slate-200"
+							>
+								Prefiero capturar mis datos manualmente (te pediremos el PDF al guardar)
+							</button>
+						</div>
 					)}
 
 					{uploadedFile && (
@@ -1592,7 +1643,7 @@ export default function TaxProfileForm({
 						)}
 				</DialogBody>
 
-				<DialogActions>
+				<DialogActions className={STICKY_ACTIONS_CLASSES}>
 					<Button
 						autoFocus
 						dusk="cancel"
@@ -1634,7 +1685,9 @@ export default function TaxProfileForm({
 							Volver
 						</button>
 					)}
-					Revisa tus datos fiscales
+					{cachedEditMode && !requireCertificate
+						? "Actualiza tus datos fiscales"
+						: "Revisa tus datos fiscales"}
 				</DialogTitle>
 				<DialogDescription>
 					Revisa que los datos coincidan con tu Constancia de
@@ -1642,7 +1695,6 @@ export default function TaxProfileForm({
 				</DialogDescription>
 
 				<DialogBody className="space-y-6">
-					<TaxProfilePhysicalPersonNotice />
 
 					{renderInfoMessage()}
 
@@ -1787,9 +1839,26 @@ export default function TaxProfileForm({
 								);
 								clearErrors("rfc");
 							}}
+							onBlur={() => {
+								if (!data.rfc) return;
+								if (
+									classifyRfcForIndividualProfile(data.rfc) !==
+									"individual"
+								) {
+									setError(
+										"rfc",
+										rfcHintMessage(data.rfc) ||
+											"El RFC debe tener 13 caracteres con formato de persona física.",
+									);
+								}
+							}}
 							type="text"
+							autoCapitalize="characters"
+							autoCorrect="off"
+							spellCheck={false}
+							maxLength={13}
 							disabled={isSaving}
-							placeholder="Ej: MEBE931209BI2"
+							placeholder="Ej: XAXX010101000"
 						/>
 						{errors.rfc && (
 							<ErrorMessage>{errors.rfc}</ErrorMessage>
@@ -1808,8 +1877,19 @@ export default function TaxProfileForm({
 							required
 							invalid={!!errors.zipcode}
 							type="text"
+							inputMode="numeric"
+							pattern="[0-9]*"
+							maxLength={5}
 							autoComplete="postal-code"
 							value={data.zipcode}
+							onBlur={() => {
+								if (data.zipcode && !/^\d{5}$/.test(data.zipcode)) {
+									setError(
+										"zipcode",
+										"El código postal debe tener exactamente 5 dígitos.",
+									);
+								}
+							}}
 							onChange={(e) => {
 								const value = e.target.value
 									.replace(/\D/g, "")
@@ -1837,6 +1917,12 @@ export default function TaxProfileForm({
 							}}
 							disabled={isSaving}
 						>
+							{data.tax_regime &&
+								!(cachedTaxRegimes || {})[data.tax_regime] && (
+									<ListboxOption value={data.tax_regime} disabled>
+										<ListboxLabel>{`${data.tax_regime} - No disponible para personas físicas`}</ListboxLabel>
+									</ListboxOption>
+								)}
 							{Object.keys(cachedTaxRegimes || {}).length > 0 ? (
 								Object.entries(cachedTaxRegimes).map(
 									([key, regimen]) => (
@@ -1859,57 +1945,26 @@ export default function TaxProfileForm({
 					</Field>
 
 					{extractedData && (
-						<div className="border-t border-slate-200 pt-4 dark:border-slate-700">
-							<label className="flex items-start space-x-3">
-								<input
-									type="checkbox"
-									checked={data.confirm_data}
-									onChange={(e) => {
-										setData(
-											"confirm_data",
-											e.target.checked,
-										);
-										clearErrors("confirm_data");
-									}}
-									className="mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-									disabled={isSaving}
-								/>
-								<div>
-									<span className="font-medium text-slate-900 dark:text-white">
-										Confirmo que los datos extraídos de mi
-										constancia son correctos
-									</span>
-									<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-										He verificado que la información
-										coincide con mi Constancia de Situación
-										Fiscal.
-									</p>
-									{errors.confirm_data && (
-										<p className="mt-1 text-sm text-red-600">
-											{errors.confirm_data}
-										</p>
-									)}
-								</div>
-							</label>
-						</div>
+						<p className="border-t border-slate-200 pt-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
+							Al guardar confirmas que los datos coinciden con tu
+							Constancia de Situación Fiscal.
+						</p>
 					)}
 				</DialogBody>
 
-				<DialogActions>
+				<DialogActions className={STICKY_ACTIONS_CLASSES}>
 					<Button
 						plain
 						type="button"
 						onClick={handleBackFromReview}
 						disabled={isSaving}
 					>
-						Volver
+						{cachedEditMode && !requireCertificate ? "Cancelar" : "Volver"}
 					</Button>
 					<Button
 						dusk="saveTaxProfile"
 						type="submit"
-						disabled={
-							isSaving || (!!extractedData && !data.confirm_data)
-						}
+						disabled={isSaving}
 						aria-busy={isSaving}
 						aria-live="polite"
 						className={`min-w-[11.5rem] transition-opacity ${
@@ -1927,8 +1982,10 @@ export default function TaxProfileForm({
 						) : (
 							<span>
 								{cachedEditMode
-									? "Actualizar perfil"
-									: "Guardar perfil fiscal"}
+									? "Guardar cambios"
+									: extractedData
+										? "Confirmar y guardar"
+										: "Guardar perfil fiscal"}
 							</span>
 						)}
 					</Button>
@@ -1994,22 +2051,13 @@ export default function TaxProfileForm({
 			return renderBlockedStep();
 		}
 
-		if (activeStep === STEPS.ELIGIBILITY) {
-			return renderEligibilityStep();
-		}
-
-		if (activeStep === STEPS.METHOD) {
-			if (showAutomaticUpload && entryMode === ENTRY_MODES.AUTOMATIC) {
-				return renderUploadStep();
-			}
-			return renderModeSelectionStep();
-		}
-
+		// Flujo de 2 pasos: ya no se muestran los pasos de "¿Eres persona física?"
+		// ni de selección de método (quedan como código heredado sin usar).
 		if (activeStep === STEPS.REVIEW) {
 			return renderReviewStep();
 		}
 
-		return renderEligibilityStep();
+		return renderUploadStep();
 	};
 
 	return (
@@ -2017,6 +2065,7 @@ export default function TaxProfileForm({
 			{isSaving && <SavingProgress />}
 			<Dialog
 				size="3xl"
+				className="max-sm:[--gutter:theme(spacing.5)]"
 				open={isOpen}
 				onClose={isSaving || processingPdf ? () => {} : requestClose}
 			>
@@ -2026,7 +2075,9 @@ export default function TaxProfileForm({
 							onClose={requestClose}
 							disabled={isSaving || processingPdf}
 						/>
-						<TaxProfileFormStepper activeStep={activeStep} />
+						<TaxProfileFormStepper
+							activeStep={activeStep === STEPS.REVIEW ? 2 : 1}
+						/>
 					</div>
 
 					{renderContent()}

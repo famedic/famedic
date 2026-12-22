@@ -96,6 +96,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ExportAdministratorsController;
 use App\Http\Controllers\ExportCartsController;
 use App\Http\Controllers\ExportCustomersController;
+use App\Http\Controllers\ExportCustomersWithPatientsController;
 use App\Http\Controllers\ExportLaboratoryPurchasesController;
 use App\Http\Controllers\ExportLaboratoryTestsController;
 // === IMPORTACIONES NUEVAS ===
@@ -242,6 +243,7 @@ Route::prefix('admin')->middleware([
         });
         Route::resource('customers', CustomerController::class)->only(['index', 'show', 'destroy']);
         Route::post('customers/export', ExportCustomersController::class)->name('customers.export');
+        Route::post('customers/export-with-patients', ExportCustomersWithPatientsController::class)->name('customers.export-with-patients');
         Route::post('customers/{customer}/tax-profiles/extract-data', [CustomerTaxProfileController::class, 'extractData'])
             ->name('customers.tax-profiles.extract-data');
         Route::post('customers/{customer}/tax-profiles', [CustomerTaxProfileController::class, 'store'])
@@ -344,6 +346,18 @@ Route::prefix('admin')->middleware([
             [LaboratoryPurchaseController::class, 'recoverGda']
         )->name('laboratory-purchases.recover-gda');
         Route::post(
+            'laboratory-purchases/{laboratory_purchase}/original-payment-reconciliation',
+            [LaboratoryPurchaseController::class, 'recordOriginalPaymentReconciliation']
+        )->name('laboratory-purchases.original-payment-reconciliation');
+        Route::post(
+            'laboratory-purchases/{laboratory_purchase}/original-payment-correction',
+            [LaboratoryPurchaseController::class, 'applyOriginalPaymentCorrection']
+        )->name('laboratory-purchases.original-payment-correction');
+        Route::post(
+            'laboratory-purchases/{laboratory_purchase}/recover-gda-original-payment',
+            [LaboratoryPurchaseController::class, 'recoverGdaWithOriginalPayment']
+        )->name('laboratory-purchases.recover-gda-original-payment');
+        Route::post(
             'laboratory-purchases/{laboratory_purchase}/replace-gda',
             [LaboratoryPurchaseController::class, 'replaceGda']
         )->name('laboratory-purchases.replace-gda');
@@ -424,6 +438,8 @@ Route::prefix('admin')->middleware([
         Route::get('logs-general/download', [LogsGeneralController::class, 'download'])->name('logs-general.download');
         Route::get('failed-jobs', [FailedJobsController::class, 'index'])->name('failed-jobs.index');
         Route::get('activecampaign-jobs', [ActiveCampaignJobsController::class, 'index'])->name('activecampaign-jobs.index');
+        Route::get('active-campaign-monitor', [\App\Http\Controllers\Admin\ActiveCampaignMonitorController::class, 'index'])->name('active-campaign-monitor.index');
+        Route::get('active-campaign-monitor/export', [\App\Http\Controllers\Admin\ActiveCampaignMonitorController::class, 'export'])->name('active-campaign-monitor.export');
 
         // Asistente IA de monitoreo
         Route::get('monitoring-ai', [MonitoringAiController::class, 'index'])->name('monitoring-ai.index');

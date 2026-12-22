@@ -363,6 +363,12 @@ class EnsureUserHasAdminAccount
                 'url' => route('admin.activecampaign-jobs.index'),
                 'current' => Route::currentRouteName() === 'admin.activecampaign-jobs.index',
                 ] : null,
+            ] : null,
+            $this->adminHasPermission($administrator, 'activecampaign.manage') ? [
+                'label' => 'Monitor ActiveCampaign',
+                'url' => route('admin.active-campaign-monitor.index'),
+                'current' => str_starts_with((string) Route::currentRouteName(), 'admin.active-campaign-monitor'),
+            ] : null,
             $request->user()->administrator->hasPermissionTo('laboratory-notifications.monitor') ? [
                 'label' => 'Monitor de notificaciones',
                 'url' => route('admin.laboratory-notifications-monitor.index'),

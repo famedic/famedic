@@ -4,8 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Laboratories\DeleteLaboratoryPurchaseAction;
 use App\Actions\Laboratories\CreateReplacementGdaLaboratoryPurchaseAction;
+use App\Actions\Laboratories\ApplyOriginalPaymentCorrectionAction;
+use App\Actions\Laboratories\RecordOriginalPaymentReconciliationAction;
+use App\Actions\Laboratories\RecoverLaboratoryPurchaseWithOriginalPaymentAction;
 use App\Actions\Laboratories\RecoverUncertainGdaLaboratoryPurchaseAction;
+use App\Http\Requests\Admin\LaboratoryPurchases\ApplyOriginalPaymentCorrectionRequest;
+use App\Http\Requests\Admin\LaboratoryPurchases\RecordOriginalPaymentReconciliationRequest;
+use App\Http\Requests\Admin\LaboratoryPurchases\RecoverOriginalPaymentGdaLaboratoryPurchaseRequest;
 use App\Http\Requests\Admin\LaboratoryPurchases\ReplaceGdaLaboratoryPurchaseRequest;
+use App\Services\Laboratory\OriginalPaymentRecoveryEligibility;
 use App\Exceptions\CouponApplicationException;
 use App\Exceptions\GdaOrderResultUncertainException;
 use App\Exceptions\RecoverGdaLaboratoryPurchaseException;
@@ -85,7 +92,8 @@ class LaboratoryPurchaseController extends Controller
         LaboratoryPurchaseResultControlPresenter $resultControlPresenter,
         InvoiceRequestWorkflowPresenter $invoiceRequestWorkflowPresenter,
         RecoverUncertainGdaLaboratoryPurchaseAction $recoverUncertainGdaLaboratoryPurchaseAction,
-        CreateReplacementGdaLaboratoryPurchaseAction $createReplacementGdaLaboratoryPurchaseAction
+        CreateReplacementGdaLaboratoryPurchaseAction $createReplacementGdaLaboratoryPurchaseAction,
+        OriginalPaymentRecoveryEligibility $originalPaymentRecoveryEligibility
     )
     {
         $laboratoryPurchase->load([
@@ -109,6 +117,7 @@ class LaboratoryPurchaseController extends Controller
         $canReplaceGda = $request->user()->can('replaceGda', $laboratoryPurchase);
         $canRecoverGda = ! $laboratoryPurchase->replacement_laboratory_purchase_id
             && $request->user()->can('recoverGda', $laboratoryPurchase);
+        $canRecoverGdaWithOriginalPayment = $request->user()->can('recoverGdaWithOriginalPayment', $laboratoryPurchase);
 
         return Inertia::render('Admin/LaboratoryPurchase', [
             'laboratoryPurchase' => $this->presentForShow($laboratoryPurchase),
@@ -125,6 +134,11 @@ class LaboratoryPurchaseController extends Controller
             'gdaReplacePreview' => $canReplaceGda
                 ? $createReplacementGdaLaboratoryPurchaseAction->preview($laboratoryPurchase)
                 : null,
+            'canRecoverGdaWithOriginalPayment' => $canRecoverGdaWithOriginalPayment,
+            'gdaOriginalPaymentRecoverPreview' => $canRecoverGdaWithOriginalPayment
+                ? $originalPaymentRecoveryEligibility->preview($laboratoryPurchase)
+                : null,
+            'originalPaymentRecoveryHistory' => $originalPaymentRecoveryEligibility->history($laboratoryPurchase),
 
             'hasSampleCollected' => $laboratoryPurchase->hasSampleCollected(),
             'hasResultsAvailable' => $laboratoryPurchase->hasResultsAvailable(),
@@ -560,6 +574,67 @@ class LaboratoryPurchaseController extends Controller
                 'No se pudo crear el pedido de reemplazo: '.$e->getMessage(),
                 'error',
             );
+        }
+    }
+
+    public function recordOriginalPaymentReconciliation(
+        RecordOriginalPaymentReconciliationRequest $request,
+        LaboratoryPurchase $laboratoryPurchase,
+        RecordOriginalPaymentReconciliationAction $recordOriginalPaymentReconciliationAction
+    ) {
+        try {
+            $recordOriginalPaymentReconciliationAction(
+                $laboratoryPurchase,
+                $request->user(),
+                $request->validated(),
+            );
+
+            return back()->flashMessage('Conciliación del pago original registrada. La evidencia histórica se conservó.');
+        } catch (RecoverGdaLaboratoryPurchaseException $e) {
+            return back()->flashMessage($e->getMessage(), 'error');
+        }
+    }
+
+    public function applyOriginalPaymentCorrection(
+        ApplyOriginalPaymentCorrectionRequest $request,
+        LaboratoryPurchase $laboratoryPurchase,
+        ApplyOriginalPaymentCorrectionAction $applyOriginalPaymentCorrectionAction
+    ) {
+        try {
+            $applyOriginalPaymentCorrectionAction($laboratoryPurchase, $request->user());
+
+            return back()->flashMessage('Corrección financiera aplicada. La transacción original quedó restaurada sin borrar el historial.');
+        } catch (RecoverGdaLaboratoryPurchaseException $e) {
+            return back()->flashMessage($e->getMessage(), 'error');
+        }
+    }
+
+    public function recoverGdaWithOriginalPayment(
+        RecoverOriginalPaymentGdaLaboratoryPurchaseRequest $request,
+        LaboratoryPurchase $laboratoryPurchase,
+        RecoverLaboratoryPurchaseWithOriginalPaymentAction $recoverLaboratoryPurchaseWithOriginalPaymentAction
+    ) {
+        try {
+            $recoverLaboratoryPurchaseWithOriginalPaymentAction(
+                $laboratoryPurchase,
+                $request->user(),
+                (string) $request->validated('reason'),
+            );
+
+            return redirect()
+                ->route('admin.laboratory-purchases.show', $laboratoryPurchase)
+                ->flashMessage('Pedido recuperado en GDA con el pago original. No se realizó un nuevo cobro ni se usó saldo a favor.');
+        } catch (GdaOrderResultUncertainException $e) {
+            return back()->flashMessage('GDA no confirmó el pedido. La recuperación quedó bloqueada hasta conciliar. '.$e->getMessage(), 'error');
+        } catch (RecoverGdaLaboratoryPurchaseException $e) {
+            return back()->flashMessage($e->getMessage(), 'error');
+        } catch (\Throwable $e) {
+            Log::error('[GDA Original Payment Recover] Unexpected failure', [
+                'purchase_id' => $laboratoryPurchase->id,
+                'exception_class' => $e::class,
+            ]);
+
+            return back()->flashMessage('No se pudo recuperar el pedido con el pago original.', 'error');
         }
     }
 

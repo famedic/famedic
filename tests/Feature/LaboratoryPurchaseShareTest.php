@@ -17,8 +17,11 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Notifications\LaboratoryPurchaseCreated;
+use App\Notifications\LaboratoryPurchaseSharedOrderEmail;
 use App\Services\LaboratoryBilling\LaboratoryBillingAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
@@ -577,6 +580,69 @@ class LaboratoryPurchaseShareTest extends TestCase
         $share->refresh();
         $this->assertSame(2, $share->views_count);
         $this->assertNotNull($share->last_viewed_at);
+    }
+
+    public function test_owner_can_share_purchase_order_email_with_pdf_and_link_to_multiple_recipients(): void
+    {
+        Notification::fake();
+        [$owner, $purchase] = $this->createPurchaseFixture();
+
+        $response = $this->actingAs($owner)->postJson(route('laboratory-purchases.shares.email', $purchase), [
+            'emails' => ['familiar@example.test', 'medico@example.test', 'familiar@example.test'],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('sent', 2)
+            ->assertJsonPath('emails.0', 'familiar@example.test')
+            ->assertJsonPath('emails.1', 'medico@example.test');
+
+        $this->assertStringContainsString('/shared/laboratory-orders/', (string) $response->json('url'));
+
+        Notification::assertSentOnDemand(LaboratoryPurchaseSharedOrderEmail::class, function ($notification, $channels, $notifiable) {
+            $mail = $notification->toMail($notifiable);
+
+            return in_array('mail', $channels, true)
+                && str_contains((string) $mail->render(), 'Quimica sanguinea')
+                && str_contains((string) $mail->render(), 'Ver orden de compra')
+                && count($mail->rawAttachments) === 1;
+        });
+        Notification::assertCount(2);
+    }
+
+    public function test_guest_and_non_owner_cannot_share_purchase_order_email(): void
+    {
+        Notification::fake();
+        [$owner, $purchase] = $this->createPurchaseFixture();
+        $otherUser = $this->createCustomerUser();
+
+        $this->postJson(route('laboratory-purchases.shares.email', $purchase), [
+            'emails' => ['familiar@example.test'],
+        ])->assertUnauthorized();
+
+        $this->actingAs($otherUser)->postJson(route('laboratory-purchases.shares.email', $purchase), [
+            'emails' => ['familiar@example.test'],
+        ])->assertForbidden();
+
+        Notification::assertNothingSent();
+        $this->assertTrue($owner->can('createShare', $purchase));
+    }
+
+    public function test_owner_can_send_purchase_confirmation_email_with_pdf(): void
+    {
+        Notification::fake();
+        [$owner, $purchase] = $this->createPurchaseFixture();
+
+        $this->actingAs($owner)
+            ->postJson(route('laboratory-purchases.send-confirmation-email', $purchase))
+            ->assertOk()
+            ->assertJsonPath('email', $owner->email);
+
+        Notification::assertSentTo($owner, LaboratoryPurchaseCreated::class, function (LaboratoryPurchaseCreated $notification) use ($owner) {
+            $mail = $notification->toMail($owner);
+
+            return str_contains((string) $mail->render(), 'Quimica sanguinea')
+                && count($mail->rawAttachments) === 1;
+        });
     }
 
     /**

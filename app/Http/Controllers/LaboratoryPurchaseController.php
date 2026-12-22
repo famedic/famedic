@@ -21,6 +21,7 @@ use App\Services\LaboratoryPreparation\LaboratoryPreparationPresenter;
 use App\Services\LaboratoryResults\LaboratoryPurchaseResultControlPresenter;
 use App\Services\Tracking\Purchase;
 use App\Support\ClientContext;
+use App\Support\TaxProfiles\CfdiCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -394,6 +395,9 @@ class LaboratoryPurchaseController extends Controller
             'taxProfiles' => \App\Models\TaxProfile::presentCollectionForPatient(
                 auth()->guard()->user()->customer
             ),
+            'taxRegimes' => CfdiCatalog::individualRegimes(),
+            'cfdiCatalog' => CfdiCatalog::forFrontend(),
+            'invoiceDeadlineLabel' => $lastDayOfPurchaseMonth->copy()->locale('es')->isoFormat('D [de] MMMM'),
             'daysLeftToRequestInvoice' => $nowInMonterrey->lt($lastDayOfPurchaseMonth)
                 ? (int) ceil($nowInMonterrey->diffInDays($lastDayOfPurchaseMonth, false))
                 : 0,

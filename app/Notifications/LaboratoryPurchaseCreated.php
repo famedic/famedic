@@ -3,10 +3,12 @@
 namespace App\Notifications;
 
 use App\Actions\Laboratories\LaboratoryPurchaseConfirmationViewData;
+use App\Actions\Laboratories\ResolveLaboratoryPurchasePdfPath;
 use App\Models\LaboratoryPurchase;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Correo de confirmación de compra de laboratorio (plantillas Markdown según PDF).
@@ -45,11 +47,17 @@ class LaboratoryPurchaseCreated extends Notification
         protected LaboratoryPurchase $laboratoryPurchase,
         protected ?array $frozenViewData = null,
         protected ?bool $frozenWithAppointment = null,
+        protected bool $attachPdf = true,
+        protected bool $ignoreSuppression = false,
     ) {
     }
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
+        if ($this->ignoreSuppression) {
+            return true;
+        }
+
         return $channel !== 'mail' || ! app(\App\Services\LaboratoryConfirmation\LaboratoryConfirmationCoordinator::class)
             ->suppressesSummaryMail($this->laboratoryPurchase);
     }
@@ -62,8 +70,10 @@ class LaboratoryPurchaseCreated extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         if ($this->frozenViewData !== null) {
-            return (new MailMessage)->subject('Gracias por tu orden de Laboratorio en Famedic')
-                ->markdown($this->frozenWithAppointment ? 'emails.laboratory.purchase-with-appointment' : 'emails.laboratory.purchase-without-appointment', $this->frozenViewData);
+            return $this->withPurchasePdf(
+                (new MailMessage)->subject('Gracias por tu orden de Laboratorio en Famedic')
+                    ->markdown($this->frozenWithAppointment ? 'emails.laboratory.purchase-with-appointment' : 'emails.laboratory.purchase-without-appointment', $this->frozenViewData)
+            );
         }
         $purchase = $this->laboratoryPurchase->loadMissing([
             'laboratoryPurchaseItems',
@@ -76,14 +86,42 @@ class LaboratoryPurchaseCreated extends Notification
         $data = LaboratoryPurchaseConfirmationViewData::build($purchase, $notifiable, false);
 
         if ($isWithAppointment) {
-            return (new MailMessage)
-                ->subject('Gracias por tu orden de Laboratorio en Famedic')
-                ->markdown('emails.laboratory.purchase-with-appointment', $data);
+            return $this->withPurchasePdf(
+                (new MailMessage)
+                    ->subject('Gracias por tu orden de Laboratorio en Famedic')
+                    ->markdown('emails.laboratory.purchase-with-appointment', $data)
+            );
         }
 
-        return (new MailMessage)
-            ->subject('Gracias por tu orden de Laboratorio en Famedic')
-            ->markdown('emails.laboratory.purchase-without-appointment', $data);
+        return $this->withPurchasePdf(
+            (new MailMessage)
+                ->subject('Gracias por tu orden de Laboratorio en Famedic')
+                ->markdown('emails.laboratory.purchase-without-appointment', $data)
+        );
+    }
+
+    private function withPurchasePdf(MailMessage $message): MailMessage
+    {
+        if (! $this->attachPdf) {
+            return $message;
+        }
+
+        try {
+            $resolver = app(ResolveLaboratoryPurchasePdfPath::class);
+
+            return $message->attachData(
+                $resolver->binary($this->laboratoryPurchase),
+                $resolver->filename($this->laboratoryPurchase),
+                ['mime' => 'application/pdf'],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('laboratory_purchase_confirmation_pdf_attach_failed', [
+                'laboratory_purchase_id' => $this->laboratoryPurchase->id,
+                'exception' => $exception::class,
+            ]);
+
+            return $message;
+        }
     }
 
     /**

@@ -39,10 +39,22 @@ class ActiveCampaignServiceProvider extends ServiceProvider
         $this->app->singleton(ActiveCampaignCacheService::class);
         $this->app->singleton(ActiveCampaignReadService::class);
         $this->app->singleton(ActiveCampaignMirrorService::class);
+        $this->app->singleton(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext::class);
+        $this->app->singleton(\App\Services\ActiveCampaign\Monitor\ActiveCampaignPayloadSanitizer::class);
+        $this->app->singleton(\App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder::class);
     }
 
     public function boot(): void
     {
+        $listener = \App\Listeners\ActiveCampaign\BindActiveCampaignMonitorContext::class;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobProcessing::class, [$listener, 'handleProcessing']);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobProcessed::class, [$listener, 'handleProcessed']);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobFailed::class, [$listener, 'handleFailed']);
+
+        $this->app->terminating(function () {
+            $this->app->make(\App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext::class)->reset();
+        });
+
         if (\App\Support\LocalCheckoutQa::enabled()) {
             return;
         }

@@ -18,6 +18,7 @@ use App\Models\Invoice;
 use App\Models\LaboratoryPurchase;
 use App\Models\OnlinePharmacyPurchase;
 use App\Models\TaxProfile;
+use App\Support\TaxProfiles\CfdiCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -39,7 +40,7 @@ class TaxProfileController extends Controller
         return Inertia::render('TaxProfiles', [
             'taxProfiles' => $this->patientTaxProfiles($request),
             'invoices' => $this->patientInvoicesPaginator($request),
-            'taxRegimes' => config('taxregimes.regimes'),
+            'taxRegimes' => CfdiCatalog::individualRegimes(),
             'showTaxProfileUpdateBanner' => $this->shouldShowTaxProfileUpdateBanner($request),
             'taxProfileUpdateUrl' => $this->taxProfileUpdateUrl($request),
         ]);
@@ -86,6 +87,7 @@ class TaxProfileController extends Controller
                         'name' => $taxProfile->name,
                         'rfc' => $taxProfile->rfc,
                     ],
+                    'profile' => $taxProfile->fresh()?->presentForPatient(),
                     'redirect' => route('tax-profiles.index')
                 ]);
             }
@@ -178,6 +180,7 @@ class TaxProfileController extends Controller
                         'name' => $taxProfile->name,
                         'rfc' => $taxProfile->rfc,
                     ],
+                    'profile' => $taxProfile->fresh()?->presentForPatient(),
                     'redirect' => route('tax-profiles.index')
                 ]);
             }
@@ -237,7 +240,7 @@ class TaxProfileController extends Controller
             'taxProfiles' => $this->patientTaxProfiles($request),
             'invoices' => $this->patientInvoicesPaginator($request),
             'taxProfile' => $taxProfile->presentForPatient(),
-            'taxRegimes' => config('taxregimes.regimes'),
+            'taxRegimes' => CfdiCatalog::individualRegimes(),
             'showTaxProfileUpdateBanner' => $this->shouldShowTaxProfileUpdateBanner($request),
             'taxProfileUpdateUrl' => $this->taxProfileUpdateUrl($request),
         ]);

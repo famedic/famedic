@@ -23,6 +23,7 @@ export default function ExportDialog({
 	filterBadges,
 	exportUrl,
 	title,
+	buttonLabel = "Descargar",
 	className = "",
 }) {
 	if (!canExport) {
@@ -72,7 +73,7 @@ export default function ExportDialog({
 				className={className}
 			>
 				<CloudArrowDownIcon />
-				Descargar
+				{buttonLabel}
 				<FilterCountBadge count={filterBadges.length} />
 				{processing && <ArrowPathIcon className="animate-spin" />}
 			</Button>

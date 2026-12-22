@@ -9,6 +9,9 @@ use App\Models\User;
 use App\Services\ActiveCampaign\Concerns\HandlesBeneficiaryEvents;
 use App\Services\ActiveCampaign\Concerns\HandlesCouponCreditEvents;
 use App\Services\ActiveCampaign\Concerns\HandlesPromoEvents;
+use App\Services\ActiveCampaign\Monitor\ActiveCampaignActivityRecorder;
+use App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitorContext;
+use App\Services\ActiveCampaign\Monitor\ActiveCampaignMonitoredHttpClient;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
@@ -41,10 +44,11 @@ class ActiveCampaignService
 
     protected function client()
     {
-        return Http::withHeaders([
-            'Api-Token' => $this->apiKey,
-            'Accept' => 'application/json',
-        ])->baseUrl($this->baseUrl . '/api/3');
+        return new ActiveCampaignMonitoredHttpClient(
+            $this->baseUrl,
+            $this->apiKey,
+            app(ActiveCampaignActivityRecorder::class),
+        );
     }
 
     protected function generatePersTag(string $title): string
@@ -208,6 +212,24 @@ class ActiveCampaignService
     {
         Log::info('AC: newRegistration iniciado', ['email' => $data['email'] ?? null]);
 
+        app(ActiveCampaignMonitorContext::class)->run([
+            'business_event' => 'user_registered',
+            'trigger_name' => 'RegisteredUserController::store',
+            'origin' => 'web_request',
+            'entity_type' => isset($data['user_id']) ? 'user' : null,
+            'entity_id' => $data['user_id'] ?? null,
+            'user_id' => $data['user_id'] ?? null,
+            'customer_id' => $data['customer_id'] ?? null,
+        ], function () use ($data) {
+            $this->performNewRegistration($data);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function performNewRegistration(array $data): void
+    {
         $contactId = $this->syncContact($data);
 
         if (!$contactId) {
@@ -2071,6 +2093,12 @@ class ActiveCampaignService
                 'email' => $email,
             ]);
 
+            app(ActiveCampaignActivityRecorder::class)->recordSkipped('track_events_disabled', [
+                'business_event' => 'site_event',
+                'operation_type' => 'site_event',
+                'origin' => 'track_event',
+            ]);
+
             return;
         }
 
@@ -2124,7 +2152,7 @@ class ActiveCampaignService
         }
 
         try {
-            $response = Http::asForm()->post('https://trackcmp.net/event', [
+            $response = $this->client()->postForm('https://trackcmp.net/event', [
                 'actid' => $accountId,
                 'key' => $eventKey,
                 'event' => $eventName,

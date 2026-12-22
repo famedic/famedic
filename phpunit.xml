@@ -31,6 +31,7 @@
         <env name="DB_PASSWORD" value="famedic"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="ACTIVE_CAMPAIGN_ENABLED" value="false" force="true"/>
+        <env name="ACTIVE_CAMPAIGN_MONITOR_ENABLED" value="true" force="true"/>
         <env name="ACTIVECAMPAIGN_CART_OUTBOX_ENABLED" value="false" force="true"/>
         <env name="ACTIVECAMPAIGN_TAG_ABANDONED_CARTS_ENABLED" value="false" force="true"/>
         <env name="PULSE_ENABLED" value="false" force="true"/>

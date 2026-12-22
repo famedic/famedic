@@ -14,6 +14,8 @@ class ProcessCustomersSpreadsheetExport implements ShouldQueue
 {
     use Queueable;
 
+    public $timeout = 600;
+
     public function __construct(public User $user, public array $filters = []) {}
 
     public function handle(): void
