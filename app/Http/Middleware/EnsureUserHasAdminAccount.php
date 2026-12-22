@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CouponAuthorizationInboxService;
 use App\Services\LaboratoryPreparation\Admin\LaboratoryPreparationMonitorAccess;
+use App\Support\Blog\BlogAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,17 @@ class EnsureUserHasAdminAccount
         }
 
         $administrator = $request->user()->administrator;
+
+        // Cuentas sólo-blog (p. ej. rol Escritor): acceso exclusivo a /admin/blog.
+        $isBlogOnlyAdministrator = BlogAccess::isBlogOnlyAdministrator($administrator);
+        if ($isBlogOnlyAdministrator && ! str_starts_with((string) Route::currentRouteName(), 'admin.blog.')) {
+            if (Route::currentRouteName() === 'admin.admin') {
+                return redirect()->route('admin.blog.articles.index');
+            }
+
+            abort(403);
+        }
+
         $canViewPreparationMonitor = app(LaboratoryPreparationMonitorAccess::class)->allows($request->user());
         $isAuthorizer = $administrator->hasRole('autorizador');
         $pendingAuthorizationsCount = 0;
@@ -212,6 +224,51 @@ class EnsureUserHasAdminAccount
             fn (array $item) => ! empty($item['url']) || ! empty($item['items'])
         ));
 
+        $blogRoute = (string) Route::currentRouteName();
+        $blogRouteIs = fn (string ...$prefixes): bool => collect($prefixes)
+            ->contains(fn (string $prefix) => $prefix === $blogRoute || str_starts_with($blogRoute, $prefix));
+        $blogManageAll = BlogAccess::canManageAll($request->user());
+        $blogPendingComments = $blogManageAll && str_starts_with($blogRoute, 'admin.blog.')
+            ? \App\Models\BlogComment::query()->where('status', \App\Models\BlogComment::STATUS_PENDING)->count()
+            : 0;
+
+        // Educación en Salud: navegación agrupada (Resumen, Contenido, Home / Banners, Comunidad y Boletín, Analítica).
+        $blogNavItem = BlogAccess::canAccess($request->user()) ? [
+            'label' => 'Educación en Salud',
+            'icon' => 'NewspaperIcon',
+            'items' => array_values(array_filter([
+                [
+                    'label' => 'Resumen',
+                    'url' => route('admin.blog.dashboard'),
+                    'current' => $blogRoute === 'admin.blog.dashboard',
+                ],
+                [
+                    'label' => 'Contenido',
+                    'url' => route('admin.blog.articles.index'),
+                    'current' => $blogRouteIs('admin.blog.articles.', 'admin.blog.categories.', 'admin.blog.authors.', 'admin.blog.profile'),
+                ],
+                $blogManageAll ? [
+                    'label' => 'Home / Banners',
+                    'url' => route('admin.blog.home.edit'),
+                    'current' => $blogRouteIs('admin.blog.home.'),
+                ] : null,
+                $blogManageAll ? array_filter([
+                    'label' => 'Comunidad y Boletín',
+                    'url' => route('admin.blog.comments.index'),
+                    'current' => $blogRouteIs('admin.blog.comments.', 'admin.blog.subscribers.', 'admin.blog.newsletter-emails.'),
+                    'badge' => $blogPendingComments > 0 ? (string) $blogPendingComments : null,
+                    'badge_variant' => $blogPendingComments > 0 ? 'warning' : null,
+                ], fn ($value) => $value !== null) : null,
+                $blogManageAll ? [
+                    'label' => 'Analítica',
+                    'url' => route('admin.blog.analytics.index'),
+                    'current' => $blogRouteIs('admin.blog.analytics.', 'admin.blog.search-analytics.'),
+                ] : null,
+            ])),
+        ] : null;
+
+        // Educación en Salud vive en su propia sección CONTENIDO (ver $sections).
+
         $currentRoute = (string) Route::currentRouteName();
         $workspaceActive = str_starts_with($currentRoute, 'admin.workspace.')
             || str_starts_with($currentRoute, 'admin.intelligence.')
@@ -305,6 +362,7 @@ class EnsureUserHasAdminAccount
                 'label' => 'Jobs ActiveCampaign',
                 'url' => route('admin.activecampaign-jobs.index'),
                 'current' => Route::currentRouteName() === 'admin.activecampaign-jobs.index',
+                ] : null,
             ] : null,
             $this->adminHasPermission($administrator, 'activecampaign.manage') ? [
                 'label' => 'Monitor ActiveCampaign',
@@ -472,12 +530,32 @@ class EnsureUserHasAdminAccount
                 'label' => 'OPERACIÓN',
                 'items' => $operationItems,
             ] : null,
+            $blogNavItem ? [
+                'type' => 'section',
+                'label' => 'CONTENIDO',
+                'items' => [$blogNavItem],
+            ] : null,
             $adminItems !== [] ? [
                 'type' => 'section',
                 'label' => 'ADMINISTRACIÓN',
                 'items' => $adminItems,
             ] : null,
         ]));
+
+        if ($isBlogOnlyAdministrator) {
+            $sections = $blogNavItem ? [[
+                'type' => 'section',
+                'label' => 'CONTENIDO',
+                'items' => [$blogNavItem],
+            ]] : [];
+            $workspaceNavItem = null;
+            $integrationsItems = [];
+            $laboratoryTopItems = [];
+            $simulatorsNavItem = null;
+            $personalNavItem = null;
+            $legalDocumentationNavItem = null;
+            $monitoringTopItems = [];
+        }
 
         Inertia::share([
             'couponAuthorizerNav' => [

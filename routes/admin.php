@@ -6,6 +6,20 @@ use App\Http\Controllers\Admin\ActiveCampaignOperationsController;
 use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
+use App\Http\Controllers\Admin\Blog\BlogAiController;
+use App\Http\Controllers\Admin\Blog\BlogAnalyticsController;
+use App\Http\Controllers\Admin\Blog\BlogArticleController;
+use App\Http\Controllers\Admin\Blog\BlogAuthorProfileController;
+use App\Http\Controllers\Admin\Blog\BlogCategoryController;
+use App\Http\Controllers\Admin\Blog\BlogCommunityController;
+use App\Http\Controllers\Admin\Blog\BlogCtaDestinationController;
+use App\Http\Controllers\Admin\Blog\BlogDashboardController;
+use App\Http\Controllers\Admin\Blog\BlogMediaController;
+use App\Http\Controllers\Admin\Blog\BlogMediaLibraryController;
+use App\Http\Controllers\Admin\Blog\BlogSearchAnalyticsController;
+use App\Http\Controllers\Admin\Blog\HealthEducationHomeController;
+use App\Http\Controllers\Admin\Blog\NewsletterEmailTemplateController;
+use App\Http\Controllers\Admin\Blog\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\CartController;
 use App\Http\Controllers\Admin\ClinicalInterpreterController;
 use App\Http\Controllers\Admin\ConfigMonitorController;
@@ -16,8 +30,8 @@ use App\Http\Controllers\Admin\CouponConceptController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CouponCreationOtpController;
 use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\CustomerTaxProfileController;
 use App\Http\Controllers\Admin\CustomerReferralController;
+use App\Http\Controllers\Admin\CustomerTaxProfileController;
 use App\Http\Controllers\Admin\DocumentationController;
 use App\Http\Controllers\Admin\EfevooTokenController;
 use App\Http\Controllers\Admin\EmailSimulatorController;
@@ -129,6 +143,82 @@ Route::prefix('admin')->middleware([
             return redirect()->route('admin.workspace.show', $map[$suite] ?? 'customers');
         })->where('suite', 'customer|marketing|executive|business|ai-operations|operations|governance')
             ->name('intelligence.suite');
+
+        // Blog: autorización por políticas (BlogArticlePolicy, etc.) en cada acción.
+        Route::prefix('blog')->name('blog.')->group(function () {
+            Route::get('/', [BlogDashboardController::class, 'index'])->name('dashboard');
+
+            Route::get('articles', [BlogArticleController::class, 'index'])->name('articles.index');
+            Route::get('articles/create', [BlogArticleController::class, 'create'])->name('articles.create');
+            Route::post('articles', [BlogArticleController::class, 'store'])->name('articles.store');
+            Route::get('articles/{article}/edit', [BlogArticleController::class, 'edit'])->name('articles.edit');
+            Route::put('articles/{article}', [BlogArticleController::class, 'update'])->name('articles.update');
+            Route::delete('articles/{article}', [BlogArticleController::class, 'destroy'])->name('articles.destroy');
+            Route::post('articles/{article}/unpublish', [BlogArticleController::class, 'unpublish'])->name('articles.unpublish');
+            Route::get('articles/{article}/preview', [BlogArticleController::class, 'preview'])->name('articles.preview');
+            Route::post('articles/{article}/duplicate', [BlogArticleController::class, 'duplicate'])->name('articles.duplicate');
+
+            // Educación en Salud: home editable y suscriptores del boletín.
+            Route::get('home', [HealthEducationHomeController::class, 'edit'])->name('home.edit');
+            Route::put('home', [HealthEducationHomeController::class, 'update'])->name('home.update');
+            Route::get('subscribers', [NewsletterSubscriberController::class, 'index'])->name('subscribers.index');
+            Route::get('subscribers/export', [NewsletterSubscriberController::class, 'export'])->name('subscribers.export');
+            Route::patch('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'update'])->name('subscribers.update');
+            Route::delete('subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
+
+            // Analítica interna de Educación en Salud.
+            Route::get('analytics', [BlogAnalyticsController::class, 'index'])->name('analytics.index');
+            Route::get('analytics/export', [BlogAnalyticsController::class, 'export'])->name('analytics.export');
+
+            // Analítica de búsquedas de Educación en Salud.
+            Route::get('search-analytics', [BlogSearchAnalyticsController::class, 'index'])->name('search-analytics.index');
+
+            // Comunidad: comentarios, reacciones y moderación.
+            Route::get('comments', [BlogCommunityController::class, 'index'])->name('comments.index');
+            Route::put('comments/settings', [BlogCommunityController::class, 'updateSettings'])->name('comments.settings.update');
+            Route::patch('comments/{comment}', [BlogCommunityController::class, 'update'])->name('comments.update');
+            Route::delete('comments/{comment}', [BlogCommunityController::class, 'destroy'])->name('comments.destroy');
+
+            // Plantillas de correo del boletín por temporada.
+            Route::get('newsletter-emails', [NewsletterEmailTemplateController::class, 'index'])->name('newsletter-emails.index');
+            Route::get('newsletter-emails/create', [NewsletterEmailTemplateController::class, 'create'])->name('newsletter-emails.create');
+            Route::post('newsletter-emails', [NewsletterEmailTemplateController::class, 'store'])->name('newsletter-emails.store');
+            Route::post('newsletter-emails/preview', [NewsletterEmailTemplateController::class, 'preview'])->middleware('throttle:60,1')->name('newsletter-emails.preview');
+            Route::post('newsletter-emails/send-test', [NewsletterEmailTemplateController::class, 'sendTest'])->middleware('throttle:10,1')->name('newsletter-emails.send-test');
+            Route::get('newsletter-emails/{template}/edit', [NewsletterEmailTemplateController::class, 'edit'])->name('newsletter-emails.edit');
+            Route::put('newsletter-emails/{template}', [NewsletterEmailTemplateController::class, 'update'])->name('newsletter-emails.update');
+            Route::delete('newsletter-emails/{template}', [NewsletterEmailTemplateController::class, 'destroy'])->name('newsletter-emails.destroy');
+            Route::post('newsletter-emails/{template}/duplicate', [NewsletterEmailTemplateController::class, 'duplicate'])->name('newsletter-emails.duplicate');
+            Route::post('newsletter-emails/{template}/default', [NewsletterEmailTemplateController::class, 'setDefault'])->name('newsletter-emails.default');
+            Route::patch('newsletter-emails/{template}/toggle', [NewsletterEmailTemplateController::class, 'toggleActive'])->name('newsletter-emails.toggle');
+
+            Route::get('categories', [BlogCategoryController::class, 'index'])->name('categories.index');
+            Route::post('categories', [BlogCategoryController::class, 'store'])->name('categories.store');
+            Route::put('categories/{category}', [BlogCategoryController::class, 'update'])->name('categories.update');
+            Route::delete('categories/{category}', [BlogCategoryController::class, 'destroy'])->name('categories.destroy');
+
+            Route::get('profile', [BlogAuthorProfileController::class, 'own'])->name('profile');
+            Route::get('authors', [BlogAuthorProfileController::class, 'index'])->name('authors.index');
+            Route::get('authors/create', [BlogAuthorProfileController::class, 'create'])->name('authors.create');
+            Route::post('authors', [BlogAuthorProfileController::class, 'store'])->name('authors.store');
+            Route::get('authors/{author}/edit', [BlogAuthorProfileController::class, 'edit'])->name('authors.edit');
+            Route::put('authors/{author}', [BlogAuthorProfileController::class, 'update'])->name('authors.update');
+            Route::delete('authors/{author}', [BlogAuthorProfileController::class, 'destroy'])->name('authors.destroy');
+
+            Route::post('media/sign', [BlogMediaController::class, 'sign'])->middleware('throttle:60,1')->name('media.sign');
+            Route::post('media/upload', [BlogMediaController::class, 'upload'])->middleware('throttle:30,1')->name('media.upload');
+            Route::post('media/{media}/confirm', [BlogMediaController::class, 'confirm'])->middleware('throttle:60,1')->name('media.confirm');
+
+            Route::get('media/library', BlogMediaLibraryController::class)->middleware('throttle:60,1')->name('media.library');
+
+            // Asistente IA (OpenAI) para biografías y artículos.
+            Route::post('ai/author-bio', [BlogAiController::class, 'authorBio'])->middleware('throttle:15,1')->name('ai.author-bio');
+            Route::post('ai/article', [BlogAiController::class, 'article'])->middleware('throttle:15,1')->name('ai.article');
+            Route::post('ai/full-article', [BlogAiController::class, 'fullArticle'])->middleware('throttle:10,1')->name('ai.full-article');
+
+            Route::get('cta-destinations', [BlogCtaDestinationController::class, 'search'])->name('cta-destinations.search');
+            Route::post('cta-destinations/resolve', [BlogCtaDestinationController::class, 'resolve'])->name('cta-destinations.resolve');
+        });
 
         Route::resource('administrators', AdministratorController::class)->except(['show']);
         Route::post('administrators/export', ExportAdministratorsController::class)->name('administrators.export');

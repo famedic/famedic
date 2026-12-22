@@ -54,3 +54,7 @@ if (config('services.gda.result_refresh.enabled', false)) {
 
 // The reconciler owns recovery; enabling it requires an explicit activation timestamp.
 Schedule::command('laboratory-confirmations:reconcile')->everyMinute()->withoutOverlapping(2);
+
+Schedule::command('blog:prune-media')
+    ->dailyAt('03:15')
+    ->withoutOverlapping(30);
