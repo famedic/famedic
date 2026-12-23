@@ -196,9 +196,9 @@ it('seeds the health education module idempotently', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('Blog/Show')
             ->where('article.category.name', 'Bienestar')
-            ->where('article.blocks.1.type', 'steps')
-            ->has('article.blocks.1.items', 5)
-            ->where('article.blocks.1.items.0.image.url', fn ($url) => str_contains($url, 'health-education/paso-alimentacion.webp'))
+            ->where('article.blocks.2.type', 'steps')
+            ->has('article.blocks.2.items', 5)
+            ->where('article.blocks.2.items.0.image.url', fn ($url) => str_contains($url, 'health-education/paso-alimentacion.webp'))
             ->has('related', 3));
 });
 
