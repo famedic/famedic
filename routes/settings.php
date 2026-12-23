@@ -31,10 +31,16 @@ Route::middleware([
     'customer',
 ])->group(function () {
 
-    // NO requieren password.confirm
+    // AJAX del formulario fiscal: extract/store/update. password.confirm
+    // devolvería 423 JSON ("Password confirmation required.") y rompería
+    // el alta embebida desde facturación, donde no se pidió contraseña.
     Route::post('/tax-profiles/extract-data', [TaxProfileController::class, 'extractData'])
         ->middleware('throttle:tax-profile-extract')
         ->name('tax-profiles.extract-data')
+        ->withoutMiddleware(['password.confirm']);
+
+    Route::resource('tax-profiles', TaxProfileController::class)
+        ->only(['store', 'update'])
         ->withoutMiddleware(['password.confirm']);
 
     // Route::get('/test-service', ...) removed in PF-IA.2 (was exposed to patients).
@@ -118,9 +124,9 @@ Route::middleware([
     'password.confirm',
 ])->group(function () {
 
-    // Tax-profiles
+    // Tax-profiles (consulta, edición y borrado sí piden confirmación)
     Route::resource('tax-profiles', TaxProfileController::class)
-        ->except(['show', 'extract-data']);
+        ->except(['show', 'store', 'update']);
 
     Route::patch('tax-profiles/{tax_profile}/default', [TaxProfileController::class, 'setDefault'])
         ->name('tax-profiles.set-default');

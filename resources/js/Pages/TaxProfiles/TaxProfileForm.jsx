@@ -52,6 +52,7 @@ import {
 	mapTaxProfileExtractionError,
 	TAX_PROFILE_EXTRACTION_CODES,
 } from "@/lib/taxProfileExtractionErrors";
+import { mapTaxProfileSaveErrorMessage } from "@/lib/taxProfileSaveErrors";
 import {
 	normalizeRfcInput,
 	classifyRfcForIndividualProfile,
@@ -1099,13 +1100,21 @@ export default function TaxProfileForm({
 							message:
 								"Por favor corrija los errores en el formulario.",
 						});
-					} else if (result.message) {
-						setInfoMessage({
-							type: "error",
+					} else {
+						const saveMessage = mapTaxProfileSaveErrorMessage({
+							status: response.status,
 							message: result.message,
 						});
 
-						if (result.message.toLowerCase().includes("rfc")) {
+						setInfoMessage({
+							type: "error",
+							message: saveMessage,
+						});
+
+						if (
+							typeof result.message === "string" &&
+							result.message.toLowerCase().includes("rfc")
+						) {
 							setError("rfc", result.message);
 						}
 					}
@@ -1126,8 +1135,9 @@ export default function TaxProfileForm({
 				} else {
 					setInfoMessage({
 						type: "error",
-						message:
-							"Ocurrió un error en el servidor. Por favor intente nuevamente.",
+						message: mapTaxProfileSaveErrorMessage({
+							status: response.status,
+						}),
 					});
 				}
 			}

@@ -12,6 +12,8 @@ class BypassPasswordConfirm
         // Rutas que no requieren confirmación de contraseña
         $excludedRoutes = [
             'tax-profiles.extract-data',
+            'tax-profiles.store',
+            'tax-profiles.update',
             'debug.extract-data',
         ];
 

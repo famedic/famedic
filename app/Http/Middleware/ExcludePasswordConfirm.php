@@ -12,6 +12,8 @@ class ExcludePasswordConfirm
         // Rutas que no requieren password confirm
         $excludedRoutes = [
             'tax-profiles.extract-data',
+            'tax-profiles.store',
+            'tax-profiles.update',
             'debug.extract-data',
             'admin.coupons.assign.creation-otp.send',
             'admin.coupons.assign.creation-otp.resend',

@@ -153,6 +153,22 @@ export function mapTaxProfileExtractionError(code, fallbackMessage = null, httpS
 		};
 	}
 
+	if (
+		httpStatus === 423 ||
+		/password confirmation required/i.test(String(fallbackMessage || ""))
+	) {
+		return {
+			code: "TAX_PROFILE_PASSWORD_CONFIRMATION_REQUIRED",
+			title: "Confirmación requerida",
+			message:
+				"Para continuar, confirma tu contraseña e inténtalo de nuevo. Tus datos no se perdieron.",
+			variant: "warning",
+			allowManual: false,
+			allowRetry: true,
+			clearExtractedData: false,
+		};
+	}
+
 	const safeFallback =
 		typeof fallbackMessage === "string" &&
 		fallbackMessage.trim() !== "" &&
