@@ -529,11 +529,20 @@ class EnsureUserHasAdminAccount
                 'label' => 'OPERACIÓN',
                 'items' => $operationItems,
             ] : null,
-            $blogNavItem ? [
+            [
                 'type' => 'section',
                 'label' => 'CONTENIDO',
-                'items' => [$blogNavItem],
-            ] : null,
+                'items' => array_values(array_filter([
+                    [
+                        'label' => 'Página de Inicio',
+                        'url' => route('admin.home-content.index'),
+                        'icon' => 'SparklesIcon',
+                        'current' => str_starts_with((string) Route::currentRouteName(), 'admin.home-content.'),
+                        'badge' => 'NEW',
+                    ],
+                    $blogNavItem,
+                ])),
+            ],
             $adminItems !== [] ? [
                 'type' => 'section',
                 'label' => 'ADMINISTRACIÓN',

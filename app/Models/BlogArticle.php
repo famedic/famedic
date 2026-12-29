@@ -43,6 +43,13 @@ class BlogArticle extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        // Invalida la cache de Articulos recientes del home al crear, editar o borrar un articulo.
+        static::saved(fn () => \App\Services\HomeRecentArticlesService::bumpCacheVersion());
+        static::deleted(fn () => \App\Services\HomeRecentArticlesService::bumpCacheVersion());
+    }
+
     protected function casts(): array
     {
         return [

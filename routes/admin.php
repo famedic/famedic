@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ActiveCampaignController;
 use App\Http\Controllers\Admin\ActiveCampaignJobsController;
 use App\Http\Controllers\Admin\ActiveCampaignOperationsController;
 use App\Http\Controllers\Admin\AdministratorController;
+use App\Http\Controllers\Admin\HomePageContentController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
 use App\Http\Controllers\Admin\Blog\BlogAiController;
@@ -685,5 +686,33 @@ Route::prefix('admin')->middleware([
             Route::post('/{run}/items/{item}/actions/{action}', [OdessaReconciliationController::class, 'executeAction'])->name('items.actions.execute');
         });
 
+
+        // Página de Inicio (Home CMS editable)
+        Route::prefix('home-content')->name('home-content.')->group(function () {
+            Route::get('/', [HomePageContentController::class, 'index'])->name('index');
+            Route::post('/sections/{key}', [HomePageContentController::class, 'updateSection'])->name('sections.update');
+            Route::post('/upload-image', [HomePageContentController::class, 'uploadImage'])->name('upload-image');
+            Route::post('/reset-defaults', [HomePageContentController::class, 'resetDefaults'])->name('reset-defaults');
+
+            Route::post('/slides', [HomePageContentController::class, 'storeSlide'])->name('slides.store');
+            Route::post('/slides/{slide}', [HomePageContentController::class, 'updateSlide'])->name('slides.update');
+            Route::delete('/slides/{slide}', [HomePageContentController::class, 'destroySlide'])->name('slides.destroy');
+
+            Route::post('/studies', [HomePageContentController::class, 'storeStudy'])->name('studies.store');
+            Route::post('/studies/{study}', [HomePageContentController::class, 'updateStudy'])->name('studies.update');
+            Route::delete('/studies/{study}', [HomePageContentController::class, 'destroyStudy'])->name('studies.destroy');
+
+            Route::post('/packages', [HomePageContentController::class, 'storePackage'])->name('packages.store');
+            Route::post('/packages/{package}', [HomePageContentController::class, 'updatePackage'])->name('packages.update');
+            Route::delete('/packages/{package}', [HomePageContentController::class, 'destroyPackage'])->name('packages.destroy');
+
+            Route::post('/reviews', [HomePageContentController::class, 'storeReview'])->name('reviews.store');
+            Route::post('/reviews/{review}', [HomePageContentController::class, 'updateReview'])->name('reviews.update');
+            Route::delete('/reviews/{review}', [HomePageContentController::class, 'destroyReview'])->name('reviews.destroy');
+
+            Route::post('/articles', [HomePageContentController::class, 'storeArticle'])->name('articles.store');
+            Route::post('/articles/{article}', [HomePageContentController::class, 'updateArticle'])->name('articles.update');
+            Route::delete('/articles/{article}', [HomePageContentController::class, 'destroyArticle'])->name('articles.destroy');
+        });
     });
 });

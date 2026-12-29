@@ -1,282 +1,488 @@
-import { Link } from "@inertiajs/react";
-import useTrackingEvents from "@/Hooks/useTrackingEvents";
-import { Testimonials } from "@/Pages/Welcome/testimonials";
+import { Head, Link, router, usePage } from "@inertiajs/react";
+import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import FamedicLayout from "@/Layouts/FamedicLayout";
+import useTrackingEvents from "@/Hooks/useTrackingEvents";
+import Notification from "@/Components/Notification";
+import "../../css/home-redesign.css";
+import CoverageMap from "@/Components/Home/CoverageMap";
+import StudiesCatalog from "@/Components/Home/StudiesCatalog";
+import {
+	FramerScale,
+	PackagesSection,
+	SaludSection,
+	OrientaSection,
+	FamilySection,
+	CommunitySection,
+	ReviewsSection,
+	ArticlesSection,
+	RegistroSection,
+	FooterSection,
+} from "@/Components/Home/FramerHomeSections";
 
-export default function Home() {
-	useTrackingEvents();
-
-	return (
-		<FamedicLayout title="Famedic | Salud y tecnología a bajo costo">
-			<div className="space-y-12 lg:-mx-8">
-				<Hero />
-
-				<Benefits />
-
-				<div id="preguntas">
-					<Testimonials />
-				</div>
-			</div>
-		</FamedicLayout>
-	);
+function isExternalUrl(url) {
+	if (!url) return false;
+	return /^https?:\/\/|^mailto:|^tel:/i.test(url);
 }
 
-function Hero() {
+function SmartLink({ href = "#", className = "", children, ...props }) {
+	if (isExternalUrl(href) || href.startsWith("#")) {
+		return (
+			<a
+				href={href}
+				className={className}
+				target={href.startsWith("http") ? "_blank" : undefined}
+				rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+				{...props}
+			>
+				{children}
+			</a>
+		);
+	}
 	return (
-		<div className="overflow-hidden">
-			<div className="lg:flex">
-				<div className="mx-auto grid max-w-2xl grid-cols-1 gap-x-12 gap-y-16 lg:mx-0 lg:min-w-full lg:max-w-none lg:flex-none lg:gap-y-8">
-					<div className="mx-6 mt-24 lg:col-end-1 lg:mx-8 lg:w-full lg:max-w-lg lg:pb-8">
-						<Title>
-							Todo lo que necesitas para
-							<span className="ml-2 text-famedic-light">
-								cuidar tu salud
-							</span>
-							, en un solo lugar.
-						</Title>
-						<div className="mt-10 flex">
-							<RoundedLink href={"home"}>
-								¡Únete o ingresa!
-							</RoundedLink>
-						</div>
-					</div>
-					<div className="flex flex-wrap items-start justify-end gap-6 sm:gap-8 lg:contents">
-						<div className="w-0 flex-auto lg:ml-auto lg:w-auto lg:flex-none lg:self-end">
-							<img
-								alt=""
-								src="/images/welcome/yoga.jpg"
-								className="aspect-[7/5] w-[37rem] max-w-none rounded-2xl bg-gray-50 object-cover shadow-xl"
-							/>
-						</div>
-						<div className="contents lg:col-span-2 lg:col-end-2 lg:ml-auto lg:flex lg:w-[37rem] lg:items-start lg:justify-end lg:gap-x-8">
-							<div className="order-first flex w-64 flex-none justify-end self-end lg:w-auto">
-								<img
-									alt=""
-									src="/images/welcome/elderly.jpeg"
-									className="aspect-[4/3] w-[24rem] max-w-none flex-none rounded-2xl bg-gray-500 object-cover shadow-xl"
-								/>
-							</div>
-							<div className="flex w-96 flex-auto justify-end lg:w-auto lg:flex-none">
-								<img
-									alt=""
-									src="/images/welcome/family.jpg"
-									className="aspect-[7/5] w-[37rem] max-w-none flex-none rounded-2xl bg-gray-50 object-cover shadow-xl"
-								/>
-							</div>
-							<div className="hidden sm:block sm:w-0 sm:flex-auto lg:w-auto lg:flex-none">
-								<img
-									alt=""
-									src="/images/welcome/doctor.jpg"
-									className="aspect-[4/3] w-[24rem] max-w-none rounded-2xl bg-gray-50 object-cover shadow-xl"
-								/>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	);
-}
-
-function Benefits({ className }) {
-	const benefits = [
-		{
-			name: "Médico Familiar 24/7",
-			description:
-				"Disfruta atención médica en línea, en cualquier momento, con doctores certificados y sin salir de casa. Prueba un mes completamente gratis, sin compromiso ni necesidad de tarjeta de crédito.",
-
-			img: "https://images.pexels.com/photos/6749773/pexels-photo-6749773.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-			classes: "bg-famedic-darker",
-		},
-		{
-			name: "Estudios de Laboratorio a Precios Exclusivos",
-			description:
-				"Ahorra hasta un 50% en estudios clínicos y de imagen con los laboratorios más prestigiosos. Calidad y servicio de primer nivel para cuidar tu salud.",
-
-			// img: "https://tailwindui.com/plus-assets/img/component-images/bento-03-performance.png",
-			classes: "bg-famedic-lime",
-		},
-		{
-			name: "Historial de Compras y Resultados",
-			description:
-				"Consulta tus compras, facturas y resultados de laboratorio en un solo lugar. Mantén toda tu información de salud organizada y accesible.",
-			// img: "https://tailwindui.com/plus-assets/img/component-images/bento-03-security.png",
-			classes: "bg-famedic-darker",
-		},
-		{
-			name: "Garantía y Seguridad",
-			description:
-				"Todas tus compras y movimientos están protegidos por famedic, garantizando transacciones seguras y brindándote total tranquilidad.",
-			// img: "/images/welcome/online-pharmacy.jpg",
-			classes: "bg-famedic-lime",
-		},
-	];
-
-	return (
-		<div id="servicios" className={className}>
-			<Subtitle className="text-center">
-				Tu plataforma de salud digital
-			</Subtitle>
-			<Title className="text-center">
-				Accede a los beneficios de tu membresía
-			</Title>
-			<div className="mt-10 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
-				<div className="relative lg:row-span-2">
-					<div
-						className={clsx(
-							benefits[0].classes,
-							"absolute inset-px rounded-lg lg:rounded-l-[2rem]",
-						)}
-					></div>
-					<div className="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)] lg:rounded-l-[calc(2rem+1px)]">
-						<div className="px-8 pb-3 pt-8 sm:px-10 sm:pb-0 sm:pt-10">
-							<p className="mt-2 text-3xl font-medium tracking-tight text-famedic-lime max-lg:text-center">
-								{benefits[0].name}
-							</p>
-							<p className="mt-2 max-w-lg text-sm/6 text-white max-lg:text-center">
-								{benefits[0].description}
-							</p>
-						</div>
-						<div className="relative min-h-[30rem] w-full grow [container-type:inline-size] max-lg:mx-auto max-lg:max-w-sm">
-							<div className="absolute inset-x-10 bottom-0 top-10 overflow-hidden rounded-t-[12cqw] border-x-[3cqw] border-t-[3cqw] border-famedic-light bg-gray-900 shadow-2xl">
-								<img
-									className="size-full object-cover object-top"
-									src={benefits[0].img}
-									alt=""
-								/>
-							</div>
-						</div>
-					</div>
-					<div className="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5 lg:rounded-l-[2rem]"></div>
-				</div>
-				<div className="relative max-lg:row-start-1">
-					<div
-						className={clsx(
-							benefits[1].classes,
-							"absolute inset-px rounded-lg max-lg:rounded-t-[2rem]",
-						)}
-					></div>
-					<div className="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)] max-lg:rounded-t-[calc(2rem+1px)]">
-						<div className="px-8 pt-8 sm:px-10 sm:pt-10">
-							<p className="mt-2 text-3xl font-medium tracking-tight text-gray-950 max-lg:text-center">
-								{benefits[1].name}
-							</p>
-							<p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center">
-								{benefits[1].description}
-							</p>
-						</div>
-						<div className="flex flex-1 items-center justify-center px-8 max-lg:pb-12 max-lg:pt-10 sm:px-10 lg:pb-2">
-							<img
-								className="w-full max-lg:max-w-xs"
-								src={benefits[1].img}
-								alt=""
-							/>
-						</div>
-					</div>
-					<div className="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5 max-lg:rounded-t-[2rem]"></div>
-				</div>
-				<div className="relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
-					<div
-						className={clsx(
-							benefits[2].classes,
-							"absolute inset-px rounded-lg",
-						)}
-					></div>
-					<div className="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)]">
-						<div className="px-8 pt-8 sm:px-10 sm:pt-10">
-							<p className="mt-2 text-3xl font-medium tracking-tight text-famedic-lime max-lg:text-center">
-								{benefits[2].name}
-							</p>
-							<p className="mt-2 max-w-lg text-sm/6 text-white max-lg:text-center">
-								{benefits[2].description}
-							</p>
-						</div>
-						<div className="flex flex-1 items-center [container-type:inline-size] max-lg:py-6 lg:pb-2">
-							<img
-								className="h-[min(152px,40cqw)] object-cover"
-								src={benefits[2].img}
-								alt=""
-							/>
-						</div>
-					</div>
-					<div className="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5"></div>
-				</div>
-				<div className="relative lg:row-span-2">
-					<div className="absolute inset-px rounded-lg bg-white max-lg:rounded-b-[2rem] lg:rounded-r-[2rem]"></div>
-					<div className="relative flex h-full flex-col overflow-hidden rounded-[calc(theme(borderRadius.lg)+1px)] max-lg:rounded-b-[calc(2rem+1px)] lg:rounded-r-[calc(2rem+1px)]">
-						<div className="px-8 pb-3 pt-8 sm:px-10 sm:pb-0 sm:pt-10">
-							<p className="mt-2 text-3xl font-medium tracking-tight text-gray-950 max-lg:text-center">
-								{benefits[3].name}
-							</p>
-							<p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center">
-								{benefits[3].description}
-							</p>
-						</div>
-						{/* <div className="relative min-h-[30rem] w-full grow">
-								<div className="absolute bottom-0 left-10 right-0 top-10 overflow-hidden rounded-tl-xl bg-gray-900 shadow-2xl">
-									<div className="flex bg-gray-800/40 ring-1 ring-white/5">
-										<div className="-mb-px flex text-sm/6 font-medium text-gray-400">
-											<div className="border-b border-r border-b-white/20 border-r-white/10 bg-white/5 px-4 py-2 text-white">
-												NotificationSetting.jsx
-											</div>
-											<div className="border-r border-gray-600/10 px-4 py-2">
-												App.jsx
-											</div>
-										</div>
-									</div>
-									<div className="px-6 pb-14 pt-6">
-									</div>
-								</div>
-							</div> */}
-					</div>
-					<div className="pointer-events-none absolute inset-px rounded-lg shadow ring-1 ring-black/5 max-lg:rounded-b-[2rem] lg:rounded-r-[2rem]"></div>
-				</div>
-			</div>
-		</div>
-	);
-}
-
-function RoundedLink({ children, href, className }) {
-	return (
-		<Link
-			href={href}
-			className={clsx(
-				"inline-flex items-center justify-center whitespace-nowrap rounded-full border border-transparent bg-famedic-lime px-4 py-[calc(theme(spacing.2)-1px)] font-poppins font-semibold text-famedic-darker shadow-md data-[disabled]:bg-gray-950 data-[hover]:bg-famedic-lime/20 data-[disabled]:opacity-40",
-				className,
-			)}
-		>
+		<Link href={href} className={className} {...props}>
 			{children}
 		</Link>
 	);
 }
 
-function Title({ children, level = 1, className }) {
-	let Element = `h${level}`;
+function MultilineText({ text }) {
+	if (!text) return null;
+	const parts = String(text).split("\n");
+	return parts.map((line, i) => (
+		<span key={i}>
+			{line}
+			{i < parts.length - 1 && <br />}
+		</span>
+	));
+}
 
+function FamedicWordmark({ light = false }) {
 	return (
-		<Element
-			className={clsx(
-				"font-poppins text-4xl font-semibold tracking-tight text-famedic-darker sm:text-5xl dark:text-slate-300",
-				className,
-			)}
-		>
-			{children}
-		</Element>
+		<span className="inline-flex items-center gap-2.5">
+			<span
+				className={clsx(
+					"inline-flex h-9 w-9 items-center justify-center rounded-xl font-bold text-lg shadow-sm",
+					light ? "bg-white text-[#1F1B4D]" : "bg-[#1F1B4D] text-[#C4EC12]"
+				)}
+			>
+				F
+			</span>
+			<span
+				className={clsx(
+					"text-xl font-bold tracking-tight",
+					light ? "text-white" : "text-[#1F1B4D]"
+				)}
+			>
+				famedic
+			</span>
+		</span>
 	);
 }
 
-function Subtitle({ children, level = 2, className }) {
-	let Element = `h${level}`;
+function ArrowRightIcon({ className = "w-4 h-4" }) {
+	return (
+		<svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+			<path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+		</svg>
+	);
+}
+
+function CheckCircleIcon({ className = "w-5 h-5" }) {
+	return (
+		<svg className={className} viewBox="0 0 20 20" fill="currentColor">
+			<path
+				fillRule="evenodd"
+				d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+				clipRule="evenodd"
+			/>
+		</svg>
+	);
+}
+
+function StarIcon({ className = "w-4 h-4" }) {
+	return (
+		<svg className={className} viewBox="0 0 20 20" fill="currentColor">
+			<path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z" />
+		</svg>
+	);
+}
+
+function FramerArrowIcon() {
+	return (
+		<svg xmlns="http://www.w3.org/2000/svg" viewBox="330 350 432 340" width="24" height="19" aria-hidden="true">
+			<path
+				fill="currentColor"
+				d="M755.15,524.25c1.09-2.63,1.09-5.59,0-8.22-.55-1.32-1.34-2.52-2.34-3.51l-151.33-151.33c-4.21-4.21-11.02-4.21-15.22,0-4.21,4.21-4.21,11.02,0,15.22l132.97,132.97h-300.71c-5.95,0-10.77,4.81-10.77,10.77,0,5.95,4.81,10.77,10.77,10.77h300.71l-132.97,132.97c-4.21,4.21-4.21,11.02,0,15.22,2.1,2.1,4.86,3.15,7.61,3.15s5.51-1.05,7.61-3.15l151.33-151.33c1-1,1.79-2.19,2.34-3.51Z"
+			/>
+			<path
+				fill="currentColor"
+				d="M357.67,545.17c-13.8,0-25.02-11.23-25.02-25.02s11.23-25.04,25.02-25.04,25.02,11.23,25.02,25.04c0,13.79-11.23,25.02-25.02,25.02Z"
+			/>
+		</svg>
+	);
+}
+
+const defaultHeroSlides = [
+	{
+		title: "La salud de tu familia,\nen un solo lugar.",
+		subtitle:
+			"Compra estudios con descuento, consulta resultados y gestiona la salud de tu familia desde una sola cuenta.",
+		cta_label: "Comienza Ahora",
+		cta_url: "/register",
+		image_path: "/images/home-redesign/sombra.jpg",
+	},
+];
+
+export default function Welcome({ homeContent }) {
+	useTrackingEvents();
+
+	const { auth } = usePage().props;
+	const user = auth?.user || null;
+
+	const sections = homeContent?.sections || {};
+	const slides = homeContent?.slides || [];
+	const heroSlides = slides.length > 0 ? slides : defaultHeroSlides;
+	const studies = homeContent?.studies || [];
+	const packages = homeContent?.packages || [];
+	const reviews = homeContent?.reviews || [];
+	const articles = homeContent?.articles || [];
+
+	const header = sections.header?.content || {};
+	const promoSearch = sections.promo_search?.content || {};
+	const mostSearchedHeader = sections.most_searched_header?.content || {};
+	const coverage = sections.coverage?.content || {};
+	const packagesHeader = sections.packages_header?.content || {};
+	const healthReach = sections.health_reach?.content || {};
+	const orienta = sections.orienta?.content || {};
+	const family = sections.family?.content || {};
+	const community = sections.community?.content || {};
+	const reviewsHeader = sections.reviews_header?.content || {};
+	const articlesHeader = sections.articles_header?.content || {};
+	const ctaBanner = sections.cta_banner?.content || {};
+	const footer = sections.footer?.content || {};
+
+	const [currentSlide, setCurrentSlide] = useState(0);
+	const [heroPaused, setHeroPaused] = useState(false);
+	const [searchQuery, setSearchQuery] = useState("");
+	const [ctaEmail, setCtaEmail] = useState("");
+	const [newsletterEmail, setNewsletterEmail] = useState("");
+	const [newsletterSent, setNewsletterSent] = useState(false);
+
+	// Si se abre la página con un ancla (#paquetes, #cobertura...), baja hasta esa sección
+	// cuando ya está dibujada. Lo usa el botón "Ver página" del editor.
+	useEffect(() => {
+		const id = decodeURIComponent(window.location.hash.replace("#", ""));
+		if (!id) return;
+		const t = window.setTimeout(() => {
+			const el = document.getElementById(id);
+			if (el) el.scrollIntoView({ block: "start" });
+		}, 400);
+		return () => window.clearTimeout(t);
+	}, []);
+
+	useEffect(() => {
+		if (heroSlides.length <= 1 || heroPaused) return undefined;
+		const timer = setInterval(() => {
+			setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+		}, 6000);
+		return () => clearInterval(timer);
+	}, [heroSlides.length, heroPaused]);
+
+	// El botón flotante de WhatsApp (esquina inferior derecha) puede tapar la
+	// flecha derecha del carrusel "Los más buscados" al hacer scroll. Si se
+	// cruzan, se sube el botón justo por encima de la flecha.
+	useEffect(() => {
+		let frame = 0;
+		const adjust = () => {
+			frame = 0;
+			const wa = document.getElementById("ac-whatsapp-widget-wrapper");
+			const arrow = document.querySelector('.fm-st-arrow[aria-label="Siguiente"]');
+			if (!wa) return;
+			wa.style.transform = "";
+			if (!arrow) return;
+			const visible = document.getElementById("ac-whatsapp-widget-button") || wa;
+			const a = visible.getBoundingClientRect();
+			const b = arrow.getBoundingClientRect();
+			const gap = 12;
+			const hit =
+				a.left < b.right + gap &&
+				a.right > b.left - gap &&
+				a.top < b.bottom + gap &&
+				a.bottom > b.top - gap;
+			if (hit) {
+				const shift = a.bottom - (b.top - gap);
+				wa.style.transform = "translateY(-" + Math.ceil(shift) + "px)";
+			}
+		};
+		const schedule = () => {
+			if (!frame) frame = window.requestAnimationFrame(adjust);
+		};
+		const wa = document.getElementById("ac-whatsapp-widget-wrapper");
+		if (wa) wa.style.transition = "transform .2s ease";
+		window.addEventListener("scroll", schedule, { passive: true });
+		window.addEventListener("resize", schedule);
+		const poll = window.setInterval(schedule, 800);
+		schedule();
+		return () => {
+			window.removeEventListener("scroll", schedule);
+			window.removeEventListener("resize", schedule);
+			window.clearInterval(poll);
+			if (frame) window.cancelAnimationFrame(frame);
+			const w = document.getElementById("ac-whatsapp-widget-wrapper");
+			if (w) w.style.transform = "";
+		};
+	}, []);
+
+	const navLinks = Array.isArray(header.nav_links) ? header.nav_links : [];
+
+	const activeSlide = heroSlides[currentSlide] || heroSlides[0] || {
+		title: "La salud de tu familia,\nen un solo lugar.",
+		subtitle:
+			"Compra estudios con descuento, consulta resultados y gestiona la salud de tu familia desde una sola cuenta.",
+		cta_label: "Comienza Ahora",
+		cta_url: "/register",
+		image_path: "/images/home-redesign/sombra.jpg",
+	};
+
+	const handleSearchSubmit = (e) => {
+		e.preventDefault();
+		const base = promoSearch.search_action_url || "/laboratory-brand-selection";
+		const q = searchQuery.trim();
+		const target = q ? base + "?search=" + encodeURIComponent(q) : base;
+		router.visit(target);
+	};
+
+	const handleCtaRegister = (e) => {
+		e.preventDefault();
+		const base = ctaBanner.register_url || "/register";
+		const q = ctaEmail.trim();
+		router.visit(q ? base + "?email=" + encodeURIComponent(q) : base);
+	};
+
+	const handleNewsletterSubmit = (e) => {
+		e.preventDefault();
+		if (!newsletterEmail.trim()) return;
+		setNewsletterSent(true);
+		setNewsletterEmail("");
+	};
+
+	const sectionOn = (key) => sections[key]?.is_active !== false;
 
 	return (
-		<Element
-			className={clsx(
-				"font-poppins text-3xl/7 font-semibold text-famedic-light",
-				className,
+		<div className="fm-home-root min-h-screen overflow-x-hidden">
+			<Head title="Famedic — La salud de tu familia, en un solo lugar" />
+			<Notification />
+
+			{/* HERO (full-bleed) + HEADER flotante + BARRA PROMO azul — réplica del diseño Framer */}
+			<div className="fm-hero-shell">
+				<div
+					className="fm-hero-canvas"
+					onMouseEnter={() => setHeroPaused(true)}
+					onMouseLeave={() => setHeroPaused(false)}
+				>
+					<section className="fm-hero" aria-roledescription="carrusel" aria-label="Banner principal">
+						{heroSlides.map((slide, idx) => {
+							const active = idx === currentSlide;
+							const bgUrl = slide.image_path || "/images/home-redesign/sombra.jpg";
+							return (
+								<div
+									key={slide.id ?? idx}
+									aria-hidden={!active}
+									className="fm-hero-layer"
+									style={{ opacity: active ? 1 : 0 }}
+								>
+									<div
+										key={active ? "zoom-" + idx + "-" + currentSlide : "idle-" + idx}
+										className={clsx("fm-hero-layer-img", active && "fm-hero-zoom")}
+										style={{ backgroundImage: 'url("' + bgUrl + '")' }}
+									/>
+								</div>
+							);
+						})}
+						<div className="fm-hero-overlay" aria-hidden="true" />
+
+						<div className="fm-hero-content">
+							<div key={currentSlide} className="fm-hero-copy fm-hero-in" aria-live="polite">
+								<h1 className="fm-hero-title">
+									<MultilineText text={activeSlide.title} />
+								</h1>
+								{activeSlide.subtitle && <p className="fm-hero-subtitle">{activeSlide.subtitle}</p>}
+								{activeSlide.cta_label && (
+									<SmartLink href={activeSlide.cta_url || "/register"} className="fm-hero-cta">
+										{activeSlide.cta_label}
+										<span className="fm-hero-cta-arrow">
+											<FramerArrowIcon />
+										</span>
+									</SmartLink>
+								)}
+							</div>
+							{heroSlides.length > 1 && (
+								<div className="fm-hero-dots">
+									{heroSlides.map((s, idx) => {
+										const on = idx === currentSlide;
+										return (
+											<button
+												key={s.id ?? idx}
+												type="button"
+												aria-label={"Ver banner " + (idx + 1)}
+												aria-current={on ? "true" : "false"}
+												onClick={() => setCurrentSlide(idx)}
+												className={clsx("fm-hero-dot", on && "is-active")}
+											/>
+										);
+									})}
+								</div>
+							)}
+						</div>
+					</section>
+
+					{/* HEADER / NAVBAR */}
+					{sectionOn("header") && (
+						<nav id="inicio" className="fm-nav" data-framer-name="Navegación" aria-label="Navegación principal">
+							<Link href={header.logo_url || "/"} className="fm-nav-logo">
+								<img
+									src={header.logo_image || "/images/home-redesign/logo-famedic.svg"}
+									alt={header.brand_name || "Famedic"}
+									width={146}
+									height={50}
+								/>
+							</Link>
+
+							<div className="fm-nav-links">
+								{navLinks.map((item, idx) => (
+									<SmartLink
+										key={idx}
+										href={item.url || "#"}
+										className={clsx("fm-nav-link", idx === 0 && "is-active")}
+									>
+										{item.label}
+									</SmartLink>
+								))}
+							</div>
+
+							<SmartLink
+								href={user ? header.account_url || "/home" : header.login_url || "/login"}
+								className="fm-nav-login"
+							>
+								<span>{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}</span>
+								<span className="fm-nav-login-icon" aria-hidden="true">
+									<svg viewBox="119.8 93.9 852.5 852.5" preserveAspectRatio="none" width="100%" height="100%">
+										<circle fill="#221754" cx="546.05" cy="520.15" r="426.17" />
+										<path
+											fill="#fff"
+											d="M550.57,511.59c45.03,0,81.67-36.63,81.67-81.67s-36.64-81.67-81.67-81.67-81.67,36.63-81.67,81.67,36.64,81.67,81.67,81.67ZM550.57,368.67c33.78,0,61.25,27.48,61.25,61.25s-27.48,61.25-61.25,61.25-61.25-27.48-61.25-61.25,27.48-61.25,61.25-61.25Z"
+										/>
+										<path
+											fill="#fff"
+											d="M632.29,671.48l-214.07.34c5.14-68.89,63.27-122.84,132.33-122.84,54.74,0,104.57,34.43,123.98,85.68,2.01,5.28,7.89,7.88,13.17,5.94,5.27-1.99,7.93-7.9,5.93-13.16-22.41-59.14-79.91-98.88-143.08-98.88-79.7,0-146.76,62.27-152.69,141.79-.39,5.44,1.57,10.89,5.35,14.97,3.9,4.19,9.38,6.58,15.03,6.58h214.04c5.64,0,10.21-4.57,10.21-10.21s-4.57-10.21-10.21-10.21Z"
+										/>
+										<circle fill="#fff" cx="673.09" cy="671.62" r="20.42" />
+									</svg>
+								</span>
+							</SmartLink>
+						</nav>
+					)}
+
+					{/* BARRA PROMOCIONAL AZUL */}
+					{sectionOn("promo_search") && (promoSearch.promo_left || promoSearch.promo_right) && (
+						<div className="fm-promo-bar-wrap">
+							<div className="fm-promo-bar">
+								{promoSearch.promo_left &&
+									(promoSearch.promo_left_url ? (
+										<SmartLink href={promoSearch.promo_left_url} className="fm-promo-bar-text">
+											{promoSearch.promo_left}
+										</SmartLink>
+									) : (
+										<span className="fm-promo-bar-text">{promoSearch.promo_left}</span>
+									))}
+								{promoSearch.promo_left && promoSearch.promo_right && (
+									<span className="fm-promo-bar-divider" aria-hidden="true" />
+								)}
+								{promoSearch.promo_right && (
+									<SmartLink
+										href={promoSearch.promo_right_url || "/register"}
+										className="fm-promo-bar-text fm-promo-bar-link"
+									>
+										{promoSearch.promo_right}
+									</SmartLink>
+								)}
+							</div>
+						</div>
+					)}
+				</div>
+
+				{user?.administrator && (
+					<Link href={route("admin.home-content.index")} className="fm-admin-edit">
+						Editar Home
+					</Link>
+				)}
+			</div>
+
+			{/* DESCUENTOS REALES / CATEGORÍAS / BUSCADOR / LOS MÁS BUSCADOS */}
+			{(sectionOn("promo_search") || (sectionOn("most_searched_header") && studies.length > 0)) && (
+				<StudiesCatalog
+					promo={promoSearch}
+					header={mostSearchedHeader}
+					studies={studies}
+					showTop={sectionOn("promo_search")}
+					showList={sectionOn("most_searched_header") && studies.length > 0}
+				/>
 			)}
-		>
-			{children}
-		</Element>
+
+			{/* COBERTURA DE LABORATORIOS */}
+			{sectionOn("coverage") && <CoverageMap coverage={coverage} />}
+
+			{/* PAQUETES → FOOTER (réplica Framer, lienzo 1200px) */}
+			<FramerScale className="fm2-lower">
+				{/* CONOCE NUESTROS PAQUETES */}
+				{sectionOn("packages_header") && packages.length > 0 && (
+					<PackagesSection header={packagesHeader} packages={packages} />
+				)}
+
+				{/* SALUD A TU ALCANCE */}
+				{sectionOn("health_reach") && <SaludSection content={healthReach} />}
+
+				{/* FAMEDIC ORIENTA */}
+				{sectionOn("orienta") && <OrientaSection content={orienta} />}
+
+				{/* TODA TU FAMILIA */}
+				{sectionOn("family") && <FamilySection content={family} />}
+
+				{/* ÚNETE A LA COMUNIDAD */}
+				{sectionOn("community") && <CommunitySection content={community} />}
+
+				{/* LO QUE DICE NUESTRA COMUNIDAD */}
+				{sectionOn("reviews_header") && reviews.length > 0 && (
+					<ReviewsSection header={reviewsHeader} reviews={reviews} />
+				)}
+
+				{/* ARTÍCULOS RECIENTES */}
+				{sectionOn("articles_header") && articles.length > 0 && (
+					<ArticlesSection header={articlesHeader} articles={articles} />
+				)}
+
+				{/* PRE-FOOTER CTA BANNER (REGISTRO) */}
+				{sectionOn("cta_banner") && (
+					<RegistroSection
+						content={ctaBanner}
+						email={ctaEmail}
+						setEmail={setCtaEmail}
+						onSubmit={handleCtaRegister}
+					/>
+				)}
+
+				{/* FOOTER */}
+				{sectionOn("footer") && (
+					<FooterSection
+						footer={footer}
+						email={newsletterEmail}
+						setEmail={setNewsletterEmail}
+						onSubmit={handleNewsletterSubmit}
+						sent={newsletterSent}
+					/>
+				)}
+			</FramerScale>
+
+		</div>
 	);
 }
