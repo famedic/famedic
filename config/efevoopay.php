@@ -4,18 +4,18 @@ return [
     // Ambiente productivo
     'environment' => env('EFEVOO_ENVIRONMENT', 'production'),
     
-    // Configuración PRODUCTIVA (basada en script exitoso)
-    'api_url' => env('EFEVOO_API_URL', 'https://intgapi.efevoopay.com/v1/apiservice'),
-    'api_user' => env('EFEVOO_API_USER', 'Famedic'),
-    'api_key' => env('EFEVOO_API_KEY', '9e21f21d434ba4ab219a3cd3ad6c3171c142ece4ff87b0f12b4035106b22e162'),
-    'totp_secret' => env('EFEVOO_TOTP_SECRET', 'PIBOFBXR6P3TWXRFJQF5VRAMV5RFR3Y5'),
-    'clave' => env('EFEVOO_CLAVE', '2NF2g75uJ4VXqJ7D'),
-    'cliente' => env('EFEVOO_CLIENTE', 'GFAMEDIC'),
-    'vector' => env('EFEVOO_VECTOR', '1XGYCKGIneuhhGFq'),
-    'idagep_empresa' => env('EFEVOO_IDAGEP_EMPRESA', 1827),
+    // Credenciales y endpoints: solo desde .env
+    'api_url' => env('EFEVOO_API_URL'),
+    'api_user' => env('EFEVOO_API_USER'),
+    'api_key' => env('EFEVOO_API_KEY'),
+    'totp_secret' => env('EFEVOO_TOTP_SECRET'),
+    'clave' => env('EFEVOO_CLAVE'),
+    'cliente' => env('EFEVOO_CLIENTE'),
+    'vector' => env('EFEVOO_VECTOR'),
+    'idagep_empresa' => env('EFEVOO_IDAGEP_EMPRESA'),
     
     // Token fijo proporcionado por EFEVOOPAY
-    'fixed_token' => env('EFEVOOPAY_FIXED_TOKEN', 'QUZqMHdBVU50ZFpxMktYMEMxUjFiYkhSeVRiTk5NYXpoTTE4RWpodGRKND0='),
+    'fixed_token' => env('EFEVOOPAY_FIXED_TOKEN'),
     
     // Configuración global
     'timeout' => 30,
@@ -80,7 +80,13 @@ return [
     ],
     
     // Para 3DS (si es necesario)
-    'fiid_comercio' => env('EFEVOO_FIID_COMERCIO', '9890713'),
+    'fiid_comercio' => env('EFEVOO_FIID_COMERCIO'),
+
+    // Alias usado por el webhook de firma
+    'production' => [
+        'api_url' => env('EFEVOO_API_URL'),
+        'api_key' => env('EFEVOO_API_KEY'),
+    ],
     'requires_3ds' => env('EFEVOO_REQUIRES_3DS', false), // Desactivar temporalmente
     'iframe_timeout' => 300,
     

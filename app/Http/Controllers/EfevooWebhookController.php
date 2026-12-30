@@ -109,7 +109,7 @@ class EfevooWebhookController extends Controller
         }
         
         // En producción, implementar validación real
-        $secret = config("efevoopay.production.api_key");
+        $secret = config('efevoopay.api_key');
         $expectedSignature = hash_hmac('sha256', json_encode($payload), $secret);
         
         return hash_equals($expectedSignature, $signature);

@@ -42,5 +42,17 @@
         <env name="COUPON_CREATION_OTP_REQUIRED" value="true" force="true"/>
         <env name="LAB_PREPARATION_DETERMINISTIC_V3_ENABLED" value="false" force="true"/>
         <env name="LAB_PREPARATION_DETERMINISTIC_V3_SHADOW_ENABLED" value="false" force="true"/>
+        <env name="EFEVOO_ENVIRONMENT" value="test" force="true"/>
+        <env name="EFEVOO_API_URL" value="https://efevoo.test/v1/apiservice" force="true"/>
+        <env name="EFEVOO_API_USER" value="testing" force="true"/>
+        <env name="EFEVOO_API_KEY" value="testing-api-key-not-used" force="true"/>
+        <env name="EFEVOO_TOTP_SECRET" value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" force="true"/>
+        <env name="EFEVOO_CLAVE" value="testingclave1234" force="true"/>
+        <env name="EFEVOO_CLIENTE" value="testing" force="true"/>
+        <env name="EFEVOO_VECTOR" value="testingvector123" force="true"/>
+        <env name="EFEVOO_FIID_COMERCIO" value="0000000" force="true"/>
+        <env name="EFEVOO_IDAGEP_EMPRESA" value="0" force="true"/>
+        <env name="EFEVOOPAY_FIXED_TOKEN" value="testing-fixed-token-not-used" force="true"/>
+        <env name="EFEVOOPAY_FORCE_SIMULATION" value="true" force="true"/>
     </php>
 </phpunit>

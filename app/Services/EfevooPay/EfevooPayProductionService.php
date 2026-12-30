@@ -19,7 +19,7 @@ class EfevooPayProductionService
             'efevoo.force_production_url',
             config(
                 'efevoopay.production.api_url',
-                config('efevoo.api_url', 'https://test-intgapi.efevoopay.com/v1/apiservice')
+                config('efevoo.api_url', config('efevoopay.api_url'))
             )
         );
 
@@ -27,7 +27,7 @@ class EfevooPayProductionService
         $this->baseService = new BaseEfevooPayService();
 
         // Sobreescribir configuración de URL si es necesario
-        if ($this->baseUrl !== 'https://test-intgapi.efevoopay.com/v1/apiservice') {
+        if (! empty($this->baseUrl)) {
             config(['efevoo.api_url' => $this->baseUrl]);
             config(['efevoopay.api_url' => $this->baseUrl]);
         }

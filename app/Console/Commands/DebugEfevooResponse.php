@@ -14,16 +14,23 @@ class DebugEfevooResponse extends Command
     {
         $this->info('🔍 DEBUG DE RESPUESTA DE API');
         
-        // Configuración exacta
         $config = [
-            'api_url' => 'https://test-intgapi.efevoopay.com/v1/apiservice',
-            'api_user' => 'Efevoo Pay',
-            'api_key' => 'Hq#J0hs)jK+YqF6J',
-            'totp_secret' => 'I7WHOTIN7VVQFAMSDI4X2WFTTAEP653Q',
-            'clave' => '6nugHedWzw27MNB8',
-            'cliente' => 'TestFAMEDIC',
-            'vector' => 'MszjlcnTjGLNpNy3'
+            'api_url' => config('efevoopay.api_url'),
+            'api_user' => config('efevoopay.api_user'),
+            'api_key' => config('efevoopay.api_key'),
+            'totp_secret' => config('efevoopay.totp_secret'),
+            'clave' => config('efevoopay.clave'),
+            'cliente' => config('efevoopay.cliente'),
+            'vector' => config('efevoopay.vector'),
         ];
+
+        foreach (['api_url', 'api_user', 'api_key', 'totp_secret', 'clave', 'cliente', 'vector'] as $requiredKey) {
+            if (empty($config[$requiredKey])) {
+                $this->error("Falta {$requiredKey} en .env (EFEVOO_*).");
+
+                return 1;
+            }
+        }
         
         // 1. Obtener TOTP y Hash
         $totp = $this->generateTOTP($config['totp_secret']);
