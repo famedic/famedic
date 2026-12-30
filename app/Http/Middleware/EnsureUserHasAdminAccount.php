@@ -540,6 +540,13 @@ class EnsureUserHasAdminAccount
                         'current' => str_starts_with((string) Route::currentRouteName(), 'admin.home-content.'),
                         'badge' => 'NEW',
                     ],
+                    [
+                        'label' => 'Comunidad',
+                        'url' => route('admin.community.index'),
+                        'icon' => 'UserGroupIcon',
+                        'current' => str_starts_with((string) Route::currentRouteName(), 'admin.community.'),
+                        'badge' => 'NEW',
+                    ],
                     $blogNavItem,
                 ])),
             ],

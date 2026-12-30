@@ -91,6 +91,7 @@ if (app()->environment('local')) {
 }
 
 require __DIR__.'/blog.php';
+require __DIR__.'/community.php';
 require __DIR__.'/odessa.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/settings.php';

@@ -320,7 +320,11 @@ export function FamilySection({ content = {} }) {
 	);
 }
 
-export function CommunitySection({ content = {} }) {
+export function CommunitySection({ content = {}, nextEvent = null }) {
+	const sideHref = nextEvent?.url || content.events_url || "/comunidad/eventos";
+	const sideImg = nextEvent?.image || content.secondary_image_path;
+	const sideAlt = nextEvent?.title || content.events_badge || "Eventos Famedic";
+
 	return (
 		<section id="comunidad" className="fm2-section fm2-community">
 			<h2 className="fm2-com-title">{content.heading || "Únete a la Comunidad"}</h2>
@@ -329,7 +333,7 @@ export function CommunitySection({ content = {} }) {
 					<div className="fm2-com-text">
 						{content.description && <p>{content.description}</p>}
 						{content.cta_label && (
-							<SmartLink href={content.cta_url || "/educacion-en-salud"} className="fm2-com-cta">
+							<SmartLink href={content.cta_url || "/comunidad"} className="fm2-com-cta">
 								<span>{content.cta_label}</span>
 								<LongArrow color="white" className="fm2-com-cta-arrow" />
 							</SmartLink>
@@ -342,14 +346,55 @@ export function CommunitySection({ content = {} }) {
 				<div className="fm2-com-side">
 					<div className="fm2-com-side-head">
 						{content.events_badge && <p>{content.events_badge}</p>}
-						<SmartLink href={content.events_url || content.cta_url || "/educacion-en-salud"} className="fm2-com-side-arrow" aria-label={content.events_badge || "Próximos eventos"}>
+						<SmartLink href={sideHref} className="fm2-com-side-arrow" aria-label={nextEvent?.title || content.events_badge || "Próximos eventos"}>
 							<img src={ICON + "diag-navy-glyph.svg"} alt="" aria-hidden="true" />
 						</SmartLink>
 					</div>
-					{content.secondary_image_path && (
-						<div className="fm2-com-side-image">
-							<img src={content.secondary_image_path} alt={content.events_badge || "Eventos Famedic"} decoding="sync" />
-						</div>
+					{sideImg && (
+						<SmartLink href={sideHref} className="fm2-com-side-image" style={{ display: "block", position: "relative" }}>
+							<img src={sideImg} alt={sideAlt} decoding="sync" />
+							{nextEvent && (
+								<div
+									style={{
+										position: "absolute",
+										inset: "auto 0 0 0",
+										padding: "28px 14px 12px",
+										background: "linear-gradient(to top, rgba(31,27,77,0.92), rgba(31,27,77,0))",
+										color: "#fff",
+									}}
+								>
+									{nextEvent.short_date && (
+										<span
+											style={{
+												display: "inline-block",
+												fontSize: "10px",
+												fontWeight: 700,
+												background: "#C4EC12",
+												color: "#1F1B4D",
+												borderRadius: "999px",
+												padding: "2px 8px",
+												marginBottom: "4px",
+											}}
+										>
+											{nextEvent.short_date}
+										</span>
+									)}
+									<div
+										style={{
+											fontSize: "13px",
+											fontWeight: 600,
+											lineHeight: 1.25,
+											display: "-webkit-box",
+											WebkitLineClamp: 2,
+											WebkitBoxOrient: "vertical",
+											overflow: "hidden",
+										}}
+									>
+										{nextEvent.title}
+									</div>
+								</div>
+							)}
+						</SmartLink>
 					)}
 				</div>
 			</div>

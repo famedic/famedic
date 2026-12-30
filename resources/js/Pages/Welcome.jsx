@@ -449,7 +449,7 @@ export default function Welcome({ homeContent }) {
 				{sectionOn("family") && <FamilySection content={family} />}
 
 				{/* ÚNETE A LA COMUNIDAD */}
-				{sectionOn("community") && <CommunitySection content={community} />}
+				{sectionOn("community") && <CommunitySection content={community} nextEvent={homeContent?.nextCommunityEvent || null} />}
 
 				{/* LO QUE DICE NUESTRA COMUNIDAD */}
 				{sectionOn("reviews_header") && reviews.length > 0 && (

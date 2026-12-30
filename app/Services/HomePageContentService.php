@@ -30,7 +30,7 @@ class HomePageContentService
                         ['label' => 'Laboratorios', 'url' => '/laboratory-brand-selection'],
                         ['label' => 'Orientación Médica', 'url' => '/medical-attention'],
                         ['label' => 'Farmacia', 'url' => '/online-pharmacy'],
-                        ['label' => 'Comunidad', 'url' => '/educacion-en-salud'],
+                        ['label' => 'Comunidad', 'url' => '/comunidad'],
                         ['label' => 'FAQ', 'url' => '#faq'],
                     ],
                 ],
@@ -216,8 +216,10 @@ de México",
                     'heading' => 'Únete a la Comunidad',
                     'description' => 'Forma parte de nuestros eventos exclusivos, pláticas y más sobre salud y bienestar.',
                     'cta_label' => 'Unirme Ahora',
-                    'cta_url' => '/educacion-en-salud',
+                    'cta_url' => '/comunidad',
                     'events_badge' => 'Próximos eventos',
+                    'events_url' => '/comunidad/eventos',
+                    'events_source' => 'auto',
                     'primary_image_path' => '/images/home-redesign/stack-5.webp',
                     'secondary_image_path' => '/images/home-redesign/stack-7.webp',
                 ],
@@ -269,7 +271,7 @@ de México",
                         ['label' => 'Laboratorios', 'url' => '/laboratory-brand-selection'],
                         ['label' => 'Orientación Médica', 'url' => '/medical-attention'],
                         ['label' => 'Farmacia', 'url' => '/online-pharmacy'],
-                        ['label' => 'Comunidad', 'url' => '/educacion-en-salud'],
+                        ['label' => 'Comunidad', 'url' => '/comunidad'],
                         ['label' => 'FAQ', 'url' => '#faq'],
                     ],
                     'social_heading' => 'Redes Sociales',
@@ -828,6 +830,9 @@ de México",
                 $sections['articles_header']['content'] ?? [],
                 $manualArticles
             ),
+            'nextCommunityEvent' => app(\App\Services\Community\HomeCommunitySectionService::class)->resolve(
+                $sections['community']['content'] ?? []
+            ),
         ];
     }
 
@@ -854,6 +859,7 @@ de México",
             'packages' => HomePagePackage::query()->orderBy('sort_order')->orderBy('id')->get()->toArray(),
             'reviews' => HomePageReview::query()->orderBy('sort_order')->orderBy('id')->get()->toArray(),
             'articles' => HomePageArticle::query()->orderBy('sort_order')->orderBy('id')->get()->toArray(),
+            'communityPreview' => app(\App\Services\Community\HomeCommunitySectionService::class)->adminPreview(),
         ];
     }
 
