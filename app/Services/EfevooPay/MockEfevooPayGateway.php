@@ -4,6 +4,7 @@ namespace App\Services\EfevooPay;
 
 use App\Contracts\EfevooPayGateway;
 use App\Models\Efevoo3dsSession;
+use App\Models\EfevooGatewayAuditLog;
 use App\Models\EfevooToken;
 use App\Support\MockEfevooPaymentSupport;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +27,24 @@ class MockEfevooPayGateway implements EfevooPayGateway
     }
 
     public function chargeCard(array $data): array
+    {
+        return app(EfevooGatewayAuditLogger::class)->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_CHARGE,
+            'purpose' => 'checkout',
+            'is_mock' => true,
+            'customer_id' => $data['customer_id'] ?? null,
+            'token_id' => $data['token_id'] ?? null,
+            'card_token' => $data['card_token'] ?? null,
+            'amount' => $data['amount'] ?? null,
+            'reference' => $data['reference'] ?? null,
+        ], fn () => $this->executeMockCharge($data));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function executeMockCharge(array $data): array
     {
         Log::info('Mock payment executed', [
             'operation' => 'chargeCard',
@@ -83,6 +102,23 @@ class MockEfevooPayGateway implements EfevooPayGateway
     }
 
     public function tokenizeCard(array $cardData, int $customerId): array
+    {
+        return app(EfevooGatewayAuditLogger::class)->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_TOKENIZE,
+            'purpose' => 'card_enrollment',
+            'is_mock' => true,
+            'customer_id' => $customerId,
+            'amount' => $cardData['amount'] ?? 1.50,
+            'card_number' => $cardData['card_number'] ?? null,
+            'alias' => $cardData['alias'] ?? null,
+        ], fn () => $this->executeMockTokenize($cardData, $customerId));
+    }
+
+    /**
+     * @param  array<string, mixed>  $cardData
+     * @return array<string, mixed>
+     */
+    private function executeMockTokenize(array $cardData, int $customerId): array
     {
         Log::info('Mock payment executed', [
             'operation' => 'tokenizeCard',
@@ -160,6 +196,23 @@ class MockEfevooPayGateway implements EfevooPayGateway
     }
 
     public function initiate3DS(array $cardData, int $customerId): array
+    {
+        return app(EfevooGatewayAuditLogger::class)->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_3DS_INIT,
+            'purpose' => 'card_enrollment',
+            'is_mock' => true,
+            'customer_id' => $customerId,
+            'amount' => $cardData['amount'] ?? 1.50,
+            'card_number' => $cardData['card_number'] ?? null,
+            'alias' => $cardData['alias'] ?? null,
+        ], fn () => $this->executeMockInitiate3DS($cardData, $customerId));
+    }
+
+    /**
+     * @param  array<string, mixed>  $cardData
+     * @return array<string, mixed>
+     */
+    private function executeMockInitiate3DS(array $cardData, int $customerId): array
     {
         Log::info('Mock payment executed', [
             'operation' => 'initiate3DS',
@@ -290,16 +343,23 @@ class MockEfevooPayGateway implements EfevooPayGateway
 
     public function refundTransaction(int $transactionId): array
     {
-        Log::info('Mock payment executed', [
-            'operation' => 'refundTransaction',
-            'transaction_id' => $transactionId,
-        ]);
+        return app(EfevooGatewayAuditLogger::class)->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_REFUND,
+            'purpose' => 'refund',
+            'is_mock' => true,
+            'processor_transaction_id' => $transactionId,
+        ], function () use ($transactionId) {
+            Log::info('Mock payment executed', [
+                'operation' => 'refundTransaction',
+                'transaction_id' => $transactionId,
+            ]);
 
-        return [
-            'success' => true,
-            'message' => 'Reembolso simulado',
-            'simulated' => true,
-        ];
+            return [
+                'success' => true,
+                'message' => 'Reembolso simulado',
+                'simulated' => true,
+            ];
+        });
     }
 
     /**

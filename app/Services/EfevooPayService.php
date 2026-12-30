@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Contracts\EfevooPayGateway;
 use App\Models\Efevoo3dsSession;
+use App\Models\EfevooGatewayAuditLog;
 use App\Models\EfevooToken;
+use App\Services\EfevooPay\EfevooGatewayAuditLogger;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -308,7 +310,14 @@ class EfevooPayService implements EfevooPayGateway
                 'method' => 'payments3DS_GetLink',
             ];
 
-            $response = $this->request($payload, logRawBody: false);
+            $response = $this->auditLogger()->track([
+                'operation' => EfevooGatewayAuditLog::OPERATION_3DS_INIT,
+                'purpose' => 'card_enrollment',
+                'customer_id' => $customerId,
+                'amount' => $cardData['amount'] ?? null,
+                'card_number' => $cardData['card_number'] ?? null,
+                'alias' => $cardData['alias'] ?? null,
+            ], fn () => $this->request($payload, logRawBody: false));
 
             if (!$response['success']) {
                 return array_merge($response, [
@@ -418,11 +427,23 @@ class EfevooPayService implements EfevooPayGateway
                 'updated_at' => now(),
             ]);
 
-            return [
+            $reuseResult = [
                 'success' => true,
                 'token_id' => $existing->id,
                 'reused' => true,
             ];
+
+            $this->auditLogger()->track([
+                'operation' => EfevooGatewayAuditLog::OPERATION_TOKENIZE_REUSE,
+                'purpose' => 'card_enrollment',
+                'customer_id' => $customerId,
+                'token_id' => $existing->id,
+                'amount' => $cardData['amount'] ?? null,
+                'card_last_four' => $lastFour,
+                'alias' => $cardData['alias'] ?? null,
+            ], fn () => $reuseResult, sendsToProcessor: false);
+
+            return $reuseResult;
         }
 
         $tokenResult = $this->getClientToken('tokenize');
@@ -451,7 +472,14 @@ class EfevooPayService implements EfevooPayGateway
             'method' => 'getTokenize',
         ];
 
-        $response = $this->request($payload, logRawBody: false);
+        $response = $this->auditLogger()->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_TOKENIZE,
+            'purpose' => 'card_enrollment',
+            'customer_id' => $customerId,
+            'amount' => $cardData['amount'] ?? ($encryptBody['amount'] ?? null),
+            'card_number' => $cardData['card_number'] ?? null,
+            'alias' => $cardData['alias'] ?? null,
+        ], fn () => $this->request($payload, logRawBody: false));
 
         $tokenizeFailure = $this->interpretTokenizeResponse($response);
 
@@ -563,7 +591,15 @@ class EfevooPayService implements EfevooPayGateway
             'method' => 'getPayment',
         ];
 
-        $response = $this->request($payload, logRawBody: false);
+        $response = $this->auditLogger()->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_CHARGE,
+            'purpose' => 'checkout',
+            'customer_id' => $data['customer_id'] ?? null,
+            'token_id' => $data['token_id'] ?? null,
+            'card_token' => $data['card_token'] ?? null,
+            'amount' => $data['amount'] ?? null,
+            'reference' => $data['reference'] ?? null,
+        ], fn () => $this->request($payload, logRawBody: false));
 
         if (!$response['success']) {
             return [
@@ -619,7 +655,11 @@ class EfevooPayService implements EfevooPayGateway
             'method' => 'getRefund',
         ];
 
-        $result = $this->request($payload, logRawBody: false);
+        $result = $this->auditLogger()->track([
+            'operation' => EfevooGatewayAuditLog::OPERATION_REFUND,
+            'purpose' => 'refund',
+            'processor_transaction_id' => $transactionId,
+        ], fn () => $this->request($payload, logRawBody: false));
 
         if (!$result['success']) {
             return $result;
@@ -847,6 +887,11 @@ class EfevooPayService implements EfevooPayGateway
         ) % 1000000;
 
         return str_pad($code, 6, '0', STR_PAD_LEFT);
+    }
+
+    protected function auditLogger(): EfevooGatewayAuditLogger
+    {
+        return app(EfevooGatewayAuditLogger::class);
     }
 
     protected function validateConfig(): void

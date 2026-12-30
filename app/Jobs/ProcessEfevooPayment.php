@@ -29,7 +29,14 @@ class ProcessEfevooPayment implements ShouldQueue
 
     public function handle(EfevooPayService $efevooService)
     {
-        Log::info("Procesando pago Efevoo ({$this->operation})", $this->paymentData);
+        Log::info("Procesando pago Efevoo ({$this->operation})", [
+            'operation' => $this->operation,
+            'amount' => $this->paymentData['amount'] ?? null,
+            'has_card_token' => ! empty($this->paymentData['card_token']),
+            'card_last4' => isset($this->paymentData['card_number'])
+                ? substr(preg_replace('/\D/', '', (string) $this->paymentData['card_number']), -4)
+                : null,
+        ]);
 
         try {
             switch ($this->operation) {

@@ -92,6 +92,8 @@ class ChargeEfevooPaymentMethodAction
                     'card_token' => $cardToken,
                     'amount' => $amountCents / 100,
                     'reference' => $reference,
+                    'customer_id' => $customer->id,
+                    'token_id' => $token->id,
                 ];
 
                 // Registrar intento ANTES de llamar al gateway (rastreo desde el inicio)

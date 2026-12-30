@@ -397,6 +397,14 @@ class EnsureUserHasAdminAccount
                 'current' => Route::currentRouteName() === 'admin.payment-attempts.index'
                     || Route::currentRouteName() === 'admin.payment-attempts.show',
             ] : null,
+            ($this->adminHasPermission($administrator, 'efevoo-audit.manage')
+                || $this->adminHasPermission($administrator, 'payment-attempts.manage')
+                || $this->adminHasPermission($administrator, 'efevoo-tokens.manage')) ? [
+                'label' => 'Auditoría cobros Efevoo',
+                'url' => route('admin.efevoo-audit.index'),
+                'current' => Route::currentRouteName() === 'admin.efevoo-audit.index'
+                    || Route::currentRouteName() === 'admin.efevoo-audit.show',
+            ] : null,
         ]));
 
         $monitoringSidebarItems = array_values(array_filter([

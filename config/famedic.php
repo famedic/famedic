@@ -85,6 +85,9 @@ return [
         'payment-attempts' => [
             ['manage' => 'Monitorear intentos de pago'],
         ],
+        'efevoo-audit' => [
+            ['manage' => 'Ver auditoría de cobros y tokenizaciones Efevoo'],
+        ],
         'cupones' => [
             ['manage' => 'Gestionar créditos y asignaciones'],
             ['view' => 'Ver cupones'],

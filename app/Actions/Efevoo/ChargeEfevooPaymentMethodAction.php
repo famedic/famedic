@@ -48,6 +48,8 @@ class ChargeEfevooPaymentMethodAction
                 'card_token' => $token->card_token,
                 'amount' => $amountCents / 100,
                 'reference' => 'LAB-' . $customer->id . '-' . time(),
+                'customer_id' => $customer->id,
+                'token_id' => $token->id,
             ];
 
             $result = $this->efevooPayService->chargeCard($chargeData);

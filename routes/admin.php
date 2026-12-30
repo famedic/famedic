@@ -85,6 +85,7 @@ use App\Http\Controllers\Admin\OnlinePharmacyPurchases\ResolvedDevAssistanceRequ
 use App\Http\Controllers\Admin\OnlinePharmacyPurchases\UnresolvedDevAssistanceRequestController as OnlinePharmacyUnresolvedDevAssistanceRequestController;
 use App\Http\Controllers\Admin\OnlinePharmacyPurchases\VendorPaymentsController as OnlinePharmacyVendorPaymentsController;
 use App\Http\Controllers\Admin\OtpSimulatorController;
+use App\Http\Controllers\Admin\EfevooGatewayAuditLogController;
 use App\Http\Controllers\Admin\PaymentAttemptController as AdminPaymentAttemptController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
@@ -483,6 +484,9 @@ Route::prefix('admin')->middleware([
 
         // Intentos de pago
         Route::resource('payment-attempts', AdminPaymentAttemptController::class)->only(['index', 'show']);
+
+        // Auditoría de cobros Efevoo: registro previo al envío al procesador
+        Route::resource('efevoo-audit', EfevooGatewayAuditLogController::class)->only(['index', 'show']);
 
         // Monitoreo de notificaciones de laboratorio (toma de muestra vs resultados)
         Route::get('laboratory-results/shadow-qa', \App\Http\Controllers\Admin\LaboratoryResults\StructuredQaDashboardController::class)
