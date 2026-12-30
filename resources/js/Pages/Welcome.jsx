@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from "@inertiajs/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import useTrackingEvents from "@/Hooks/useTrackingEvents";
 import Notification from "@/Components/Notification";
@@ -163,6 +163,8 @@ export default function Welcome({ homeContent }) {
 
 	const [currentSlide, setCurrentSlide] = useState(0);
 	const [heroPaused, setHeroPaused] = useState(false);
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const heroTouchStartX = useRef(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [ctaEmail, setCtaEmail] = useState("");
 	const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -233,6 +235,33 @@ export default function Welcome({ homeContent }) {
 		};
 	}, []);
 
+	useEffect(() => {
+		if (!mobileMenuOpen) return undefined;
+		const onKey = (e) => {
+			if (e.key === "Escape") setMobileMenuOpen(false);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [mobileMenuOpen]);
+
+	const handleHeroTouchStart = (e) => {
+		if (e.touches && e.touches.length === 1) {
+			heroTouchStartX.current = e.touches[0].clientX;
+		}
+	};
+
+	const handleHeroTouchEnd = (e) => {
+		if (heroTouchStartX.current === null || heroSlides.length <= 1) return;
+		const endX = e.changedTouches?.[0]?.clientX;
+		if (typeof endX === "number") {
+			const dx = endX - heroTouchStartX.current;
+			if (Math.abs(dx) > 45) {
+				setCurrentSlide((prev) => (dx < 0 ? (prev + 1) % heroSlides.length : (prev - 1 + heroSlides.length) % heroSlides.length));
+			}
+		}
+		heroTouchStartX.current = null;
+	};
+
 	const navLinks = Array.isArray(header.nav_links) ? header.nav_links : [];
 
 	const activeSlide = heroSlides[currentSlide] || heroSlides[0] || {
@@ -280,7 +309,7 @@ export default function Welcome({ homeContent }) {
 					onMouseEnter={() => setHeroPaused(true)}
 					onMouseLeave={() => setHeroPaused(false)}
 				>
-					<section className="fm-hero" aria-roledescription="carrusel" aria-label="Banner principal">
+					<section className="fm-hero" aria-roledescription="carrusel" aria-label="Banner principal" onTouchStart={handleHeroTouchStart} onTouchEnd={handleHeroTouchEnd}>
 						{heroSlides.map((slide, idx) => {
 							const active = idx === currentSlide;
 							const bgUrl = slide.image_path || "/images/home-redesign/sombra.jpg";
@@ -360,11 +389,13 @@ export default function Welcome({ homeContent }) {
 								))}
 							</div>
 
+							<div className="fm-nav-actions">
 							<SmartLink
 								href={user ? header.account_url || "/home" : header.login_url || "/login"}
 								className="fm-nav-login"
+								aria-label={user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}
 							>
-								<span>{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}</span>
+								<span className="fm-nav-login-label">{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}</span>
 								<span className="fm-nav-login-icon" aria-hidden="true">
 									<svg viewBox="119.8 93.9 852.5 852.5" preserveAspectRatio="none" width="100%" height="100%">
 										<circle fill="#221754" cx="546.05" cy="520.15" r="426.17" />
@@ -380,7 +411,55 @@ export default function Welcome({ homeContent }) {
 									</svg>
 								</span>
 							</SmartLink>
+							<button
+								type="button"
+								className="fm-nav-toggle"
+								aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+								aria-expanded={mobileMenuOpen}
+								aria-controls="fm-mobile-menu"
+								onClick={() => setMobileMenuOpen((v) => !v)}
+							>
+								<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									{mobileMenuOpen ? (
+										<path d="M6 18L18 6M6 6l12 12" />
+									) : (
+										<path d="M4 6h16M4 12h16M4 18h16" />
+									)}
+								</svg>
+							</button>
+							</div>
 						</nav>
+					)}
+
+					{sectionOn("header") && mobileMenuOpen && (
+						<>
+							<div
+								className="fm-mobile-backdrop"
+								onClick={() => setMobileMenuOpen(false)}
+								aria-hidden="true"
+							/>
+							<div id="fm-mobile-menu" className="fm-mobile-menu" role="dialog" aria-label="Menú de navegación">
+								{navLinks.map((item, idx) => (
+									<SmartLink
+										key={idx}
+										href={item.url || "#"}
+										className={clsx("fm-mobile-link", idx === 0 && "is-active")}
+										onClick={() => setMobileMenuOpen(false)}
+									>
+										{item.label}
+									</SmartLink>
+								))}
+								<div className="fm-mobile-menu-footer">
+									<SmartLink
+										href={user ? header.account_url || "/home" : header.login_url || "/login"}
+										className="fm-mobile-login"
+										onClick={() => setMobileMenuOpen(false)}
+									>
+										{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}
+									</SmartLink>
+								</div>
+							</div>
+						</>
 					)}
 
 					{/* BARRA PROMOCIONAL AZUL */}

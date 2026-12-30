@@ -75,19 +75,7 @@
   }
 }
 
-/* Framer publica un solo breakpoint con viewport width=1200: en pantallas
-   menores a 1200px el diseño se escala proporcionalmente. */
-@media (max-width: 1199.98px) {
-  .fm-hero-shell {
-    height: auto;
-    overflow: clip;
-    container-type: inline-size;
-  }
-  .fm-hero-canvas {
-    width: 1200px;
-    zoom: calc(100cqw / 1200px);
-  }
-}
+/* Layout responsivo nativo debajo de 1200px (ver reglas al final de este archivo). */
 
 .fm-hero {
   position: absolute;
@@ -1012,3 +1000,1251 @@ a.fm-promo-bar-text:hover {
 
 /* Articulos recientes: una sola tarjeta ocupa el ancho de una columna normal, centrada */
 .fm2-art-grid.fm2-art-grid-single { grid-template-columns: minmax(0, 1fr); width: calc(50% - 12px); margin: 0 auto; }
+
+
+/* ============================================================
+   MENÚ MÓVIL Y LAYOUT RESPONSIVO / ADAPTATIVO (< 1200px)
+   Desktop (>= 1200px) se mantiene intacto.
+   ============================================================ */
+.fm-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.fm-nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 27, 77, 0.12);
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f1b4d;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(31, 27, 77, 0.1);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.fm-nav-toggle:hover {
+  background: #ffffff;
+  color: #2a9bd8;
+}
+
+.fm-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: rgba(31, 27, 77, 0.32);
+  backdrop-filter: blur(2px);
+}
+
+.fm-mobile-menu {
+  position: absolute;
+  top: 76px;
+  left: 16px;
+  right: 16px;
+  z-index: 50;
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 18px 42px rgba(31, 27, 77, 0.22);
+  border: 1px solid rgba(31, 27, 77, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fm-mobile-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1f1b4d;
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.fm-mobile-link:hover {
+  background: #f2f6fa;
+  color: #2a9bd8;
+}
+
+.fm-mobile-link.is-active {
+  background: #1f1b4d;
+  color: #ffffff;
+}
+
+.fm-mobile-menu-footer {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e6edf5;
+}
+
+.fm-mobile-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 999px;
+  background: rgb(211, 247, 60);
+  color: #1f1b4d;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---------- 1024px – 1199px (Laptop compacta / Tablet horizontal) ---------- */
+@media (max-width: 1199.98px) {
+  .fm-hero-shell,
+  .fm-hero-canvas {
+    height: auto;
+  }
+
+  .fm-hero {
+    position: relative;
+    min-height: 560px;
+  }
+
+  .fm-nav {
+    top: 20px;
+    left: 28px;
+    right: 28px;
+  }
+
+  .fm-nav-logo img {
+    width: 132px;
+    height: 44px;
+  }
+
+  .fm-nav-links {
+    gap: 2px;
+    padding: 5px;
+  }
+
+  .fm-nav-link {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .fm-nav-login {
+    font-size: 13px;
+    padding: 5px 5px 5px 14px;
+    gap: 8px;
+  }
+
+  .fm-hero-content {
+    position: relative;
+    padding: 118px 32px 76px;
+    min-height: 560px;
+  }
+
+  .fm-hero-title {
+    font-size: clamp(38px, 4.4vw, 52px);
+  }
+
+  .fm-hero-subtitle {
+    font-size: 17px;
+  }
+
+  .fm-promo-bar-wrap {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin-top: -32px;
+    padding: 0 28px;
+  }
+
+  .fm-promo-bar {
+    width: 100%;
+    max-width: 1080px;
+    padding: 18px 28px;
+    gap: 20px;
+  }
+
+  .fm-promo-bar-text {
+    font-size: 16px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .fm-st-section {
+    margin-top: 24px;
+    padding: 28px 28px 64px;
+    gap: 32px;
+  }
+
+  .fm-st-head {
+    padding: 0 56px;
+  }
+
+  .fm2-container {
+    padding: 0 28px;
+  }
+
+  .fm2-salud {
+    padding: 0 28px 80px;
+  }
+
+  .fm2-salud-row {
+    gap: 28px;
+  }
+
+  .fm2-salud-col {
+    width: 260px;
+    flex: 0 0 260px;
+    gap: 28px;
+  }
+
+  .fm2-salud-text {
+    width: 182px;
+    font-size: 15px;
+  }
+
+  .fm2-salud-circle {
+    width: 310px;
+    height: 310px;
+    flex: 0 0 310px;
+  }
+
+  .fm2-salud-circle img {
+    left: 45px;
+    top: -18px;
+    width: 220px;
+    height: 346px;
+  }
+
+  .fm2-orienta {
+    padding: 0 28px;
+  }
+
+  .fm2-ori-card {
+    padding: 40px 36px;
+    gap: 28px;
+  }
+
+  .fm2-ori-title {
+    font-size: 44px;
+  }
+
+  .fm2-ori-visual {
+    width: 450px;
+    height: 390px;
+    flex: 0 0 450px;
+  }
+
+  .fm2-ori-main {
+    left: 24px;
+    width: 396px;
+    height: 375px;
+  }
+
+  .fm2-ori-svc-0 { left: 20px; top: 0; }
+  .fm2-ori-svc-1 { left: 348px; top: 100px; }
+  .fm2-ori-svc-2 { left: 4px; top: 182px; }
+  .fm2-ori-price { left: 68px; top: 320px; }
+
+  .fm2-family {
+    padding: 76px 28px 88px;
+  }
+
+  .fm2-fam-row {
+    gap: 36px;
+  }
+
+  .fm2-fam-collage {
+    width: 410px;
+    height: 410px;
+    flex: 0 0 410px;
+  }
+
+  .fm2-fam-0 { left: 118px; top: 0; }
+  .fm2-fam-1 { left: 266px; top: 92px; }
+  .fm2-fam-2 { left: 48px; top: 132px; }
+  .fm2-fam-3 { left: 222px; top: 274px; }
+
+  .fm2-community {
+    padding: 76px 28px 68px;
+  }
+
+  .fm2-com-text {
+    width: 270px;
+    flex: 0 0 270px;
+    padding: 32px 24px;
+  }
+
+  .fm2-footer {
+    padding: 64px 28px 72px;
+  }
+
+  .fm2-footer-row {
+    gap: 32px;
+  }
+
+  .fm2-pkg-top { font-size: 24px; }
+  .fm2-pkg-pill { font-size: 26px; }
+  .fm2-pkg-new { font-size: 26px; }
+  .fm2-pkg-cta { font-size: 16px; }
+}
+
+/* ---------- 768px – 1023px (Tablet vertical; activa menú móvil) ---------- */
+@media (max-width: 1023.98px) {
+  .fm-nav-links {
+    display: none;
+  }
+
+  .fm-nav-toggle {
+    display: inline-flex;
+  }
+
+  .fm-hero {
+    min-height: 500px;
+  }
+
+  .fm-hero-content {
+    min-height: 500px;
+    padding: 108px 28px 68px;
+  }
+
+  .fm-hero-overlay {
+    background: linear-gradient(90deg, rgba(231, 236, 243, 0.96) 0%, rgba(231, 236, 243, 0.86) 46%, rgba(231, 236, 243, 0.28) 100%);
+  }
+
+  .fm-hero-title {
+    font-size: clamp(34px, 5.4vw, 46px);
+  }
+
+  .fm-st-head {
+    padding: 0;
+  }
+
+  .fm-st-card {
+    flex: 0 0 calc(50% - 10px);
+  }
+
+  .fm2-packages {
+    padding: 0 0 72px;
+  }
+
+  .fm2-packages-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Salud a tu Alcance: teléfono centrado arriba y puntos en 2 columnas */
+  .fm2-salud {
+    padding: 0 28px 72px;
+  }
+
+  .fm2-salud-title {
+    font-size: clamp(30px, 5vw, 38px);
+  }
+
+  .fm2-salud-sub {
+    font-size: 17px;
+  }
+
+  .fm2-salud-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 28px 24px;
+    padding: 28px 0 8px;
+  }
+
+  .fm2-salud-circle {
+    order: -1;
+    width: 280px;
+    height: 280px;
+    flex: 0 0 280px;
+    margin: 0 calc(50% - 140px) 8px;
+  }
+
+  .fm2-salud-circle img {
+    left: 40px;
+    top: -16px;
+    width: 200px;
+    height: 312px;
+  }
+
+  .fm2-salud-col {
+    width: calc(50% - 12px);
+    flex: 1 1 280px;
+    gap: 20px;
+  }
+
+  .fm2-salud-left {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+
+  .fm2-salud-left .fm2-salud-text {
+    text-align: left;
+  }
+
+  .fm2-salud-text {
+    width: auto;
+    flex: 1 1 auto;
+    font-size: 15px;
+  }
+
+  /* Famedic Orienta: apilado en 2 bloques limpios */
+  .fm2-ori-card {
+    flex-direction: column;
+    padding: 36px 28px;
+    min-height: auto;
+    gap: 28px;
+  }
+
+  .fm2-ori-copy {
+    width: 100%;
+    gap: 16px;
+  }
+
+  .fm2-ori-title {
+    font-size: clamp(34px, 5.5vw, 44px);
+  }
+
+  .fm2-ori-desc {
+    font-size: 17px;
+  }
+
+  .fm2-ori-visual {
+    position: relative;
+    width: 100%;
+    height: auto;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 12px;
+    align-items: start;
+    justify-items: center;
+  }
+
+  .fm2-ori-main {
+    grid-column: 1 / -1;
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 420px;
+    height: 280px;
+  }
+
+  .fm2-ori-svc,
+  .fm2-ori-svc-0,
+  .fm2-ori-svc-1,
+  .fm2-ori-svc-2 {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 112px;
+  }
+
+  .fm2-ori-svc-photo {
+    width: 80px;
+    height: 80px;
+  }
+
+  .fm2-ori-svc-badge {
+    width: 28px;
+    height: 28px;
+    top: 20px;
+    right: 6px;
+  }
+
+  .fm2-ori-svc-label {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .fm2-ori-price {
+    grid-column: 1 / -1;
+    position: static;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 400px;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+
+  /* Toda tu familia: collage en grid 2x2 */
+  .fm2-family {
+    padding: 64px 28px 72px;
+    border-radius: 0 0 36px 36px;
+  }
+
+  .fm2-fam-row {
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .fm2-fam-collage {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 18px;
+    justify-items: center;
+  }
+
+  .fm2-fam-node,
+  .fm2-fam-0,
+  .fm2-fam-1,
+  .fm2-fam-2,
+  .fm2-fam-3 {
+    position: relative;
+    left: auto;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .fm2-fam-0 .fm2-fam-photo,
+  .fm2-fam-1 .fm2-fam-photo,
+  .fm2-fam-2 .fm2-fam-photo,
+  .fm2-fam-3 .fm2-fam-photo {
+    width: 120px;
+    height: 120px;
+  }
+
+  .fm2-fam-0 .fm2-fam-label,
+  .fm2-fam-1 .fm2-fam-label,
+  .fm2-fam-2 .fm2-fam-label,
+  .fm2-fam-3 .fm2-fam-label {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-top: -16px;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  .fm2-fam-copy {
+    width: 100%;
+    max-width: 600px;
+    gap: 22px;
+  }
+
+  .fm2-fam-title {
+    font-size: clamp(28px, 4.5vw, 36px);
+    text-align: center;
+  }
+
+  /* Comunidad */
+  .fm2-com-row {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .fm2-com-card {
+    flex: none;
+    width: 100%;
+  }
+
+  .fm2-com-side {
+    width: 100%;
+    flex: none;
+  }
+
+  .fm2-com-side-image {
+    height: 240px;
+  }
+
+  /* Reseñas */
+  .fm2-rev-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Footer */
+  .fm2-footer-row {
+    flex-wrap: wrap;
+    gap: 36px 32px;
+  }
+
+  .fm2-footer-brand {
+    flex: 1 1 100%;
+  }
+
+  .fm2-footer-menu,
+  .fm2-footer-social {
+    flex: 1 1 180px;
+    width: auto;
+  }
+}
+
+/* ---------- < 768px (Móvil: 360px, 390px, 440px, etc.) ---------- */
+@media (max-width: 767.98px) {
+  .fm-nav {
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    height: 46px;
+  }
+
+  .fm-nav-logo img {
+    width: 118px;
+    height: 40px;
+  }
+
+  .fm-nav-login {
+    padding: 5px;
+    gap: 0;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .fm-nav-login-label {
+    display: none;
+  }
+
+  .fm-mobile-menu {
+    top: 68px;
+  }
+
+  .fm-hero {
+    min-height: 470px;
+  }
+
+  .fm-hero-layer-img {
+    background-position: 74% center;
+  }
+
+  .fm-hero-overlay {
+    background: linear-gradient(180deg, rgba(231, 236, 243, 0.94) 0%, rgba(231, 236, 243, 0.88) 58%, rgba(231, 236, 243, 0.72) 100%);
+  }
+
+  .fm-hero-content {
+    min-height: 470px;
+    padding: 90px 18px 54px;
+    justify-content: center;
+  }
+
+  .fm-hero-copy {
+    gap: 16px;
+    max-width: 100%;
+  }
+
+  .fm-hero-title {
+    font-size: clamp(28px, 8vw, 38px);
+    line-height: 1.12;
+  }
+
+  .fm-hero-subtitle {
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 100%;
+  }
+
+  .fm-hero-cta {
+    font-size: 15px;
+    padding: 12px 22px;
+    min-height: 46px;
+  }
+
+  .fm-hero-dots {
+    margin-top: 22px;
+    gap: 10px;
+  }
+
+  .fm-hero-dot {
+    height: 10px;
+  }
+
+  .fm-promo-bar-wrap {
+    margin-top: -24px;
+    padding: 0 16px;
+  }
+
+  .fm-promo-bar {
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 18px;
+    border-radius: 20px;
+  }
+
+  .fm-promo-bar-text {
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+
+  .fm-promo-bar-divider {
+    width: 48px;
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.45);
+  }
+
+  /* Catálogo de estudios */
+  .fm-st-section {
+    margin-top: 12px;
+    padding: 28px 16px 48px;
+    gap: 22px;
+  }
+
+  .fm-st-title {
+    font-size: clamp(24px, 6.8vw, 32px);
+    line-height: 1.2;
+  }
+
+  .fm-st-catalog {
+    gap: 18px;
+  }
+
+  .fm-st-tabs {
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 5px;
+    gap: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fm-st-tab {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .fm-st-search {
+    padding: 5px;
+    gap: 6px;
+  }
+
+  .fm-st-search input {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .fm-st-search .fm-st-btn {
+    min-height: 42px;
+    padding: 0 18px;
+    font-size: 14px;
+    flex: 0 0 auto;
+  }
+
+  .fm-st-head {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .fm-st-head h3 {
+    font-size: 20px;
+  }
+
+  .fm-st-link {
+    font-size: 15px;
+    gap: 8px;
+  }
+
+  .fm-st-carousel {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 14px;
+  }
+
+  .fm-st-track {
+    order: 1;
+    flex: 0 0 100%;
+    gap: 14px;
+    padding: 8px 2px 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fm-st-arrow {
+    order: 2;
+    width: 44px;
+    height: 44px;
+  }
+
+  .fm-st-card {
+    flex: 0 0 84%;
+    max-width: 310px;
+    padding: 18px;
+  }
+
+  .fm-st-card:hover {
+    transform: none;
+  }
+
+  .fm-st-catalog-btn {
+    width: 100%;
+    max-width: 320px;
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  /* Cobertura de Laboratorios */
+  .fm-cov-section {
+    padding-top: 24px !important;
+    padding-bottom: 40px !important;
+  }
+
+  .fm-cov-card {
+    padding: 22px 16px !important;
+    border-radius: 24px !important;
+    gap: 24px !important;
+  }
+
+  .fm-cov-left {
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
+    gap: 20px !important;
+  }
+
+  .fm-cov-title {
+    font-size: clamp(24px, 6.8vw, 32px) !important;
+  }
+
+  .fm-cov-map {
+    flex: 1 1 100% !important;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .fm-cov-map [data-cov-card] {
+    padding: 5px 8px !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+    max-width: 132px;
+  }
+
+  .fm-cov-map [data-cov-card] > span:first-child {
+    font-size: 11px !important;
+    gap: 3px !important;
+  }
+
+  .fm-cov-map [data-cov-card] svg {
+    width: 11px !important;
+    height: 11px !important;
+  }
+
+  .fm-cov-map [data-cov-card] b {
+    font-size: 14px !important;
+  }
+
+  .fm-cov-map [data-cov-card] > span:last-child {
+    gap: 4px !important;
+  }
+
+  .fm-cov-map [data-cov-card] > span:last-child span {
+    font-size: 9px !important;
+    padding: 1px 5px !important;
+  }
+
+  /* Secciones inferiores */
+  .fm2-container {
+    padding: 0 16px;
+  }
+
+  .fm2-head-row {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .fm2-h2-28 {
+    font-size: 22px;
+  }
+
+  .fm2-link-arrow {
+    font-size: 14px;
+  }
+
+  /* Paquetes */
+  .fm2-packages {
+    padding: 0 0 56px;
+  }
+
+  .fm2-packages-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .fm2-pkg-media {
+    height: 270px;
+    flex: 0 0 270px;
+  }
+
+  .fm2-pkg-top {
+    font-size: 22px;
+  }
+
+  .fm2-pkg-pill {
+    font-size: 24px;
+    padding: 2px 14px 4px;
+  }
+
+  .fm2-pkg-new {
+    font-size: 26px;
+  }
+
+  .fm2-pkg-cta {
+    font-size: 16px;
+    padding: 13px 18px;
+  }
+
+  /* Salud a tu Alcance */
+  .fm2-salud {
+    padding: 0 16px 56px;
+  }
+
+  .fm2-salud-title {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .fm2-salud-sub {
+    font-size: 15px;
+  }
+
+  .fm2-salud-circle {
+    width: 240px;
+    height: 240px;
+    flex: 0 0 240px;
+    margin: 0 auto 4px;
+  }
+
+  .fm2-salud-circle img {
+    left: 34px;
+    top: -14px;
+    width: 172px;
+    height: 268px;
+  }
+
+  .fm2-salud-col {
+    width: 100%;
+    flex: 1 1 100%;
+    gap: 16px;
+  }
+
+  .fm2-salud-icon {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+  }
+
+  .fm2-salud-icon > img:first-child {
+    width: 52px;
+    height: 52px;
+  }
+
+  .fm2-salud-check {
+    width: 20px;
+    height: 20px;
+    top: -4px;
+    right: -4px;
+  }
+
+  /* Famedic Orienta */
+  .fm2-orienta {
+    padding: 0 16px;
+  }
+
+  .fm2-ori-card {
+    padding: 24px 18px 28px;
+    border-radius: 22px;
+    gap: 24px;
+  }
+
+  .fm2-ori-title {
+    font-size: clamp(30px, 8.5vw, 38px);
+  }
+
+  .fm2-ori-desc {
+    font-size: 15px;
+  }
+
+  .fm2-ori-main {
+    height: 230px;
+  }
+
+  .fm2-ori-svc-photo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .fm2-ori-svc-badge {
+    width: 24px;
+    height: 24px;
+    top: 18px;
+    right: 4px;
+  }
+
+  .fm2-ori-svc-label {
+    font-size: 11px;
+  }
+
+  .fm2-ori-heart {
+    width: 48px;
+    height: 48px;
+  }
+
+  .fm2-ori-price-main {
+    font-size: 26px;
+  }
+
+  .fm2-ori-price-period {
+    font-size: 14px;
+  }
+
+  .fm2-ori-price-note {
+    font-size: 13px;
+  }
+
+  /* Toda tu familia */
+  .fm2-family {
+    padding: 52px 16px 60px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .fm2-fam-collage {
+    max-width: 340px;
+    gap: 16px 12px;
+  }
+
+  .fm2-fam-0 .fm2-fam-photo,
+  .fm2-fam-1 .fm2-fam-photo,
+  .fm2-fam-2 .fm2-fam-photo,
+  .fm2-fam-3 .fm2-fam-photo {
+    width: 104px;
+    height: 104px;
+  }
+
+  .fm2-fam-title {
+    font-size: clamp(24px, 6.8vw, 30px);
+  }
+
+  .fm2-fam-benefit {
+    gap: 12px;
+  }
+
+  .fm2-fam-benefit img {
+    width: 26px;
+    height: 26px;
+  }
+
+  .fm2-fam-benefit p {
+    font-size: 15px;
+  }
+
+  /* Comunidad */
+  .fm2-community {
+    padding: 52px 16px 52px;
+    gap: 24px;
+  }
+
+  .fm2-com-title {
+    font-size: clamp(26px, 7vw, 34px);
+    line-height: 1.2;
+  }
+
+  .fm2-com-card {
+    flex-direction: column;
+    height: auto;
+    border-radius: 22px;
+  }
+
+  .fm2-com-text {
+    width: 100%;
+    flex: none;
+    padding: 26px 20px;
+    gap: 18px;
+  }
+
+  .fm2-com-text p {
+    font-size: 16px;
+  }
+
+  .fm2-com-image {
+    width: 100%;
+    height: 210px;
+    flex: none;
+  }
+
+  .fm2-com-side-head p {
+    font-size: 19px;
+  }
+
+  .fm2-com-side-arrow,
+  .fm2-com-side-arrow img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .fm2-com-side-image {
+    height: 210px;
+  }
+
+  /* Reseñas */
+  .fm2-reviews {
+    padding: 0 0 52px;
+  }
+
+  .fm2-rev-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .fm2-rev-head-left {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .fm2-rev-title {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+
+  .fm2-rev-link {
+    padding: 4px 0;
+    font-size: 14px;
+  }
+
+  .fm2-rev-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .fm2-rev-card {
+    min-height: auto;
+    padding: 18px;
+  }
+
+  /* Artículos */
+  .fm2-articles {
+    padding: 0 0 52px;
+  }
+
+  .fm2-art-grid,
+  .fm2-art-grid.fm2-art-grid-single {
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 16px;
+  }
+
+  .fm2-art-media {
+    height: 200px;
+  }
+
+  .fm2-art-arrow,
+  .fm2-art-arrow img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .fm2-art-body {
+    padding: 18px 20px;
+  }
+
+  .fm2-art-title {
+    font-size: 19px;
+  }
+
+  /* Registro */
+  .fm2-registro {
+    padding: 16px 16px 60px;
+    gap: 20px;
+  }
+
+  .fm2-reg-title {
+    font-size: clamp(24px, 6.8vw, 32px);
+    line-height: 1.2;
+  }
+
+  .fm2-reg-form {
+    flex-direction: column;
+    height: auto;
+    border-radius: 22px;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .fm2-reg-form input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+
+  .fm2-reg-form button {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 20px;
+  }
+
+  /* Footer */
+  .fm2-footer {
+    padding: 48px 18px 88px;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .fm2-footer-row {
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .fm2-footer-brand,
+  .fm2-footer-menu,
+  .fm2-footer-social {
+    width: 100%;
+    flex: none;
+  }
+
+  .fm2-footer-form {
+    width: 100%;
+  }
+
+  .fm2-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+}
+
+/* ---------- < 480px (Teléfonos pequeños: 360px – 479px) ---------- */
+@media (max-width: 479.98px) {
+  .fm-st-card {
+    flex: 0 0 88%;
+  }
+
+  .fm2-ori-price {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .fm2-ori-price-main {
+    font-size: 23px;
+  }
+
+  .fm2-pkg-badge {
+    right: 10px;
+    padding: 4px 10px;
+  }
+
+  .fm2-pkg-badge-pct {
+    font-size: 17px;
+  }
+
+  .fm2-footer-form {
+    height: auto;
+    padding: 4px 4px 4px 14px;
+  }
+
+  .fm2-footer-form button {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+}

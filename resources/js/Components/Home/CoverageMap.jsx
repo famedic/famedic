@@ -221,6 +221,7 @@ export default function CoverageMap({ coverage = {} }) {
 	return (
 		<section id="cobertura" className="fm-cov-section mx-auto max-w-[1160px] px-4 pt-16 sm:px-6 lg:px-8 lg:pt-20">
 			<div
+				className="fm-cov-card"
 				style={{
 					maxWidth: "100%",
 					width: "100%",
@@ -239,6 +240,7 @@ export default function CoverageMap({ coverage = {} }) {
 			>
 				{/* Left Column: Title, Stat Block, City Filter Pills */}
 				<div
+					className="fm-cov-left"
 					style={{
 						flex: "1 1 320px",
 						maxWidth: "400px",
@@ -248,6 +250,7 @@ export default function CoverageMap({ coverage = {} }) {
 					}}
 				>
 					<h2
+						className="fm-cov-title"
 						style={{
 							margin: 0,
 							fontSize: "clamp(30px, 3.5vw, 42px)",
@@ -408,6 +411,7 @@ export default function CoverageMap({ coverage = {} }) {
 
 				{/* Right Column: Interactive Mexico SVG Map + Markers + Floating Cards */}
 				<div
+					className="fm-cov-map"
 					style={{
 						flex: "2 1 480px",
 						position: "relative",

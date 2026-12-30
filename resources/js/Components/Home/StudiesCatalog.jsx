@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 /*
  * Sección "Descuentos reales en tus estudios de laboratorio." + categorías +
@@ -53,8 +53,6 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 	const [active, setActive] = useState(defaultCategory);
 	const [query, setQuery] = useState("");
 	const trackRef = useRef(null);
-	const shellRef = useRef(null);
-	const canvasRef = useRef(null);
 
 	useEffect(() => {
 		if (!categories.some((c) => c.label === active)) setActive(defaultCategory);
@@ -76,39 +74,8 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 		if (trackRef.current) trackRef.current.scrollLeft = 0;
 	}, [active, q]);
 
-	// Framer publica un solo breakpoint (viewport width=1200): por debajo de
-	// 1200px se escala proporcionalmente, igual que el hero.
-	useLayoutEffect(() => {
-		const shell = shellRef.current;
-		const canvas = canvasRef.current;
-		if (!shell || !canvas) return undefined;
-		const update = () => {
-			const w = shell.clientWidth;
-			if (w > 0 && w < 1200) {
-				const scale = w / 1200;
-				canvas.style.width = "1200px";
-				canvas.style.transform = "";
-				// zoom (en vez de transform) también reduce el tamaño real del lienzo,
-				// así el contenedor no queda con desplazamiento horizontal oculto.
-				canvas.style.zoom = String(scale);
-				shell.style.height = "";
-			} else {
-				canvas.style.width = "";
-				canvas.style.transform = "";
-				canvas.style.zoom = "";
-				shell.style.height = "";
-			}
-		};
-		update();
-		const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-		ro?.observe(canvas);
-		ro?.observe(shell);
-		window.addEventListener("resize", update);
-		return () => {
-			ro?.disconnect();
-			window.removeEventListener("resize", update);
-		};
-	}, [showTop, showList]);
+	// Layout responsivo nativo vía CSS (sin escalado con zoom).
+
 
 	const scrollByPage = (dir) => {
 		const el = trackRef.current;
@@ -142,8 +109,8 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 	);
 
 	return (
-		<div ref={shellRef} id="estudios" className="fm-st-shell">
-			<div ref={canvasRef} className="fm-st-canvas">
+		<div id="estudios" className="fm-st-shell">
+			<div className="fm-st-canvas">
 				<section className="fm-st-section">
 					{showTop && (
 						<div className="fm-st-title-wrap">

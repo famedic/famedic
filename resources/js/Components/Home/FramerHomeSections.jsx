@@ -32,46 +32,9 @@ export function SmartLink({ href = "#", className = "", children, ...props }) {
 /* Framer publica un solo breakpoint (viewport width=1200): por debajo de
    1200px el bloque se escala proporcionalmente, igual que el hero. */
 export function FramerScale({ children, className = "" }) {
-	const shellRef = useRef(null);
-	const canvasRef = useRef(null);
-
-	useLayoutEffect(() => {
-		const shell = shellRef.current;
-		const canvas = canvasRef.current;
-		if (!shell || !canvas) return undefined;
-		const update = () => {
-			const w = shell.clientWidth;
-			if (w > 0 && w < 1200) {
-				const scale = w / 1200;
-				canvas.style.width = "1200px";
-				canvas.style.transform = "";
-				// zoom (en vez de transform) también reduce el tamaño real del lienzo,
-				// así el contenedor no queda con desplazamiento horizontal oculto.
-				canvas.style.zoom = String(scale);
-				shell.style.height = "";
-			} else {
-				canvas.style.width = "";
-				canvas.style.transform = "";
-				canvas.style.zoom = "";
-				shell.style.height = "";
-			}
-		};
-		update();
-		const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-		ro?.observe(canvas);
-		ro?.observe(shell);
-		window.addEventListener("resize", update);
-		return () => {
-			ro?.disconnect();
-			window.removeEventListener("resize", update);
-		};
-	}, []);
-
 	return (
-		<div ref={shellRef} className={"fm2-scale-shell " + className}>
-			<div ref={canvasRef} className="fm2-scale-canvas">
-				{children}
-			</div>
+		<div className={"fm2-scale-shell " + className}>
+			<div className="fm2-scale-canvas">{children}</div>
 		</div>
 	);
 }
