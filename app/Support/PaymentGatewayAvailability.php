@@ -10,12 +10,43 @@ class PaymentGatewayAvailability
 {
     public const DEFAULT_EFEVOO_MAINTENANCE_MESSAGE = 'Los pagos con tarjeta no están disponibles temporalmente. Intenta más tarde o usa otro método de pago.';
 
+    private static bool $maintenanceBypassed = false;
+
     public static function flush(): void
     {
         // Conservado para llamadas existentes; la lectura siempre consulta el estado actual.
     }
 
+    /**
+     * Permite pruebas controladas de admin aunque la pasarela pública esté en mantenimiento.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function bypassMaintenance(callable $callback): mixed
+    {
+        $previous = self::$maintenanceBypassed;
+        self::$maintenanceBypassed = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$maintenanceBypassed = $previous;
+        }
+    }
+
     public static function efevooPayEnabled(): bool
+    {
+        if (self::$maintenanceBypassed) {
+            return true;
+        }
+
+        return self::efevooPayPubliclyEnabled();
+    }
+
+    public static function efevooPayPubliclyEnabled(): bool
     {
         return self::snapshot(PaymentGateway::EFEVOOPAY)['enabled'];
     }

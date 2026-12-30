@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\EfevooTokens\BuildEfevooTokenAnalyticsAction;
 use App\Http\Controllers\Controller;
 use App\Models\EfevooToken;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Inertia\Inertia;
 
 class EfevooTokenController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, BuildEfevooTokenAnalyticsAction $analytics)
     {
         $request->user()->administrator->hasPermissionTo('efevoo-tokens.manage') || abort(403);
 
@@ -19,7 +20,12 @@ class EfevooTokenController extends Controller
             'environment',
             'status',
             'customer_id',
+            'period',
+            'tab',
+            'section',
         ]))->filter()->all();
+
+        $periodDays = (int) ($filters['period'] ?? 30);
 
         $query = EfevooToken::with(['customer.user'])
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
@@ -76,6 +82,7 @@ class EfevooTokenController extends Controller
         return Inertia::render('Admin/EfevooTokens', [
             'tokens' => $tokens,
             'filters' => $filters,
+            'analytics' => $analytics($periodDays),
         ]);
     }
 

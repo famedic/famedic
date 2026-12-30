@@ -41,13 +41,18 @@ export default function PaymentGatewaysIndex({ gateways = [] }) {
 	return (
 		<AdminLayout title="Configuración de pasarelas">
 			<div className="space-y-6">
-				<div className="space-y-2">
-					<Heading>Configuración de pasarelas</Heading>
-					<Text>
-						Activa o desactiva cada pasarela. Si EfevooPay queda en
-						mantenimiento, los usuarios no podrán registrar tarjetas
-						nuevas ni pagar con esta pasarela.
-					</Text>
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div className="space-y-2">
+						<Heading>Configuración de pasarelas</Heading>
+						<Text>
+							Activa o desactiva cada pasarela. Si EfevooPay queda en
+							mantenimiento, los usuarios no podrán registrar tarjetas
+							nuevas ni pagar con esta pasarela.
+						</Text>
+					</div>
+					<Button href={route("admin.payment-gateways.test")} outline>
+						Probar tokenización y cobros
+					</Button>
 				</div>
 
 				<form onSubmit={submit} className="space-y-6">

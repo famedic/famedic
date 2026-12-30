@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { useForm } from "@inertiajs/react";
+import { router, useForm } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
+import EfevooTokensAnalytics from "@/Components/Admin/EfevooTokensAnalytics";
 import { Heading } from "@/Components/Catalyst/heading";
 import { Badge } from "@/Components/Catalyst/badge";
 import { Button } from "@/Components/Catalyst/button";
@@ -26,14 +27,43 @@ import {
 	GlobeAltIcon,
 } from "@heroicons/react/16/solid";
 
-export default function EfevooTokens({ tokens, filters }) {
+const MAIN_TABS = [
+	{ id: "analytics", label: "Analítica" },
+	{ id: "records", label: "Registros" },
+];
+
+export default function EfevooTokens({ tokens, filters, analytics }) {
+	const tab = filters.tab === "records" ? "records" : "analytics";
+	const section = ["summary", "tokenizations", "charges"].includes(filters.section)
+		? filters.section
+		: "summary";
+
 	const { data, setData, get, processing } = useForm({
 		search: filters.search || "",
 		environment: filters.environment || "",
 		status: filters.status || "",
+		period: filters.period || analytics?.period_days || 30,
+		tab: "records",
+		section,
 	});
 
 	const [showFilters, setShowFilters] = useState(false);
+
+	const visit = (extra = {}) => {
+		router.get(
+			route("admin.efevoo-tokens.index"),
+			{
+				search: filters.search || "",
+				environment: filters.environment || "",
+				status: filters.status || "",
+				period: filters.period || analytics?.period_days || 30,
+				tab,
+				section,
+				...extra,
+			},
+			{ preserveState: true, preserveScroll: true },
+		);
+	};
 
 	const updateResults = (e) => {
 		e.preventDefault();
@@ -42,6 +72,10 @@ export default function EfevooTokens({ tokens, filters }) {
 				preserveState: true,
 			});
 		}
+	};
+
+	const changePeriod = (period) => {
+		visit({ period, tab: "analytics" });
 	};
 
 	const showUpdateButton = useMemo(
@@ -115,31 +149,46 @@ export default function EfevooTokens({ tokens, filters }) {
 				<div className="flex flex-wrap items-center gap-4 justify-between">
 					<Heading>Tokens de Efevoo</Heading>
 
-					<div className="flex items-center gap-3">
-						<SearchInput
-							value={data.search}
-							onChange={(value) => setData("search", value)}
-							placeholder="Buscar por alias, tarjeta o cliente..."
-						/>
-						<Button
-							outline
-							type="button"
-							onClick={() => setShowFilters((v) => !v)}
-						>
-							Filtros
-							<FilterCountBadge count={filtersCount} />
-						</Button>
-						<Button
-							className="max-md:w-full"
-							disabled={processing || !showUpdateButton}
-							onClick={updateResults}
-						>
-							Actualizar resultados
-						</Button>
-					</div>
+					{tab === "records" && (
+						<div className="flex items-center gap-3">
+							<SearchInput
+								value={data.search}
+								onChange={(value) => setData("search", value)}
+								placeholder="Buscar por alias, tarjeta o cliente..."
+							/>
+							<Button
+								outline
+								type="button"
+								onClick={() => setShowFilters((v) => !v)}
+							>
+								Filtros
+								<FilterCountBadge count={filtersCount} />
+							</Button>
+							<Button
+								className="max-md:w-full"
+								disabled={processing || !showUpdateButton}
+								onClick={updateResults}
+							>
+								Actualizar resultados
+							</Button>
+						</div>
+					)}
 				</div>
 
-				{filterBadges.length > 0 && (
+				<div className="flex flex-wrap gap-2">
+					{MAIN_TABS.map((item) => (
+						<Button
+							key={item.id}
+							type="button"
+							outline={tab !== item.id}
+							onClick={() => visit({ tab: item.id })}
+						>
+							{item.label}
+						</Button>
+					))}
+				</div>
+
+				{tab === "records" && filterBadges.length > 0 && (
 					<div className="flex flex-wrap gap-2">
 						{filterBadges.map((badge, index) => (
 							<span key={index}>{badge}</span>
@@ -147,7 +196,18 @@ export default function EfevooTokens({ tokens, filters }) {
 					</div>
 				)}
 
-				{showFilters && (
+				{tab === "analytics" && (
+					<EfevooTokensAnalytics
+						analytics={analytics}
+						section={section}
+						onPeriodChange={changePeriod}
+						onSectionChange={(nextSection) =>
+							visit({ tab: "analytics", section: nextSection })
+						}
+					/>
+				)}
+
+				{tab === "records" && showFilters && (
 					<div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 						<ListboxFilter
 							label="Entorno"
@@ -185,7 +245,8 @@ export default function EfevooTokens({ tokens, filters }) {
 					</div>
 				)}
 
-				<PaginatedTable paginatedData={tokens}>
+				{tab === "records" && (
+					<PaginatedTable paginatedData={tokens}>
 					<Table>
 						<TableHead>
 							<TableRow>
@@ -281,7 +342,8 @@ export default function EfevooTokens({ tokens, filters }) {
 							))}
 						</TableBody>
 					</Table>
-				</PaginatedTable>
+					</PaginatedTable>
+				)}
 			</div>
 		</AdminLayout>
 	);

@@ -584,7 +584,13 @@ class EnsureUserHasAdminAccount
                         'label' => 'Configuración de pasarelas',
                         'url' => route('admin.payment-gateways.index'),
                         'icon' => 'CreditCardIcon',
-                        'current' => str_starts_with((string) Route::currentRouteName(), 'admin.payment-gateways.'),
+                        'current' => in_array(Route::currentRouteName(), ['admin.payment-gateways.index', 'admin.payment-gateways.update'], true),
+                    ] : null,
+                    $this->adminHasPermission($administrator, 'payment-gateways.manage') ? [
+                        'label' => 'Pruebas EfevooPay',
+                        'url' => route('admin.payment-gateways.test'),
+                        'icon' => 'CreditCardIcon',
+                        'current' => str_starts_with((string) Route::currentRouteName(), 'admin.payment-gateways.test'),
                     ] : null,
                     $this->adminHasPermission($administrator, 'activecampaign.manage') ? [
                         'label' => 'Configuración ActiveCampaign',
