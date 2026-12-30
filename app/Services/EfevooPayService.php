@@ -7,6 +7,7 @@ use App\Models\Efevoo3dsSession;
 use App\Models\EfevooGatewayAuditLog;
 use App\Models\EfevooToken;
 use App\Services\EfevooPay\EfevooGatewayAuditLogger;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -270,6 +271,10 @@ class EfevooPayService implements EfevooPayGateway
 
     public function initiate3DS(array $cardData, int $customerId): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         $cardData = $this->normalizeCardDataInput($cardData);
         $ctx = $this->logSafeCardContext($cardData);
 
@@ -390,6 +395,10 @@ class EfevooPayService implements EfevooPayGateway
 
     public function tokenizeCard(array $cardData, int $customerId): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         $cardData = $this->normalizeCardDataInput($cardData);
         $ctx = $this->logSafeCardContext($cardData);
 
@@ -561,6 +570,10 @@ class EfevooPayService implements EfevooPayGateway
 
     public function chargeCard(array $data): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         Log::info('[Efevoo] chargeCard', [
             'has_token' => !empty($data['card_token']),
         ]);
@@ -906,6 +919,10 @@ class EfevooPayService implements EfevooPayGateway
 
     public function complete3DS(Efevoo3dsSession $session, array $cardData): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         $cardData = $this->normalizeCardDataInput($cardData);
         $ctx = $this->logSafeCardContext($cardData, [
             'session_id' => $session->id,

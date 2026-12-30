@@ -88,6 +88,9 @@ return [
         'efevoo-audit' => [
             ['manage' => 'Ver auditoría de cobros y tokenizaciones Efevoo'],
         ],
+        'payment-gateways' => [
+            ['manage' => 'Activar o desactivar pasarelas de pago'],
+        ],
         'cupones' => [
             ['manage' => 'Gestionar créditos y asignaciones'],
             ['view' => 'Ver cupones'],

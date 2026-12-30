@@ -580,6 +580,12 @@ class EnsureUserHasAdminAccount
                 'personal' => $personalNavItem,
                 'configuration' => array_values(array_filter([
                     $legalDocumentationNavItem,
+                    $this->adminHasPermission($administrator, 'payment-gateways.manage') ? [
+                        'label' => 'Configuración de pasarelas',
+                        'url' => route('admin.payment-gateways.index'),
+                        'icon' => 'CreditCardIcon',
+                        'current' => str_starts_with((string) Route::currentRouteName(), 'admin.payment-gateways.'),
+                    ] : null,
                     $this->adminHasPermission($administrator, 'activecampaign.manage') ? [
                         'label' => 'Configuración ActiveCampaign',
                         'url' => route('admin.activecampaign.settings'),

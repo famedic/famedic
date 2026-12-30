@@ -7,6 +7,7 @@ use App\Models\Efevoo3dsSession;
 use App\Models\EfevooGatewayAuditLog;
 use App\Models\EfevooToken;
 use App\Support\MockEfevooPaymentSupport;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -28,6 +29,10 @@ class MockEfevooPayGateway implements EfevooPayGateway
 
     public function chargeCard(array $data): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         return app(EfevooGatewayAuditLogger::class)->track([
             'operation' => EfevooGatewayAuditLog::OPERATION_CHARGE,
             'purpose' => 'checkout',
@@ -103,6 +108,10 @@ class MockEfevooPayGateway implements EfevooPayGateway
 
     public function tokenizeCard(array $cardData, int $customerId): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         return app(EfevooGatewayAuditLogger::class)->track([
             'operation' => EfevooGatewayAuditLog::OPERATION_TOKENIZE,
             'purpose' => 'card_enrollment',
@@ -197,6 +206,10 @@ class MockEfevooPayGateway implements EfevooPayGateway
 
     public function initiate3DS(array $cardData, int $customerId): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         return app(EfevooGatewayAuditLogger::class)->track([
             'operation' => EfevooGatewayAuditLog::OPERATION_3DS_INIT,
             'purpose' => 'card_enrollment',
@@ -247,6 +260,10 @@ class MockEfevooPayGateway implements EfevooPayGateway
 
     public function complete3DS(Efevoo3dsSession $session, array $cardData): array
     {
+        if ($unavailable = PaymentGatewayAvailability::efevooPayUnavailableResult()) {
+            return $unavailable;
+        }
+
         Log::info('Mock payment executed', [
             'operation' => 'complete3DS',
             'session_id' => $session->id,

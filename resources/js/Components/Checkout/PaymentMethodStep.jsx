@@ -11,6 +11,9 @@ import CheckoutWizardStep from "@/Components/Checkout/CheckoutWizardStep";
 import CheckoutSelectionCard from "@/Components/Checkout/CheckoutSelectionCard";
 import CreditCardBrand from "@/Components/CreditCardBrand";
 import { getPayPalSelectedOptionLabels } from "@/lib/paypal/paypalSelectorCopy";
+import EfevooPayMaintenanceNotice, {
+    useEfevooPayEnabled,
+} from "@/Components/EfevooPayMaintenanceNotice";
 
 const PAYPAL_LOGO_LIGHT =
 	"https://cdn.simpleicons.org/paypal/003087";
@@ -226,6 +229,8 @@ export default function PaymentMethodStep({
     }, [data.payment_method]);
 
     const isWizard = variant === "wizard";
+    const efevooPayEnabled = useEfevooPayEnabled();
+    const visiblePaymentMethods = efevooPayEnabled ? paymentMethods : [];
 
     if (isWizard) {
         return (
@@ -234,7 +239,8 @@ export default function PaymentMethodStep({
                 description={description}
                 error={props.error}
             >
-                {paymentUsesMock && (
+                <EfevooPayMaintenanceNotice className="mb-3" />
+                {paymentUsesMock && efevooPayEnabled && (
                     <div className="mb-3 rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/25 dark:text-amber-100">
                         Tarjetas de prueba precargadas (Visa/Mastercard aprueban; terminación 0002 rechaza).
                     </div>
@@ -244,7 +250,7 @@ export default function PaymentMethodStep({
                     forceMobile={isWizard || forceMobile}
                     addCardReturnUrl={addCardReturnUrl}
                     setData={setData}
-                    paymentMethods={paymentMethods}
+                    paymentMethods={visiblePaymentMethods}
                     hasOdessaPay={hasOdessaPay}
                     hasPayPal={hasPayPal}
                     paypalFundingEligibility={paypalFundingEligibility}
@@ -330,7 +336,8 @@ export default function PaymentMethodStep({
             }
             formContent={
                 <>
-                    {paymentUsesMock && (
+                    <EfevooPayMaintenanceNotice className="mb-3" />
+                    {paymentUsesMock && efevooPayEnabled && (
                         <div className="mb-3 rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/25 dark:text-amber-100">
                             Tarjetas de prueba precargadas (Visa/Mastercard aprueban; terminación 0002 rechaza).
                         </div>
@@ -340,7 +347,7 @@ export default function PaymentMethodStep({
                         forceMobile={forceMobile}
                         addCardReturnUrl={addCardReturnUrl}
                         setData={setData}
-                        paymentMethods={paymentMethods}
+                        paymentMethods={visiblePaymentMethods}
                         hasOdessaPay={hasOdessaPay}
                         hasPayPal={hasPayPal}
                         paypalFundingEligibility={paypalFundingEligibility}
@@ -423,6 +430,8 @@ function PaymentMethodSelectionInner({
         close();
         onSelected?.();
     };
+
+    const efevooPayEnabled = useEfevooPayEnabled();
 
     const addCardUrl = useMemo(() => {
         return route("payment-methods.create", {
@@ -553,24 +562,26 @@ function PaymentMethodSelectionInner({
                 );
             })}
 
-            <CheckoutSelectionCard
-                href={addCardUrl}
-                heading="Nueva tarjeta"
-                IconComponent={showRadio ? null : PlusIcon}
-                greenIcon={!showRadio}
-                showRadio={showRadio}
-                compact={isCompact}
-                className={clsx(isCompact ? "min-h-0" : "min-h-[11rem]")}
-            >
-                <div className="space-y-2">
-                    <Text className="line-clamp-2">
-                        Agrega una nueva tarjeta de crédito o débito
-                    </Text>
-                    <Text className="text-xs text-gray-600 dark:text-gray-400">
-                        Tu información está protegida con cifrado de seguridad
-                    </Text>
-                </div>
-            </CheckoutSelectionCard>
+            {efevooPayEnabled && (
+                <CheckoutSelectionCard
+                    href={addCardUrl}
+                    heading="Nueva tarjeta"
+                    IconComponent={showRadio ? null : PlusIcon}
+                    greenIcon={!showRadio}
+                    showRadio={showRadio}
+                    compact={isCompact}
+                    className={clsx(isCompact ? "min-h-0" : "min-h-[11rem]")}
+                >
+                    <div className="space-y-2">
+                        <Text className="line-clamp-2">
+                            Agrega una nueva tarjeta de crédito o débito
+                        </Text>
+                        <Text className="text-xs text-gray-600 dark:text-gray-400">
+                            Tu información está protegida con cifrado de seguridad
+                        </Text>
+                    </div>
+                </CheckoutSelectionCard>
+            )}
         </ul>
     );
 }

@@ -15,6 +15,7 @@ use App\Services\Payments\PaymentAutomationService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Exceptions\EfevooPaymentException;
+use App\Support\PaymentGatewayAvailability;
 
 class ChargeEfevooPaymentMethodAction
 {
@@ -48,6 +49,8 @@ class ChargeEfevooPaymentMethodAction
                     'amount_cents' => $amountCents,
                     'payment_method_input' => $paymentMethod,
                 ]);
+
+                PaymentGatewayAvailability::ensureEfevooPayAvailable();
 
                 if (empty($paymentMethod)) {
                     throw new EfevooPaymentException('Token de pago inválido o vacío');

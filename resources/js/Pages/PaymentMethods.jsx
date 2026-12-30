@@ -22,6 +22,9 @@ import { usePage } from "@inertiajs/react";
 import CreditCardBrand from "@/Components/CreditCardBrand";
 import SettingsCard from "@/Components/SettingsCard";
 import EnvironmentBadge from "@/Components/EnvironmentBadge";
+import EfevooPayMaintenanceNotice, {
+    useEfevooPayEnabled,
+} from "@/Components/EfevooPayMaintenanceNotice";
 
 export default function PaymentMethods({
     paymentMethods = [],
@@ -32,6 +35,7 @@ export default function PaymentMethods({
     paymentUsesMock = false,
 }) {
     const { props } = usePage();
+    const efevooPayEnabled = useEfevooPayEnabled();
     const [paymentMethodToDelete, setPaymentMethodToDelete] = useState(null);
     const [showPendingInfo, setShowPendingInfo] = useState(true);
     const [showMigrationInfo, setShowMigrationInfo] = useState(true);
@@ -112,17 +116,21 @@ export default function PaymentMethods({
                     </div>
                 </div>
 
-                <Button
-                    dusk="createPaymentMethod"
-                    preserveState
-                    preserveScroll
-                    href={route("payment-methods.create")}
-                    className="shadow-sm"
-                >
-                    <PlusIcon className="size-4" />
-                    Agregar tarjeta
-                </Button>
+                {efevooPayEnabled && (
+                    <Button
+                        dusk="createPaymentMethod"
+                        preserveState
+                        preserveScroll
+                        href={route("payment-methods.create")}
+                        className="shadow-sm"
+                    >
+                        <PlusIcon className="size-4" />
+                        Agregar tarjeta
+                    </Button>
+                )}
             </div>
+
+            <EfevooPayMaintenanceNotice className="mt-4" />
 
             {formattedBalanceCoupons && (
                 <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/30">
@@ -140,7 +148,7 @@ export default function PaymentMethods({
             {/* SECCIÓN DE NOTIFICACIONES COMPACTAS */}
             <div className="mb-6 space-y-2">
                 {/* Aviso de migración - Compacto y colapsable */}
-                {showMigrationNotice && showMigrationInfo && (
+                {efevooPayEnabled && showMigrationNotice && showMigrationInfo && (
                     <div className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/20">
                         <div className="flex items-center justify-between p-3">
                             <div className="flex items-center gap-2">
@@ -264,7 +272,9 @@ export default function PaymentMethods({
                                 Aun no tienes tarjetas tokenizadas en EfevooPay
                             </Text>
                             <Text className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                Puedes agregar una tarjeta para pagos rapidos o usar los metodos disponibles.
+                                {efevooPayEnabled
+                                    ? "Puedes agregar una tarjeta para pagos rapidos o usar los metodos disponibles."
+                                    : "El registro de tarjetas está temporalmente deshabilitado. Puedes usar otro método de pago si está disponible."}
                             </Text>
                         </div>
                     )}
@@ -292,17 +302,21 @@ export default function PaymentMethods({
                         No tienes tarjetas guardadas
                     </Text>
                     <Text className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Agrega una tarjeta para realizar pagos más rápido y seguro
+                        {efevooPayEnabled
+                            ? "Agrega una tarjeta para realizar pagos más rápido y seguro"
+                            : "El registro de tarjetas está temporalmente deshabilitado."}
                     </Text>
-                    <Button
-                        className="mt-6"
-                        preserveState
-                        preserveScroll
-                        href={route("payment-methods.create")}
-                    >
-                        <PlusIcon className="size-4" />
-                        Agregar mi primera tarjeta
-                    </Button>
+                    {efevooPayEnabled && (
+                        <Button
+                            className="mt-6"
+                            preserveState
+                            preserveScroll
+                            href={route("payment-methods.create")}
+                        >
+                            <PlusIcon className="size-4" />
+                            Agregar mi primera tarjeta
+                        </Button>
+                    )}
                 </div>
             )}
 

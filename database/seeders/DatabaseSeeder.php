@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Documentation;
 use App\Models\LaboratoryConcierge;
 use App\Models\User;
+use Database\Seeders\PaymentGatewaySettingsSeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -39,6 +40,7 @@ class DatabaseSeeder extends Seeder
 
         // Customer::factory()->withFamilyAccount($user->customer)->create();
 
+        $this->call(PaymentGatewaySettingsSeeder::class);
 
         Documentation::create(['privacy_policy' => "**Grupo Famedic, S.A. de C.V.** (en lo sucesivo **“FAMEDIC”**), sus subsidiarias y/o filiales con domicilio en Calle José Clemente Orozco número 335, Despacho 202, Colonia Valle Oriente, C. P. 66269, San Pedro Garza García, Nuevo León, México, con portal de internet [https://www.famedic.com.mx/](https://www.famedic.com.mx/) (en lo sucesivo la **“Plataforma”**), es responsable del tratamiento y protección de sus Datos.
 

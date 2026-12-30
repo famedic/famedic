@@ -24,6 +24,7 @@ use App\Services\Tracking\InitiateCheckout;
 use App\Support\AppEnvironmentLabel;
 use App\Support\ClientContext;
 use App\Support\MockEfevooPaymentSupport;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -90,10 +91,13 @@ class LaboratoryCheckoutController extends Controller
             ];
         }
         $availableCoupons = collect($balancePresentation['availableBalanceCoupons']);
-        $mockTokens = MockEfevooPaymentSupport::isMockMode()
+        $efevooPayEnabled = PaymentGatewayAvailability::efevooPayEnabled();
+        $mockTokens = $efevooPayEnabled && MockEfevooPaymentSupport::isMockMode()
             ? MockEfevooPaymentSupport::ensureTestTokensForCustomer($customer)
             : [];
-        $paymentMethods = $this->resolveCheckoutPaymentMethods($customer, $mockTokens);
+        $paymentMethods = $efevooPayEnabled
+            ? $this->resolveCheckoutPaymentMethods($customer, $mockTokens)
+            : [];
 
         Log::info('Laboratory checkout: payment methods resolved', [
             'user_id' => $userId,

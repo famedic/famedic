@@ -46,6 +46,9 @@ class MedicalAttentionSubscriptionController extends Controller
                 ->with('confetti', true)
                 ->flashMessage('Tu suscripción de atención médica ha comenzado exitosamente.');
 
+        } catch (EfevooPaymentException $e) {
+            return redirect()->back()
+                ->withErrors(['payment_method' => $e->getMessage(), 'general' => $e->getMessage()]);
         } catch (\Throwable $e) {
 
             Log::error('🔴 [ERROR] Exception caught in controller', [

@@ -7,6 +7,7 @@ use App\Enums\Gender;
 use App\Http\Requests\OnlinePharmacy\CheckoutRequest;
 use App\Models\Address;
 use App\Services\Tracking\InitiateCheckout;
+use App\Support\PaymentGatewayAvailability;
 use Inertia\Inertia;
 
 class OnlinePharmacyCheckoutController extends Controller
@@ -37,7 +38,9 @@ class OnlinePharmacyCheckoutController extends Controller
             'contacts' => $request->user()->customer->contacts,
             'genders' => Gender::casesWithLabels(),
             'addresses' => $request->user()->customer->addresses,
-            'paymentMethods' => $request->user()->customer->paymentMethods(),
+            'paymentMethods' => PaymentGatewayAvailability::efevooPayEnabled()
+                ? $request->user()->customer->paymentMethods()
+                : [],
             'hasOdessaPay' => $request->user()->customer->has_odessa_afiliate_account,
             'mexicanStates' => config('mexicanstates'),
         ]);

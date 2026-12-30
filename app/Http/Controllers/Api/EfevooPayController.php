@@ -9,6 +9,7 @@ use App\Http\Requests\EfevooPay\ProcessPaymentRequest;
 use App\Http\Requests\EfevooPay\RefundRequest;
 use App\Http\Requests\EfevooPay\SearchTransactionsRequest;
 use App\Services\EfevooPayService;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 
@@ -82,6 +83,13 @@ class EfevooPayController extends Controller
      */
     public function tokenizeCard(TokenizeCardRequest $request): JsonResponse
     {
+        if (! PaymentGatewayAvailability::efevooPayEnabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
+            ], 503);
+        }
+
         try {
             $user = $request->user();
             $data = $request->validated();
@@ -162,6 +170,13 @@ class EfevooPayController extends Controller
      */
     public function processPayment(ProcessPaymentRequest $request): JsonResponse
     {
+        if (! PaymentGatewayAvailability::efevooPayEnabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
+            ], 503);
+        }
+
         try {
             $data = $request->validated();
             $user = $request->user();

@@ -8,6 +8,7 @@ use App\Services\CouponService;
 use App\Contracts\EfevooPayGateway;
 use App\Support\AppEnvironmentLabel;
 use App\Support\MockEfevooPaymentSupport;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +52,8 @@ class PaymentMethodController extends Controller
             'showAppEnvBadge' => AppEnvironmentLabel::shouldShowBadge(),
             'balanceCouponsCents' => $balanceCents,
             'formattedBalanceCoupons' => $balanceCents > 0 ? formattedCentsPrice($balanceCents) : null,
+            'efevooPayEnabled' => PaymentGatewayAvailability::efevooPayEnabled(),
+            'efevooPayMaintenanceMessage' => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
         ]);
     }
 
@@ -60,6 +63,10 @@ class PaymentMethodController extends Controller
 
     public function create(Request $request)
     {
+        if ($redirect = $this->redirectIfEfevooPayUnavailable()) {
+            return $redirect;
+        }
+
         return Inertia::render('PaymentMethods/Create', [
             'returnUrl' => $request->query('return_url'),
             'efevooConfig' => [
@@ -83,6 +90,10 @@ class PaymentMethodController extends Controller
 
     public function store(Request $request)
     {
+        if ($redirect = $this->redirectIfEfevooPayUnavailable()) {
+            return $redirect;
+        }
+
         $validated = $request->validate([
             'card_number' => 'required|string',
             'exp_month' => 'required|string',
@@ -168,6 +179,10 @@ class PaymentMethodController extends Controller
 
     public function showMock3ds(Request $request, $sessionId)
     {
+        if ($redirect = $this->redirectIfEfevooPayUnavailable()) {
+            return $redirect;
+        }
+
         $customer = $request->user()->customer;
 
         $session = Efevoo3dsSession::where('id', $sessionId)
@@ -189,6 +204,10 @@ class PaymentMethodController extends Controller
 
     public function show3dsRedirect($sessionId)
     {
+        if ($redirect = $this->redirectIfEfevooPayUnavailable()) {
+            return $redirect;
+        }
+
         $session = Efevoo3dsSession::findOrFail($sessionId);
 
         return Inertia::render('PaymentMethods/ThreeDSRedirect', [
@@ -266,6 +285,14 @@ class PaymentMethodController extends Controller
      * ========================================================== */
     public function check3dsStatus(Request $request, $sessionId)
     {
+        if (! PaymentGatewayAvailability::efevooPayEnabled()) {
+            return response()->json([
+                'final' => true,
+                'status' => 'error',
+                'message' => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
+            ], 503);
+        }
+
         Log::info('[3DS] check3dsStatus llamado', [
             'session_id' => $sessionId
         ]);
@@ -332,6 +359,20 @@ class PaymentMethodController extends Controller
             'error_detail' => $session->error_message,
             'error_type' => $result['error_type'] ?? null,
         ]);
+    }
+
+    private function redirectIfEfevooPayUnavailable()
+    {
+        if (PaymentGatewayAvailability::efevooPayEnabled()) {
+            return null;
+        }
+
+        return redirect()
+            ->route('payment-methods.index')
+            ->withErrors([
+                'error' => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
+            ])
+            ->flashMessage(PaymentGatewayAvailability::efevooPayMaintenanceMessage(), 'warning');
     }
 
     private function resolveStatusMessage(string $status): string

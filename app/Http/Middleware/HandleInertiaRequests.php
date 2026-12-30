@@ -11,6 +11,7 @@ use App\Support\AppEnvironmentLabel;
 use App\Support\Blog\BlogAccess;
 use App\Support\FamedicPublicContactConfig;
 use App\Support\MockEfevooPaymentSupport;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +122,8 @@ class HandleInertiaRequests extends Middleware
             'showAppEnvBadge' => AppEnvironmentLabel::shouldShowBadge(),
             'medicalAttentionTrialEnabled' => (bool) config('famedic.medical_attention_trial_enabled'),
             'paymentUsesMock' => MockEfevooPaymentSupport::isMockMode(),
+            'efevooPayEnabled' => fn () => PaymentGatewayAvailability::efevooPayEnabled(),
+            'efevooPayMaintenanceMessage' => fn () => PaymentGatewayAvailability::efevooPayMaintenanceMessage(),
             'labResultsOtpRequired' => (bool) config('laboratory-results.otp_required', false),
             'trackingEvents' => function () {
                 if (! app()->environment('production')) {

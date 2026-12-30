@@ -5,6 +5,7 @@ namespace App\Actions\EfevooPay;
 use App\Models\Customer;
 use App\Models\Transaction;
 use App\Services\EfevooPayService;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Support\Facades\Log;
 
 class ChargeEfevooPaymentMethodAction
@@ -19,6 +20,8 @@ class ChargeEfevooPaymentMethodAction
     public function __invoke(Customer $customer, int $amountCents, string $paymentMethod): Transaction
     {
         try {
+
+            PaymentGatewayAvailability::ensureEfevooPayAvailable();
 
             Log::info('Iniciando cargo con EfevooPay', [
                 'customer_id' => $customer->id,

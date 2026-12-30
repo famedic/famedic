@@ -87,6 +87,7 @@ use App\Http\Controllers\Admin\OnlinePharmacyPurchases\VendorPaymentsController 
 use App\Http\Controllers\Admin\OtpSimulatorController;
 use App\Http\Controllers\Admin\EfevooGatewayAuditLogController;
 use App\Http\Controllers\Admin\PaymentAttemptController as AdminPaymentAttemptController;
+use App\Http\Controllers\Admin\PaymentGatewaySettingsController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SimulatorController;
@@ -431,6 +432,9 @@ Route::prefix('admin')->middleware([
         Route::post('medical-attention-subscriptions/export', ExportMedicalAttentionSubscriptionsController::class)->name('medical-attention-subscriptions.export');
         Route::get('documentation', [DocumentationController::class, 'index'])->name('documentation');
         Route::patch('documentation', [DocumentationController::class, 'update'])->name('documentation.update');
+
+        Route::get('payment-gateways', [PaymentGatewaySettingsController::class, 'index'])->name('payment-gateways.index');
+        Route::patch('payment-gateways', [PaymentGatewaySettingsController::class, 'update'])->name('payment-gateways.update');
 
         // ===== RUTAS PARA COTIZACIONES DE LABORATORIO (SI LAS NECESITAS) =====
         // Si tienes un controller para quotes de laboratorio, agrégala aquí

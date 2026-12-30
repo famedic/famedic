@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Support\MockEfevooPaymentSupport;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,14 +20,15 @@ class MedicalAttentionCheckoutController extends Controller
             return redirect()->route('medical-attention');
         }
 
-        $mockTokens = MockEfevooPaymentSupport::isMockMode()
+        $efevooPayEnabled = PaymentGatewayAvailability::efevooPayEnabled();
+        $mockTokens = $efevooPayEnabled && MockEfevooPaymentSupport::isMockMode()
             ? MockEfevooPaymentSupport::ensureTestTokensForCustomer($customer)
             : [];
 
         return Inertia::render('MedicalAttention/Checkout', [
             'formattedPrice' => formattedCentsPrice(config('famedic.medical_attention_subscription_price_cents')),
             'priceCents' => config('famedic.medical_attention_subscription_price_cents'),
-            'paymentMethods' => $this->resolvePaymentMethods($customer, $mockTokens),
+            'paymentMethods' => $efevooPayEnabled ? $this->resolvePaymentMethods($customer, $mockTokens) : [],
             'paymentUsesMock' => MockEfevooPaymentSupport::isMockMode(),
             'hasOdessaPay' => $customer->has_odessa_afiliate_account,
             'hasOdessaAfiliateAccount' => $customer->has_odessa_afiliate_account,

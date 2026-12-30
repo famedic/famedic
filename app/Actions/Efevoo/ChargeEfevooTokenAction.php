@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Models\EfevooToken;
 use App\Models\EfevooTransaction;
 use App\Services\EfevooPayFactoryService;
+use App\Support\PaymentGatewayAvailability;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -20,6 +21,8 @@ class ChargeEfevooTokenAction
 
     public function __invoke(Customer $customer, int $amountCents, string $efevooTokenId): Transaction
     {
+        PaymentGatewayAvailability::ensureEfevooPayAvailable();
+
         Log::info('Iniciando cargo con EfevooPay', [
             'customer_id' => $customer->id,
             'amount_cents' => $amountCents,
