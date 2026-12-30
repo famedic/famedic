@@ -5,6 +5,11 @@ use App\Http\Controllers\Admin\ActiveCampaignJobsController;
 use App\Http\Controllers\Admin\ActiveCampaignOperationsController;
 use App\Http\Controllers\Admin\AdministratorController;
 use App\Http\Controllers\Admin\HomePageContentController;
+use App\Http\Controllers\Admin\Community\CommunityAdminController;
+use App\Http\Controllers\Admin\Community\CommunityEventController;
+use App\Http\Controllers\Admin\Community\CommunityMediaController;
+use App\Http\Controllers\Admin\Community\CommunitySocialPostController;
+use App\Http\Controllers\Admin\Community\CommunityVideoController;
 use App\Http\Controllers\Admin\ArchiveMarketingCampaignController;
 use App\Http\Controllers\Admin\AutomationOperationsController;
 use App\Http\Controllers\Admin\Blog\BlogAiController;
@@ -686,6 +691,44 @@ Route::prefix('admin')->middleware([
             Route::post('/{run}/items/{item}/actions/{action}', [OdessaReconciliationController::class, 'executeAction'])->name('items.actions.execute');
         });
 
+
+
+        // Comunidad (eventos, videos, redes sociales y ajustes)
+        Route::prefix('comunidad')->name('community.')->group(function () {
+            Route::get('/', [CommunityAdminController::class, 'index'])->name('index');
+            Route::post('/ajustes', [CommunityAdminController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/categorias', [CommunityAdminController::class, 'storeCategory'])->name('categories.store');
+            Route::delete('/categorias/{category}', [CommunityAdminController::class, 'destroyCategory'])->name('categories.destroy');
+
+            Route::get('/eventos/crear', [CommunityEventController::class, 'create'])->name('events.create');
+            Route::post('/eventos', [CommunityEventController::class, 'store'])->name('events.store');
+            Route::get('/eventos/{event}/editar', [CommunityEventController::class, 'edit'])->name('events.edit');
+            Route::put('/eventos/{event}', [CommunityEventController::class, 'update'])->name('events.update');
+            Route::delete('/eventos/{event}', [CommunityEventController::class, 'destroy'])->name('events.destroy');
+            Route::post('/eventos/{event}/estado', [CommunityEventController::class, 'toggleStatus'])->name('events.toggle-status');
+
+            Route::post('/eventos/{event}/galeria', [CommunityEventController::class, 'storeMedia'])->name('events.media.store');
+            Route::post('/eventos/{event}/galeria/reordenar', [CommunityEventController::class, 'reorderMedia'])->name('events.media.reorder');
+            Route::delete('/eventos/{event}/galeria/{media}', [CommunityEventController::class, 'destroyMedia'])->name('events.media.destroy');
+
+            Route::post('/videos/preview', [CommunityVideoController::class, 'previewUrl'])->name('videos.preview');
+            Route::post('/videos', [CommunityVideoController::class, 'store'])->name('videos.store');
+            Route::put('/videos/{video}', [CommunityVideoController::class, 'update'])->name('videos.update');
+            Route::delete('/videos/{video}', [CommunityVideoController::class, 'destroy'])->name('videos.destroy');
+            Route::post('/videos/{video}/publicar', [CommunityVideoController::class, 'togglePublish'])->name('videos.toggle-publish');
+            Route::post('/videos/reordenar', [CommunityVideoController::class, 'reorder'])->name('videos.reorder');
+
+            Route::post('/redes/preview', [CommunitySocialPostController::class, 'previewUrl'])->name('social.preview');
+            Route::post('/redes', [CommunitySocialPostController::class, 'store'])->name('social.store');
+            Route::put('/redes/{post}', [CommunitySocialPostController::class, 'update'])->name('social.update');
+            Route::delete('/redes/{post}', [CommunitySocialPostController::class, 'destroy'])->name('social.destroy');
+            Route::post('/redes/{post}/publicar', [CommunitySocialPostController::class, 'togglePublish'])->name('social.toggle-publish');
+            Route::post('/redes/reordenar', [CommunitySocialPostController::class, 'reorder'])->name('social.reorder');
+
+            Route::post('/media/sign', [CommunityMediaController::class, 'sign'])->name('media.sign');
+            Route::post('/media/verify', [CommunityMediaController::class, 'verify'])->name('media.verify');
+            Route::post('/media/upload-image', [CommunityMediaController::class, 'uploadImage'])->name('media.upload-image');
+        });
 
         // Página de Inicio (Home CMS editable)
         Route::prefix('home-content')->name('home-content.')->group(function () {

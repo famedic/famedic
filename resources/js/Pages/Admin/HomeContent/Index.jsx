@@ -1215,8 +1215,57 @@ export default function Index({ homeContent, publicUrl, blogCatalog }) {
 
 	const renderCommunity = () => {
 		const c = content("community");
+		const eventsSource = c.events_source === "manual" ? "manual" : "auto";
+		const preview = homeContent?.communityPreview || { upcoming_count: 0, next_event: null };
 		return (
 			<>
+				<Group title="Origen de “Próximos eventos”" description="Elige si el bloque lateral muestra en automático el siguiente evento de Comunidad o una imagen fija.">
+					<div className="flex flex-wrap items-center gap-2">
+						<button
+							type="button"
+							onClick={() => setField("community", "events_source", "auto")}
+							className={clsx(
+								"px-4 py-2 rounded-xl text-xs font-semibold border transition",
+								eventsSource === "auto"
+									? "bg-[#1F1B4D] text-white border-[#1F1B4D]"
+									: "bg-white text-zinc-700 border-zinc-300"
+							)}
+						>
+							Automático (desde Comunidad)
+						</button>
+						<button
+							type="button"
+							onClick={() => setField("community", "events_source", "manual")}
+							className={clsx(
+								"px-4 py-2 rounded-xl text-xs font-semibold border transition",
+								eventsSource === "manual"
+									? "bg-[#1F1B4D] text-white border-[#1F1B4D]"
+									: "bg-white text-zinc-700 border-zinc-300"
+							)}
+						>
+							Manual (imagen y enlace fijos)
+						</button>
+						<a
+							href="/admin/comunidad"
+							className="ml-auto text-xs font-semibold text-[#2A9BD8] hover:underline"
+						>
+							Administrar eventos en Comunidad ↗
+						</a>
+					</div>
+					{eventsSource === "auto" && (
+						<div className="mt-3 rounded-xl bg-zinc-50 border border-zinc-200 p-3 text-xs text-zinc-700">
+							{preview.next_event ? (
+								<p>
+									<strong>Siguiente evento detectado:</strong> {preview.next_event.title} ({preview.next_event.short_date}). Hay {preview.upcoming_count} evento(s) próximo(s) publicado(s).
+								</p>
+							) : (
+								<p>
+									Aún no hay próximos eventos publicados en Comunidad; mientras tanto se mostrará la imagen secundaria de respaldo.
+								</p>
+							)}
+						</div>
+					)}
+				</Group>
 				<Group title="Textos y botón">
 					<div className="grid gap-4 md:grid-cols-2">
 						<Field label="Título" value={c.heading} onChange={(v) => setField("community", "heading", v)} />
@@ -1229,7 +1278,7 @@ export default function Index({ homeContent, publicUrl, blogCatalog }) {
 				<Group title="Imágenes">
 					<div className="grid gap-4 md:grid-cols-2">
 						<ImageField label="Imagen principal" value={c.primary_image_path} onChange={(v) => setField("community", "primary_image_path", v)} onError={imgErr} />
-						<ImageField label="Imagen secundaria" value={c.secondary_image_path} onChange={(v) => setField("community", "secondary_image_path", v)} onError={imgErr} />
+						<ImageField label="Imagen secundaria (respaldo / manual)" value={c.secondary_image_path} onChange={(v) => setField("community", "secondary_image_path", v)} onError={imgErr} />
 					</div>
 				</Group>
 			</>
