@@ -29,6 +29,10 @@ return [
                         'label' => 'Comunidad',
                     ],
                     [
+                        'url' => '/educacion-en-salud',
+                        'label' => 'Educación en Salud',
+                    ],
+                    [
                         'url' => '#faq',
                         'label' => 'FAQ',
                     ],
@@ -313,6 +317,10 @@ Orienta',
                     [
                         'url' => '/comunidad',
                         'label' => 'Comunidad',
+                    ],
+                    [
+                        'url' => '/educacion-en-salud',
+                        'label' => 'Educación en Salud',
                     ],
                     [
                         'url' => '#faq',

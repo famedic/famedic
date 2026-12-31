@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Blog;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscriber;
+use App\Services\HomePageContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -39,6 +40,7 @@ class NewsletterUnsubscribeController extends Controller
             'confirmUrl' => URL::signedRoute('blog.newsletter.unsubscribe.confirm', ['subscriber' => $subscriber->id]),
             'resubscribeUrl' => URL::signedRoute('blog.newsletter.resubscribe', ['subscriber' => $subscriber->id]),
             'blogUrl' => route('blog.index'),
+            'homeShell' => $this->homeShell(),
         ]);
     }
 
@@ -75,5 +77,15 @@ class NewsletterUnsubscribeController extends Controller
         return redirect()
             ->to(URL::signedRoute('blog.newsletter.unsubscribe.show', ['subscriber' => $subscriber->id]))
             ->flashMessage('¡Listo! Volviste a activar tu suscripción al boletín.');
+    }
+
+    private function homeShell(): array
+    {
+        $payload = app(HomePageContentService::class)->getPublicPayload();
+
+        return [
+            'header' => $payload['sections']['header']['content'] ?? [],
+            'footer' => $payload['sections']['footer']['content'] ?? [],
+        ];
     }
 }

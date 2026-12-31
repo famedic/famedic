@@ -120,7 +120,7 @@ function HighlightText({ text, query }) {
 		const slice = content.slice(i, j);
 		parts.push(
 			isMark ? (
-				<mark key={i} className="rounded bg-blue-100/90 px-0.5 font-semibold text-[#0B1F4B]">
+				<mark key={i} className="rounded bg-blue-100/90 px-0.5 font-semibold text-[#1F1B4D]">
 					{slice}
 				</mark>
 			) : (
@@ -363,8 +363,8 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 						className={clsx(
 							"shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition",
 							!topicSlug
-								? "bg-[#1D6FE0] text-white shadow-sm"
-								: "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-[#1D6FE0]",
+								? "bg-[#2A9BD8] text-white shadow-sm"
+								: "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-[#2A9BD8]",
 						)}
 					>
 						Todos
@@ -378,8 +378,8 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 							className={clsx(
 								"shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition",
 								topicSlug === topic.slug
-									? "bg-[#1D6FE0] text-white shadow-sm"
-									: "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-[#1D6FE0]",
+									? "bg-[#2A9BD8] text-white shadow-sm"
+									: "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-[#2A9BD8]",
 							)}
 						>
 							{topic.name}
@@ -401,7 +401,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 										type="button"
 										onMouseDown={(e) => e.preventDefault()}
 										onClick={clearRecent}
-										className="text-xs font-medium text-slate-400 hover:text-[#1D6FE0]"
+										className="text-xs font-medium text-slate-400 hover:text-[#2A9BD8]"
 									>
 										Limpiar
 									</button>
@@ -417,7 +417,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 												onClose?.();
 												navigateFullSearch(term);
 											}}
-											className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#1D6FE0]"
+											className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#2A9BD8]"
 										>
 											<HealthIcon name="clock" className="size-3.5 text-slate-400" />
 											{term}
@@ -445,9 +445,9 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 													navigateFullSearch(term);
 												}
 											}}
-											className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-[#F3F7FE] px-3 py-1 text-xs font-medium text-[#0B1F4B] transition hover:border-[#1D6FE0] hover:bg-blue-50 hover:text-[#1D6FE0]"
+											className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-[#F2F7FB] px-3 py-1 text-xs font-medium text-[#1F1B4D] transition hover:border-[#2A9BD8] hover:bg-blue-50 hover:text-[#2A9BD8]"
 										>
-											<HealthIcon name="search" className="size-3 text-[#1D6FE0]" />
+											<HealthIcon name="search" className="size-3 text-[#2A9BD8]" />
 											{term}
 										</button>
 									))}
@@ -470,9 +470,9 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 												onClose?.();
 												selectTopic(topic);
 											}}
-											className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-left text-sm transition hover:border-blue-200 hover:bg-[#F3F7FE]"
+											className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-left text-sm transition hover:border-blue-200 hover:bg-[#F2F7FB]"
 										>
-											<span className="font-medium text-[#0B1F4B]">{topic.name}</span>
+											<span className="font-medium text-[#1F1B4D]">{topic.name}</span>
 											<span className="text-xs text-slate-400">
 												{topic.articles_count} {topic.articles_count === 1 ? "art." : "arts."}
 											</span>
@@ -486,14 +486,14 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 					<>
 						{loading && (
 							<div className="flex items-center gap-2 text-xs text-slate-500">
-								<span className="inline-block size-3.5 animate-spin rounded-full border-2 border-[#1D6FE0] border-t-transparent" />
+								<span className="inline-block size-3.5 animate-spin rounded-full border-2 border-[#2A9BD8] border-t-transparent" />
 								Buscando artículos y temas…
 							</div>
 						)}
 
 						{(data.synonym_terms || []).length > 0 && (
-							<div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2 text-xs text-[#0B1F4B]">
-								<HealthIcon name="sparkles" className="mt-0.5 size-4 shrink-0 text-[#1D6FE0]" />
+							<div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2 text-xs text-[#1F1B4D]">
+								<HealthIcon name="sparkles" className="mt-0.5 size-4 shrink-0 text-[#2A9BD8]" />
 								<span>
 									También incluimos resultados de:{" "}
 									<strong className="font-semibold">{data.synonym_terms.slice(0, 4).join(", ")}</strong>
@@ -522,7 +522,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 												}}
 												className={clsx(
 													"flex items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition",
-													isActive ? "bg-blue-50 text-[#1D6FE0] ring-1 ring-blue-200" : "hover:bg-slate-50 text-[#0B1F4B]",
+													isActive ? "bg-blue-50 text-[#2A9BD8] ring-1 ring-blue-200" : "hover:bg-slate-50 text-[#1F1B4D]",
 												)}
 											>
 												<span className="font-medium">
@@ -567,17 +567,17 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 															className="size-12 shrink-0 rounded-lg bg-slate-100 object-cover"
 														/>
 													) : (
-														<span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1D6FE0]">
+														<span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2A9BD8]">
 															<HealthIcon name="heart-pulse" className="size-5" />
 														</span>
 													)}
 													<div className="min-w-0 flex-1">
-														<p className="truncate text-sm font-semibold text-[#0B1F4B]">
+														<p className="truncate text-sm font-semibold text-[#1F1B4D]">
 															<HighlightText text={article.title} query={query} />
 														</p>
 														<div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
 															{article.topic_name && (
-																<span className="font-medium text-[#1D6FE0]">{article.topic_name}</span>
+																<span className="font-medium text-[#2A9BD8]">{article.topic_name}</span>
 															)}
 															{article.reading_time ? <span>· {article.reading_time} min</span> : null}
 															{article.matched_via_synonym && (
@@ -606,7 +606,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 											type="button"
 											onMouseDown={(e) => e.preventDefault()}
 											onClick={() => setTopicSlug("")}
-											className="text-xs font-semibold text-[#1D6FE0] hover:underline"
+											className="text-xs font-semibold text-[#2A9BD8] hover:underline"
 										>
 											Buscar en todos los temas
 										</button>
@@ -619,7 +619,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 													type="button"
 													onMouseDown={(e) => e.preventDefault()}
 													onClick={() => setQuery(term)}
-													className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:text-[#1D6FE0]"
+													className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:text-[#2A9BD8]"
 												>
 													{term}
 												</button>
@@ -649,7 +649,7 @@ function SuggestionPanelBody({ engine, topics = [], onClose, inModal = false }) 
 								}}
 								className={clsx(
 									"inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-									isActive ? "bg-[#1D6FE0] text-white" : "text-[#1D6FE0] hover:bg-blue-50",
+									isActive ? "bg-[#2A9BD8] text-white" : "text-[#2A9BD8] hover:bg-blue-50",
 								)}
 							>
 								<HealthIcon name="search" className="size-3.5" />
@@ -756,11 +756,11 @@ export function SmartSearchBar({
 				className={clsx(
 					"flex w-full items-center gap-1.5 rounded-full border bg-white p-1.5 transition",
 					open
-						? "border-[#1D6FE0] shadow-[0_10px_35px_rgba(29,111,224,0.18)] ring-2 ring-blue-100"
+						? "border-[#2A9BD8] shadow-[0_10px_35px_rgba(29,111,224,0.18)] ring-2 ring-blue-100"
 						: "border-blue-100 shadow-[0_8px_30px_rgba(15,60,130,0.10)]",
 				)}
 			>
-				<HealthIcon name="search" className={clsx("shrink-0 text-[#1D6FE0]", size === "lg" ? "ml-3 size-5" : "ml-2.5 size-4")} strokeWidth={2} />
+				<HealthIcon name="search" className={clsx("shrink-0 text-[#2A9BD8]", size === "lg" ? "ml-3 size-5" : "ml-2.5 size-4")} strokeWidth={2} />
 				<label className="sr-only" htmlFor={"he-search-" + size}>
 					Buscar en Educación en Salud
 				</label>
@@ -812,7 +812,7 @@ export function SmartSearchBar({
 							type="button"
 							onClick={openQuickSearchModal}
 							title="Abrir buscador rápido"
-							className="hidden shrink-0 items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500 hover:border-blue-200 hover:bg-blue-50 hover:text-[#1D6FE0] sm:inline-flex"
+							className="hidden shrink-0 items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500 hover:border-blue-200 hover:bg-blue-50 hover:text-[#2A9BD8] sm:inline-flex"
 						>
 							<kbd className="font-sans">{isMac ? "⌘" : "Ctrl"}</kbd>
 							<kbd className="font-sans">K</kbd>
@@ -824,7 +824,7 @@ export function SmartSearchBar({
 					type="submit"
 					title="Buscar (Enter)"
 					className={clsx(
-						"shrink-0 rounded-full bg-[#1D6FE0] font-semibold text-white shadow hover:bg-[#165cc0] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+						"shrink-0 rounded-full bg-[#2A9BD8] font-semibold text-white shadow hover:bg-[#1F86BE] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
 						size === "lg" ? "px-5 py-2.5 text-sm sm:px-6" : "px-3.5 py-1.5 text-xs",
 					)}
 				>
@@ -897,7 +897,7 @@ export function QuickSearchModal({ topics = [], placeholder = "Buscar síntomas,
 			role="dialog"
 			aria-modal="true"
 			aria-label="Buscador rápido de Educación en Salud"
-			className="fixed inset-0 z-50 flex items-start justify-center bg-[#0B1F4B]/45 px-4 pt-16 backdrop-blur-xs sm:pt-24"
+			className="fixed inset-0 z-50 flex items-start justify-center bg-[#1F1B4D]/45 px-4 pt-16 backdrop-blur-xs sm:pt-24"
 			onMouseDown={(e) => {
 				if (e.target === e.currentTarget) setOpen(false);
 			}}
@@ -912,7 +912,7 @@ export function QuickSearchModal({ topics = [], placeholder = "Buscar síntomas,
 					}}
 					className="flex items-center gap-2 border-b border-slate-100 px-4 py-3"
 				>
-					<HealthIcon name="search" className="size-5 shrink-0 text-[#1D6FE0]" strokeWidth={2} />
+					<HealthIcon name="search" className="size-5 shrink-0 text-[#2A9BD8]" strokeWidth={2} />
 					<input
 						ref={inputRef}
 						type="search"

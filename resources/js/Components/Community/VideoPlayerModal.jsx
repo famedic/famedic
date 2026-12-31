@@ -16,14 +16,14 @@ export default function VideoPlayerModal({ video, onClose }) {
 
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+			className="fm-home-root fixed inset-0 z-50 flex items-center justify-center bg-[#1F1B4D]/80 backdrop-blur-sm p-4"
 			role="dialog"
 			aria-modal="true"
 			aria-label={video.title || "Reproductor de video"}
 			onClick={onClose}
 		>
 			<div
-				className="relative w-full max-w-4xl bg-[#1F1B4D] rounded-3xl overflow-hidden shadow-2xl"
+				className="relative w-full max-w-4xl bg-[#1F1B4D] rounded-[24px] overflow-hidden shadow-2xl border border-white/10"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
@@ -32,13 +32,13 @@ export default function VideoPlayerModal({ video, onClose }) {
 							{video.title || video.caption || "Video de Comunidad"}
 						</h3>
 						{video.source_label && (
-							<p className="text-xs text-white/60">{video.source_label}</p>
+							<p className="text-xs text-white/70">{video.source_label}</p>
 						)}
 					</div>
 					<button
 						type="button"
 						onClick={onClose}
-						className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors shrink-0"
+						className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 text-white hover:bg-[#D3F73C] hover:text-[#1F1B4D] transition-colors shrink-0"
 						aria-label="Cerrar video"
 					>
 						<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -70,7 +70,7 @@ export default function VideoPlayerModal({ video, onClose }) {
 				</div>
 
 				{video.description && (
-					<div className="px-5 py-4 text-sm text-white/80 leading-relaxed max-h-36 overflow-y-auto">
+					<div className="px-5 py-4 text-sm text-white/85 leading-relaxed max-h-36 overflow-y-auto">
 						{video.description}
 					</div>
 				)}

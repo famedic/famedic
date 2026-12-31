@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import { CheckCircleIcon, EnvelopeIcon, ArrowLeftIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
-import FamedicLayout from "@/Layouts/FamedicLayout";
+import PublicSiteShell from "@/Components/Home/PublicSiteShell";
+import "../../../css/blog-redesign.css";
 
-export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscribeUrl, blogUrl }) {
+export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscribeUrl, blogUrl, homeShell = {} }) {
 	const [processing, setProcessing] = useState(false);
 
 	const handleConfirm = () => {
@@ -23,39 +24,44 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 	};
 
 	return (
-		<FamedicLayout title="Baja del boletín · Educación en Salud">
-			<div className="mx-auto w-full max-w-xl py-10 sm:py-16">
-				<div className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-10">
+		<PublicSiteShell
+			title="Baja del boletín · Educación en Salud"
+			homeShell={homeShell}
+			activeMatch="/educacion-en-salud"
+			rootClassName="fm-blog-root"
+		>
+			<div className="fm-blog-container py-6 sm:py-10">
+				<div className="mx-auto w-full max-w-xl rounded-[24px] border border-[#E3EAF2] bg-white p-6 shadow-[0_10px_32px_rgba(31,27,77,0.06)] sm:p-10">
 					<div className="flex items-center gap-3">
 						<span
 							className={
 								subscriber.is_active
-									? "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#EEF4FF] text-[#1D6FE0]"
+									? "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#DCEEF9] text-[#1F1B4D]"
 									: "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"
 							}
 						>
 							{subscriber.is_active ? <EnvelopeIcon className="size-6" /> : <CheckCircleIcon className="size-6" />}
 						</span>
 						<div>
-							<p className="text-xs font-semibold uppercase tracking-wider text-[#1D6FE0]">
+							<p className="text-xs font-semibold uppercase tracking-wider text-[#2A9BD8]">
 								Educación en Salud · Boletín
 							</p>
-							<h1 className="font-poppins text-xl font-bold text-[#0B1F4B] sm:text-2xl">
+							<h1 className="font-poppins text-xl font-bold text-[#1F1B4D] sm:text-2xl">
 								{subscriber.is_active ? "¿Deseas darte de baja del boletín?" : "Ya estás dado de baja"}
 							</h1>
 						</div>
 					</div>
 
-					<div className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+					<div className="mt-6 rounded-2xl border border-[#E3EAF2] bg-[#F2F7FB] p-4 text-sm text-[#2F354C]">
 						<p>
-							<span className="font-semibold text-slate-900">Correo:</span> {subscriber.email}
+							<span className="font-semibold text-[#1F1B4D]">Correo:</span> {subscriber.email}
 						</p>
 						<p className="mt-1">
-							<span className="font-semibold text-slate-900">Estado actual:</span>{" "}
+							<span className="font-semibold text-[#1F1B4D]">Estado actual:</span>{" "}
 							<span
 								className={
 									subscriber.is_active
-										? "inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800"
+										? "inline-flex items-center rounded-full bg-[#DCEEF9] px-2.5 py-0.5 text-xs font-semibold text-[#1F1B4D]"
 										: "inline-flex items-center rounded-full bg-zinc-200 px-2.5 py-0.5 text-xs font-semibold text-zinc-700"
 								}
 							>
@@ -64,9 +70,9 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 						</p>
 						{subscriber.article_title ? (
 							<p className="mt-1">
-								<span className="font-semibold text-slate-900">Alta desde artículo:</span>{" "}
+								<span className="font-semibold text-[#1F1B4D]">Alta desde artículo:</span>{" "}
 								{subscriber.article_url ? (
-									<Link href={subscriber.article_url} className="text-[#1D6FE0] underline hover:opacity-80">
+									<Link href={subscriber.article_url} className="text-[#2A9BD8] underline hover:opacity-80">
 										{subscriber.article_title}
 									</Link>
 								) : (
@@ -75,14 +81,14 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 							</p>
 						) : (
 							<p className="mt-1">
-								<span className="font-semibold text-slate-900">Origen:</span> {subscriber.source_label}
+								<span className="font-semibold text-[#1F1B4D]">Origen:</span> {subscriber.source_label}
 							</p>
 						)}
 					</div>
 
 					{subscriber.is_active ? (
 						<div className="mt-6 space-y-4">
-							<p className="text-sm leading-relaxed text-slate-600">
+							<p className="text-sm leading-relaxed text-[#575C70]">
 								Al confirmar, dejaremos de enviarte correos del boletín de Educación en Salud. Si cambias de
 								opinión, podrás volver a suscribirte en cualquier momento.
 							</p>
@@ -91,14 +97,11 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 									type="button"
 									disabled={processing}
 									onClick={handleConfirm}
-									className="inline-flex items-center justify-center rounded-full bg-[#0B1F4B] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#133273] disabled:opacity-60"
+									className="fm-blog-btn-navy disabled:opacity-60"
 								>
 									{processing ? "Confirmando…" : "Confirmar baja del boletín"}
 								</button>
-								<Link
-									href={blogUrl}
-									className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-								>
+								<Link href={blogUrl} className="fm-blog-btn-soft">
 									<ArrowLeftIcon className="size-4" />
 									Mantener suscripción
 								</Link>
@@ -106,7 +109,7 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 						</div>
 					) : (
 						<div className="mt-6 space-y-4">
-							<p className="text-sm leading-relaxed text-slate-600">
+							<p className="text-sm leading-relaxed text-[#575C70]">
 								No recibirás más correos del boletín de Educación en Salud en esta dirección. Si fue un error o
 								deseas volver a recibir nuestros consejos, puedes reactivar tu suscripción con un clic.
 							</p>
@@ -115,15 +118,12 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 									type="button"
 									disabled={processing}
 									onClick={handleResubscribe}
-									className="inline-flex items-center gap-1.5 rounded-full bg-[#1D6FE0] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#155BBF] disabled:opacity-60"
+									className="fm-blog-btn-lime disabled:opacity-60"
 								>
 									<ArrowPathIcon className="size-4" />
 									{processing ? "Reactivando…" : "Volver a suscribirme"}
 								</button>
-								<Link
-									href={blogUrl}
-									className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-								>
+								<Link href={blogUrl} className="fm-blog-btn-soft">
 									<ArrowLeftIcon className="size-4" />
 									Ir a Educación en Salud
 								</Link>
@@ -132,6 +132,6 @@ export default function NewsletterUnsubscribe({ subscriber, confirmUrl, resubscr
 					)}
 				</div>
 			</div>
-		</FamedicLayout>
+		</PublicSiteShell>
 	);
 }

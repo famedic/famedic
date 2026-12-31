@@ -1,0 +1,203 @@
+/* ==========================================================================
+   Educación en Salud (Blog) — Hereda el branding del Home rediseñado
+   Paleta: navy #1F1B4D, azul #2A9BD8, azul claro #DCEEF9, lima #C4EC12/#D3F73C,
+   superficie #F2F7FB, bordes #E3EAF2, tipografía Poppins.
+   ========================================================================== */
+
+.fm-blog-root {
+  background: #F2F7FB;
+  color: #1F1B4D;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+.fm-blog-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-inline: 32px;
+}
+
+.fm-blog-root > main {
+  padding-top: 28px;
+  padding-bottom: 64px;
+}
+
+/* Hero principal de Educación en Salud */
+.fm-blog-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 86% 24%, rgba(42, 155, 216, 0.24) 0%, rgba(42, 155, 216, 0) 48%),
+    radial-gradient(circle at 12% 88%, rgba(196, 236, 18, 0.16) 0%, rgba(196, 236, 18, 0) 42%),
+    linear-gradient(135deg, #FFFFFF 0%, #EAF5FC 56%, #DCEEF9 100%);
+  border: 1px solid #E3EAF2;
+  box-shadow: 0 12px 36px rgba(31, 27, 77, 0.06);
+}
+
+/* Sub-hero para listados, categorías, temas y autor */
+.fm-blog-subhero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 92% 18%, rgba(42, 155, 216, 0.28) 0%, rgba(42, 155, 216, 0) 52%),
+    linear-gradient(135deg, #1F1B4D 0%, #24215E 60%, #1B2D63 100%);
+  color: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(31, 27, 77, 0.12);
+}
+
+/* Badge suave del home */
+.fm-blog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #DCEEF9;
+  color: #1F1B4D;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Botones alineados con el Home */
+.fm-blog-btn-lime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #C4EC12;
+  color: #1F1B4D;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.fm-blog-btn-lime:hover {
+  background: #D3F73C;
+  color: #1F1B4D;
+  transform: translateY(-1px);
+}
+
+.fm-blog-btn-navy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #1F1B4D;
+  color: #FFFFFF;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.fm-blog-btn-navy:hover {
+  background: #2C2768;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.fm-blog-btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #DCEEF9;
+  color: #1F1B4D;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.fm-blog-btn-soft:hover {
+  background: #C8E5F6;
+  color: #1F1B4D;
+}
+
+/* Tarjeta estándar del home */
+.fm-blog-card {
+  background: #FFFFFF;
+  border: 1px solid #E3EAF2;
+  border-radius: 24px;
+  box-shadow: 0 8px 28px rgba(31, 27, 77, 0.05);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.fm-blog-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(31, 27, 77, 0.1);
+  border-color: #CBDCEB;
+}
+
+/* Tipografía legible para cuerpo del artículo */
+.fm-blog-prose {
+  color: #2F354C;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.78;
+}
+
+.fm-blog-prose p,
+.fm-blog-prose li {
+  color: #2F354C;
+}
+
+.fm-blog-prose h2,
+.fm-blog-prose h3,
+.fm-blog-prose h4 {
+  color: #1F1B4D;
+  letter-spacing: -0.015em;
+}
+
+.fm-blog-prose :where(a):not(:where(.not-prose, .not-prose *)) {
+  color: #2A9BD8;
+  font-weight: 500;
+}
+
+.fm-blog-prose :where(a):not(:where(.not-prose, .not-prose *)):hover {
+  color: #1F1B4D;
+}
+
+@media (max-width: 1199.98px) {
+  .fm-blog-container {
+    padding-inline: 24px;
+  }
+  .fm-blog-root > main {
+    padding-top: 22px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .fm-blog-container {
+    padding-inline: 16px;
+  }
+  .fm-blog-root > main {
+    padding-top: 16px;
+    padding-bottom: 48px;
+  }
+  .fm-blog-hero,
+  .fm-blog-subhero {
+    border-radius: 22px;
+  }
+}

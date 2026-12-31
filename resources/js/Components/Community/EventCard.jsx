@@ -1,17 +1,18 @@
 import { Link } from "@inertiajs/react";
 import clsx from "clsx";
+import { FramerArrowIcon } from "@/Components/Home/SiteHeader";
 
 export default function EventCard({ event }) {
 	const typeColor =
 		event.event_type === "en_linea"
-			? "bg-[#2A9BD8]/15 text-[#1777ac]"
+			? "bg-[#DCEEF9] text-[#1F1B4D]"
 			: event.event_type === "hibrido"
-				? "bg-purple-100 text-purple-800"
-				: "bg-[#1F1B4D]/10 text-[#1F1B4D]";
+				? "bg-[#E5D9FF] text-[#1F1B4D]"
+				: "bg-[#EEF6FC] text-[#1F1B4D]";
 
 	return (
-		<article className="group bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col">
-			<Link href={event.url} className="relative block aspect-[16/10] bg-[#F4F7FA] overflow-hidden">
+		<article className="group fm-comm-card flex flex-col">
+			<Link href={event.url} className="relative block aspect-[16/10] bg-[#F2F7FB] overflow-hidden">
 				{event.cover_image_url ? (
 					<img
 						src={event.cover_image_url}
@@ -20,17 +21,17 @@ export default function EventCard({ event }) {
 						loading="lazy"
 					/>
 				) : (
-					<div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1F1B4D] to-[#2A9BD8] text-white/90 font-semibold">
+					<div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1F1B4D] to-[#2A9BD8] text-white/95 font-semibold">
 						Comunidad Famedic
 					</div>
 				)}
 
 				{event.day_number && (
-					<div className="absolute top-3 left-3 bg-white/95 backdrop-blur rounded-2xl px-3 py-1.5 text-center shadow-md min-w-[54px]">
+					<div className="absolute top-3 left-3 bg-white/95 backdrop-blur rounded-2xl px-3 py-1.5 text-center shadow-md min-w-[54px] border border-[#E3EAF2]">
 						<div className="text-lg font-bold leading-none text-[#1F1B4D]">
 							{event.day_number}
 						</div>
-						<div className="text-[10px] font-semibold tracking-wider text-[#2A9BD8] mt-0.5">
+						<div className="text-[10px] font-semibold tracking-wider text-[#2A9BD8] uppercase mt-0.5">
 							{event.month_short}
 						</div>
 					</div>
@@ -38,12 +39,12 @@ export default function EventCard({ event }) {
 
 				<div className="absolute top-3 right-3 flex items-center gap-1.5">
 					{event.is_past && event.media_count > 0 && (
-						<span className="px-2.5 py-1 rounded-full bg-[#1F1B4D]/85 text-white text-[11px] font-medium backdrop-blur">
+						<span className="px-3 py-1 rounded-full bg-[#1F1B4D]/90 text-white text-[11px] font-semibold backdrop-blur">
 							{event.media_count} {event.media_count === 1 ? "foto/video" : "elementos"}
 						</span>
 					)}
 					{event.is_upcoming && event.is_free && (
-						<span className="px-2.5 py-1 rounded-full bg-[#C4EC12] text-[#1F1B4D] text-[11px] font-semibold shadow-sm">
+						<span className="px-3 py-1 rounded-full bg-[#D3F73C] text-[#1F1B4D] text-[11px] font-semibold shadow-sm">
 							Gratuito
 						</span>
 					)}
@@ -52,27 +53,27 @@ export default function EventCard({ event }) {
 
 			<div className="p-5 sm:p-6 flex-1 flex flex-col">
 				<div className="flex flex-wrap items-center gap-2 mb-3">
-					<span className={clsx("px-2.5 py-0.5 rounded-full text-xs font-medium", typeColor)}>
+					<span className={clsx("px-3 py-1 rounded-full text-xs font-semibold", typeColor)}>
 						{event.event_type_label}
 					</span>
 					{event.category && (
-						<span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+						<span className="px-3 py-1 rounded-full text-xs font-medium bg-[#F2F7FB] text-[#1F1B4D]/80 border border-[#E3EAF2]">
 							{event.category.name}
 						</span>
 					)}
 				</div>
 
-				<h3 className="text-lg font-bold text-[#1F1B4D] leading-snug group-hover:text-[#2A9BD8] transition-colors line-clamp-2">
+				<h3 className="text-[18px] font-semibold text-[#1F1B4D] leading-snug group-hover:text-[#2A9BD8] transition-colors line-clamp-2">
 					<Link href={event.url}>{event.title}</Link>
 				</h3>
 
 				{event.summary && (
-					<p className="mt-2 text-sm text-slate-600 line-clamp-2 leading-relaxed">
+					<p className="mt-2 text-sm text-[#1F1B4D]/70 line-clamp-2 leading-relaxed">
 						{event.summary}
 					</p>
 				)}
 
-				<div className="mt-4 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-500">
+				<div className="mt-4 pt-4 border-t border-[#E3EAF2] space-y-2 text-xs text-[#1F1B4D]/70">
 					<div className="flex items-center gap-2">
 						<svg className="w-4 h-4 text-[#2A9BD8] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -93,18 +94,15 @@ export default function EventCard({ event }) {
 					)}
 				</div>
 
-				<div className="mt-5 flex items-center justify-between gap-2">
+				<div className="mt-5 pt-1 flex items-center justify-between gap-2">
 					<Link
 						href={event.url}
-						className={clsx(
-							"inline-flex items-center gap-1.5 text-sm font-semibold transition-colors",
-							event.is_upcoming
-								? "px-4 py-2 rounded-full bg-[#1F1B4D] text-white hover:bg-[#2A9BD8]"
-								: "text-[#2A9BD8] hover:text-[#1F1B4D]"
-						)}
+						className={event.is_upcoming ? "fm-comm-btn-lime !py-2.5 !px-5 !text-sm" : "fm-comm-btn-soft !py-2.5 !px-4 !text-sm"}
 					>
 						<span>{event.is_upcoming ? "Ver detalles" : "Ver resumen y galería"}</span>
-						<span aria-hidden="true">→</span>
+						<span className="fm-comm-btn-arrow">
+							<FramerArrowIcon className="w-4 h-3.5" />
+						</span>
 					</Link>
 				</div>
 			</div>

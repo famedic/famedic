@@ -9,7 +9,7 @@ import HealthIcon from "@/Components/HealthEducation/HealthIcon";
  */
 export default function BlockRenderer({ blocks = [] }) {
 	return (
-		<div className="prose prose-slate max-w-none prose-headings:font-poppins prose-headings:font-bold prose-headings:text-[#0B1F4B] prose-a:text-[#1D6FE0] prose-strong:text-[#0B1F4B] prose-img:rounded-2xl prose-li:marker:text-[#1D6FE0] dark:prose-invert">
+		<div className="fm-blog-prose prose prose-slate max-w-none prose-headings:font-poppins prose-headings:font-bold prose-headings:text-[#1F1B4D] prose-a:text-[#2A9BD8] prose-strong:text-[#1F1B4D] prose-img:rounded-2xl prose-li:marker:text-[#2A9BD8] dark:prose-invert">
 			{blocks.map((block) => (
 				<Block key={block.id} block={block} />
 			))}
@@ -318,19 +318,19 @@ function CtaBlock({ block }) {
 	const body = title ? text.slice(split + 2) : text;
 
 	return (
-		<aside className="not-prose my-8 flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-[#EEF4FF] to-[#F5F9FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+		<aside className="not-prose my-8 flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-[#EAF5FC] to-[#F2F7FB] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
 			<div className="flex items-center gap-4">
-				<span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D6FE0] shadow-sm">
+				<span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#2A9BD8] shadow-sm">
 					<HealthIcon name={title ? "heart-pulse" : "calendar"} className="size-6" />
 				</span>
 				<div>
-					{title && <p className="font-poppins text-lg font-bold text-[#0B1F4B]">{title}</p>}
+					{title && <p className="font-poppins text-lg font-bold text-[#1F1B4D]">{title}</p>}
 					{body && <p className="text-sm text-slate-600 sm:max-w-md">{body}</p>}
 				</div>
 			</div>
 			<a
 				href={block.href}
-				className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-[#165cc0] focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+				className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-full bg-[#C4EC12] px-5 py-2.5 text-sm font-semibold text-[#1F1B4D] shadow-sm transition hover:bg-[#D3F73C] focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
 				data-blog-cta={block.target_type}
 				data-blog-cta-position="block_cta"
 				data-blog-cta-label={block.label}
@@ -346,15 +346,15 @@ function CtaBlock({ block }) {
 function StepsBlock({ block }) {
 	return (
 		<section className="not-prose my-8 space-y-3">
-			{block.title && <h3 className="font-poppins text-xl font-bold text-[#0B1F4B]">{block.title}</h3>}
+			{block.title && <h3 className="font-poppins text-xl font-bold text-[#1F1B4D]">{block.title}</h3>}
 			<ol className="space-y-3">
 				{block.items.map((item, index) => (
-					<li key={index} className="flex items-stretch gap-4 overflow-hidden rounded-2xl border border-slate-100 bg-gradient-to-r from-[#F3F7FE] to-white p-3 shadow-sm sm:p-4">
-						<span className="flex size-14 shrink-0 items-center justify-center self-center rounded-2xl bg-white text-[#1D6FE0] shadow-sm sm:size-16">
+					<li key={index} className="flex items-stretch gap-4 overflow-hidden rounded-2xl border border-slate-100 bg-gradient-to-r from-[#F2F7FB] to-white p-3 shadow-sm sm:p-4">
+						<span className="flex size-14 shrink-0 items-center justify-center self-center rounded-2xl bg-white text-[#2A9BD8] shadow-sm sm:size-16">
 							<HealthIcon name={item.icon} className="size-8" strokeWidth={1.5} />
 						</span>
 						<div className="min-w-0 flex-1 self-center">
-							<p className="font-poppins text-base font-bold text-[#0B1F4B]">
+							<p className="font-poppins text-base font-bold text-[#1F1B4D]">
 								{block.numbered ? index + 1 + ". " : ""}
 								{item.title}
 							</p>
@@ -374,11 +374,11 @@ function StepsBlock({ block }) {
 function HighlightsBlock({ block }) {
 	return (
 		<section className="not-prose my-8 space-y-3">
-			{block.title && <h2 className="font-poppins text-2xl font-bold text-[#0B1F4B]">{block.title}</h2>}
-			<div className="grid divide-y divide-blue-100 rounded-2xl border border-blue-100 bg-[#F3F7FE] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+			{block.title && <h2 className="font-poppins text-2xl font-bold text-[#1F1B4D]">{block.title}</h2>}
+			<div className="grid divide-y divide-blue-100 rounded-2xl border border-blue-100 bg-[#F2F7FB] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
 				{block.items.map((item, index) => (
 					<div key={index} className="flex items-center gap-3 p-4">
-						<HealthIcon name={item.icon} className="size-9 shrink-0 text-[#1D6FE0]" strokeWidth={1.5} />
+						<HealthIcon name={item.icon} className="size-9 shrink-0 text-[#2A9BD8]" strokeWidth={1.5} />
 						<p className="text-sm text-slate-700">{item.text}</p>
 					</div>
 				))}

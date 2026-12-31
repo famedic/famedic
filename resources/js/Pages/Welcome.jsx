@@ -5,6 +5,7 @@ import useTrackingEvents from "@/Hooks/useTrackingEvents";
 import Notification from "@/Components/Notification";
 import "../../css/home-redesign.css";
 import CoverageMap from "@/Components/Home/CoverageMap";
+import SiteHeader from "@/Components/Home/SiteHeader";
 import StudiesCatalog from "@/Components/Home/StudiesCatalog";
 import {
 	FramerScale,
@@ -163,7 +164,6 @@ export default function Welcome({ homeContent }) {
 
 	const [currentSlide, setCurrentSlide] = useState(0);
 	const [heroPaused, setHeroPaused] = useState(false);
-	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const heroTouchStartX = useRef(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [ctaEmail, setCtaEmail] = useState("");
@@ -235,14 +235,6 @@ export default function Welcome({ homeContent }) {
 		};
 	}, []);
 
-	useEffect(() => {
-		if (!mobileMenuOpen) return undefined;
-		const onKey = (e) => {
-			if (e.key === "Escape") setMobileMenuOpen(false);
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [mobileMenuOpen]);
 
 	const handleHeroTouchStart = (e) => {
 		if (e.touches && e.touches.length === 1) {
@@ -261,8 +253,6 @@ export default function Welcome({ homeContent }) {
 		}
 		heroTouchStartX.current = null;
 	};
-
-	const navLinks = Array.isArray(header.nav_links) ? header.nav_links : [];
 
 	const activeSlide = heroSlides[currentSlide] || heroSlides[0] || {
 		title: "La salud de tu familia,\nen un solo lugar.",
@@ -367,99 +357,7 @@ export default function Welcome({ homeContent }) {
 
 					{/* HEADER / NAVBAR */}
 					{sectionOn("header") && (
-						<nav id="inicio" className="fm-nav" data-framer-name="Navegación" aria-label="Navegación principal">
-							<Link href={header.logo_url || "/"} className="fm-nav-logo">
-								<img
-									src={header.logo_image || "/images/home-redesign/logo-famedic.svg"}
-									alt={header.brand_name || "Famedic"}
-									width={146}
-									height={50}
-								/>
-							</Link>
-
-							<div className="fm-nav-links">
-								{navLinks.map((item, idx) => (
-									<SmartLink
-										key={idx}
-										href={item.url || "#"}
-										className={clsx("fm-nav-link", idx === 0 && "is-active")}
-									>
-										{item.label}
-									</SmartLink>
-								))}
-							</div>
-
-							<div className="fm-nav-actions">
-							<SmartLink
-								href={user ? header.account_url || "/home" : header.login_url || "/login"}
-								className="fm-nav-login"
-								aria-label={user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}
-							>
-								<span className="fm-nav-login-label">{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}</span>
-								<span className="fm-nav-login-icon" aria-hidden="true">
-									<svg viewBox="119.8 93.9 852.5 852.5" preserveAspectRatio="none" width="100%" height="100%">
-										<circle fill="#221754" cx="546.05" cy="520.15" r="426.17" />
-										<path
-											fill="#fff"
-											d="M550.57,511.59c45.03,0,81.67-36.63,81.67-81.67s-36.64-81.67-81.67-81.67-81.67,36.63-81.67,81.67,36.64,81.67,81.67,81.67ZM550.57,368.67c33.78,0,61.25,27.48,61.25,61.25s-27.48,61.25-61.25,61.25-61.25-27.48-61.25-61.25,27.48-61.25,61.25-61.25Z"
-										/>
-										<path
-											fill="#fff"
-											d="M632.29,671.48l-214.07.34c5.14-68.89,63.27-122.84,132.33-122.84,54.74,0,104.57,34.43,123.98,85.68,2.01,5.28,7.89,7.88,13.17,5.94,5.27-1.99,7.93-7.9,5.93-13.16-22.41-59.14-79.91-98.88-143.08-98.88-79.7,0-146.76,62.27-152.69,141.79-.39,5.44,1.57,10.89,5.35,14.97,3.9,4.19,9.38,6.58,15.03,6.58h214.04c5.64,0,10.21-4.57,10.21-10.21s-4.57-10.21-10.21-10.21Z"
-										/>
-										<circle fill="#fff" cx="673.09" cy="671.62" r="20.42" />
-									</svg>
-								</span>
-							</SmartLink>
-							<button
-								type="button"
-								className="fm-nav-toggle"
-								aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
-								aria-expanded={mobileMenuOpen}
-								aria-controls="fm-mobile-menu"
-								onClick={() => setMobileMenuOpen((v) => !v)}
-							>
-								<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									{mobileMenuOpen ? (
-										<path d="M6 18L18 6M6 6l12 12" />
-									) : (
-										<path d="M4 6h16M4 12h16M4 18h16" />
-									)}
-								</svg>
-							</button>
-							</div>
-						</nav>
-					)}
-
-					{sectionOn("header") && mobileMenuOpen && (
-						<>
-							<div
-								className="fm-mobile-backdrop"
-								onClick={() => setMobileMenuOpen(false)}
-								aria-hidden="true"
-							/>
-							<div id="fm-mobile-menu" className="fm-mobile-menu" role="dialog" aria-label="Menú de navegación">
-								{navLinks.map((item, idx) => (
-									<SmartLink
-										key={idx}
-										href={item.url || "#"}
-										className={clsx("fm-mobile-link", idx === 0 && "is-active")}
-										onClick={() => setMobileMenuOpen(false)}
-									>
-										{item.label}
-									</SmartLink>
-								))}
-								<div className="fm-mobile-menu-footer">
-									<SmartLink
-										href={user ? header.account_url || "/home" : header.login_url || "/login"}
-										className="fm-mobile-login"
-										onClick={() => setMobileMenuOpen(false)}
-									>
-										{user ? header.account_label || "Mi Cuenta" : header.login_label || "Inicia Sesión"}
-									</SmartLink>
-								</div>
-							</div>
-						</>
+						<SiteHeader header={header} user={user} variant="floating" />
 					)}
 
 					{/* BARRA PROMOCIONAL AZUL */}

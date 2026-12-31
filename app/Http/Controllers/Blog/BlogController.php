@@ -12,6 +12,7 @@ use App\Services\Blog\BlogCommunityService;
 use App\Services\Blog\BlogPresenter;
 use App\Services\Blog\BlogSeo;
 use App\Services\Blog\BlogSlugs;
+use App\Services\HomePageContentService;
 use App\Services\Blog\HealthEducationHome;
 use App\Services\Blog\NewsletterViewer;
 use App\Services\HealthEducationSearchService;
@@ -238,6 +239,7 @@ class BlogController extends Controller
             'categories' => $this->navCategories(),
             'topics' => $this->topicsList(),
             'home' => $this->home->present(),
+            'homeShell' => $this->homeShell(),
             'newsletterViewer' => $this->newsletterViewer->for(request()->user()),
             'community' => $this->community->presentForArticle(
                 $article,
@@ -261,6 +263,7 @@ class BlogController extends Controller
             'categories' => $this->navCategories(),
             'topics' => $this->topicsList(),
             'home' => $this->home->present(),
+            'homeShell' => $this->homeShell(),
             'newsletterViewer' => $this->newsletterViewer->for(request()->user()),
             'recommended' => [],
             'search' => '',
@@ -327,5 +330,15 @@ class BlogController extends Controller
                 'articles_count' => (int) $category->public_articles_count,
             ])
             ->all();
+    }
+
+    private function homeShell(): array
+    {
+        $payload = app(HomePageContentService::class)->getPublicPayload();
+
+        return [
+            'header' => $payload['sections']['header']['content'] ?? [],
+            'footer' => $payload['sections']['footer']['content'] ?? [],
+        ];
     }
 }

@@ -126,7 +126,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 				<div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50/80 to-white p-5 sm:p-6">
 					<div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
 						<div>
-							<h2 className="font-poppins text-lg font-bold text-[#0B1F4B]">¿Te resultó útil este artículo?</h2>
+							<h2 className="font-poppins text-lg font-bold text-[#1F1B4D]">¿Te resultó útil este artículo?</h2>
 							<p className="text-sm text-slate-600">Comparte tu reacción rápida para ayudarnos a crear mejor contenido de salud.</p>
 						</div>
 						{preview && (
@@ -150,10 +150,10 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 									aria-pressed={active}
 									onClick={() => toggleReaction(item.type)}
 									className={clsx(
-										"inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FE0]",
+										"inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2A9BD8]",
 										active
-											? "border-[#1D6FE0] bg-[#EEF4FF] text-[#0B1F4B] shadow-sm ring-1 ring-[#1D6FE0]/25"
-											: "border-slate-200 bg-white text-slate-700 hover:border-[#1D6FE0]/50 hover:bg-slate-50",
+											? "border-[#2A9BD8] bg-[#EAF5FC] text-[#1F1B4D] shadow-sm ring-1 ring-[#2A9BD8]/25"
+											: "border-slate-200 bg-white text-slate-700 hover:border-[#2A9BD8]/50 hover:bg-slate-50",
 										(preview || busy) && "cursor-not-allowed opacity-70",
 									)}
 								>
@@ -164,7 +164,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 									<span
 										className={clsx(
 											"inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
-											active ? "bg-[#1D6FE0] text-white" : "bg-slate-100 text-slate-600",
+											active ? "bg-[#2A9BD8] text-white" : "bg-slate-100 text-slate-600",
 										)}
 									>
 										{count}
@@ -185,8 +185,8 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 			{initialComments.visible && (
 				<div className="space-y-6">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<h2 className="inline-flex items-center gap-2 font-poppins text-xl font-bold text-[#0B1F4B]">
-							<ChatBubbleLeftRightIcon className="size-6 text-[#1D6FE0]" aria-hidden="true" />
+						<h2 className="inline-flex items-center gap-2 font-poppins text-xl font-bold text-[#1F1B4D]">
+							<ChatBubbleLeftRightIcon className="size-6 text-[#2A9BD8]" aria-hidden="true" />
 							<span>Comentarios ({commentCount})</span>
 						</h2>
 						{initialComments.open && initialComments.require_moderation && (
@@ -203,9 +203,9 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 								{initialComments.viewer?.is_authenticated ? (
 									<div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
 										<span>
-											Comentando como <strong className="text-[#0B1F4B]">{initialComments.viewer.name}</strong>
+											Comentando como <strong className="text-[#1F1B4D]">{initialComments.viewer.name}</strong>
 										</span>
-										<span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#1D6FE0]">
+										<span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2A9BD8]">
 											<CheckBadgeIcon className="size-3.5" aria-hidden="true" />
 											Usuario Famedic
 										</span>
@@ -225,7 +225,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 												value={authorName}
 												onChange={(e) => setAuthorName(e.target.value)}
 												placeholder="Ej. María González"
-												className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D6FE0] focus:outline-none focus:ring-2 focus:ring-[#1D6FE0]/20"
+												className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2A9BD8] focus:outline-none focus:ring-2 focus:ring-[#2A9BD8]/20"
 											/>
 											{fieldErrors.author_name?.[0] && (
 												<p className="mt-1 text-xs text-red-600">{fieldErrors.author_name[0]}</p>
@@ -243,7 +243,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 												value={authorEmail}
 												onChange={(e) => setAuthorEmail(e.target.value)}
 												placeholder="tu@correo.com"
-												className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D6FE0] focus:outline-none focus:ring-2 focus:ring-[#1D6FE0]/20"
+												className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2A9BD8] focus:outline-none focus:ring-2 focus:ring-[#2A9BD8]/20"
 											/>
 											{fieldErrors.author_email?.[0] && (
 												<p className="mt-1 text-xs text-red-600">{fieldErrors.author_email[0]}</p>
@@ -279,7 +279,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 										value={body}
 										onChange={(e) => setBody(e.target.value)}
 										placeholder="Comparte tu experiencia, opinión o duda sobre este tema..."
-										className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D6FE0] focus:outline-none focus:ring-2 focus:ring-[#1D6FE0]/20"
+										className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#2A9BD8] focus:outline-none focus:ring-2 focus:ring-[#2A9BD8]/20"
 									/>
 									<div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
 										<span className="text-red-600">{fieldErrors.body?.[0] || ""}</span>
@@ -308,7 +308,7 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 										type="submit"
 										disabled={preview || submitting}
 										className={clsx(
-											"inline-flex items-center gap-2 rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#165cc0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FE0]",
+											"inline-flex items-center gap-2 rounded-full bg-[#2A9BD8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1F86BE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2A9BD8]",
 											(preview || submitting) && "cursor-not-allowed opacity-60",
 										)}
 									>
@@ -322,19 +322,19 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 								</div>
 							</form>
 						) : (
-							<div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-[#F5F9FF] p-5 sm:flex-row sm:items-center sm:justify-between">
+							<div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-[#F2F7FB] p-5 sm:flex-row sm:items-center sm:justify-between">
 								<div className="flex items-start gap-3">
-									<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D6FE0] shadow-sm">
+									<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#2A9BD8] shadow-sm">
 										<LockClosedIcon className="size-5" aria-hidden="true" />
 									</span>
 									<div>
-										<p className="font-semibold text-[#0B1F4B]">Inicia sesión en tu cuenta Famedic para dejar un comentario</p>
+										<p className="font-semibold text-[#1F1B4D]">Inicia sesión en tu cuenta Famedic para dejar un comentario</p>
 										<p className="text-sm text-slate-600">Solo los usuarios registrados pueden participar en la conversación de este artículo.</p>
 									</div>
 								</div>
 								<Link
 									href={route("login")}
-									className="inline-flex w-fit shrink-0 items-center justify-center rounded-full bg-[#1D6FE0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#165cc0]"
+									className="inline-flex w-fit shrink-0 items-center justify-center rounded-full bg-[#2A9BD8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1F86BE]"
 								>
 									Iniciar sesión
 								</Link>
@@ -355,16 +355,16 @@ export default function ArticleCommunity({ articleSlug, community, preview = fal
 											aria-hidden="true"
 											className={clsx(
 												"flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-												comment.is_verified_user ? "bg-[#EEF4FF] text-[#1D6FE0]" : "bg-slate-100 text-slate-600",
+												comment.is_verified_user ? "bg-[#EAF5FC] text-[#2A9BD8]" : "bg-slate-100 text-slate-600",
 											)}
 										>
 											{initialsFrom(comment.author_name)}
 										</div>
 										<div className="min-w-0 flex-1 space-y-1.5">
 											<div className="flex flex-wrap items-center gap-2">
-												<span className="font-semibold text-[#0B1F4B]">{comment.author_name}</span>
+												<span className="font-semibold text-[#1F1B4D]">{comment.author_name}</span>
 												{comment.is_verified_user && (
-													<span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-[#1D6FE0]">
+													<span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-[#2A9BD8]">
 														<CheckBadgeIcon className="size-3.5" aria-hidden="true" />
 														Usuario Famedic
 													</span>
