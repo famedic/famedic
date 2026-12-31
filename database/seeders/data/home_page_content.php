@@ -25,7 +25,7 @@ return [
                         'label' => 'Farmacia',
                     ],
                     [
-                        'url' => '/educacion-en-salud',
+                        'url' => '/comunidad',
                         'label' => 'Comunidad',
                     ],
                     [
@@ -243,7 +243,7 @@ Orienta',
             'key' => 'community',
             'title' => 'Únete a la Comunidad',
             'content' => [
-                'cta_url' => '/educacion-en-salud',
+                'cta_url' => '/comunidad',
                 'heading' => 'Únete a la Comunidad',
                 'cta_label' => 'Unirme Ahora',
                 'description' => 'Forma parte de nuestros eventos exclusivos, pláticas y más sobre salud y bienestar.',
@@ -311,7 +311,7 @@ Orienta',
                         'label' => 'Farmacia',
                     ],
                     [
-                        'url' => '/educacion-en-salud',
+                        'url' => '/comunidad',
                         'label' => 'Comunidad',
                     ],
                     [
