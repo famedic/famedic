@@ -45,6 +45,21 @@ enum LaboratoryBrand: string implements LabelledEnum
         };
     }
 
+    public function logoUrl(): string
+    {
+        return '/images/gda/trimmed/' . $this->imageSrc();
+    }
+    public function logoMeta(): array
+    {
+        return match ($this) {
+            self::SWISSLAB => ['aspectRatio' => 1.43, 'heightScale' => 1.22, 'widthScale' => 1.18, 'orientation' => 'stacked'],
+            self::JENNER => ['aspectRatio' => 1.40, 'heightScale' => 1.16, 'widthScale' => 1.12, 'orientation' => 'stacked'],
+            self::AZTECA => ['aspectRatio' => 1.74, 'heightScale' => 1.04, 'widthScale' => 1.08, 'orientation' => 'balanced'],
+            self::OLAB => ['aspectRatio' => 2.01, 'heightScale' => 1.00, 'widthScale' => 1.05, 'orientation' => 'balanced'],
+            self::LIACSA => ['aspectRatio' => 3.14, 'heightScale' => 0.92, 'widthScale' => 1.38, 'orientation' => 'wide'],
+        };
+    }
+
     public static function brandData(LaboratoryBrand $brand): array
     {
         return [
@@ -52,6 +67,8 @@ enum LaboratoryBrand: string implements LabelledEnum
             'name' => $brand->label(),
             'states' => $brand->states(),
             'imageSrc' => $brand->imageSrc(),
+            'logoUrl' => $brand->logoUrl(),
+            'logoMeta' => $brand->logoMeta(),
         ];
     }
 
@@ -63,6 +80,8 @@ enum LaboratoryBrand: string implements LabelledEnum
                 'name' => $brand->label(),
                 'states' => $brand->states(),
                 'imageSrc' => $brand->imageSrc(),
+            'logoUrl' => $brand->logoUrl(),
+            'logoMeta' => $brand->logoMeta(),
             ], LaboratoryBrand::cases())
         );
     }

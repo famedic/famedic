@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useCity } from "@/Contexts/CityContext";
+import { GpsIcon, PinIcon } from "@/Components/Home/CityHeaderPill";
+import LabBrandLogo from "@/Components/Home/LabBrandLogo";
 
 /*
  * Sección "Descuentos reales en tus estudios de laboratorio." + categorías +
@@ -36,7 +39,8 @@ function HighlightedHeading({ text, highlight }) {
 	);
 }
 
-export default function StudiesCatalog({ promo = {}, header = {}, studies = [], showTop = true, showList = true }) {
+export default function StudiesCatalog({ promo = {}, header = {}, studies = [], showTop = true, showList = true, cityPackages = [] }) {
+	const { selectedCity, selectedCityObj, cities, selectCity, clearCity, detectLocation, geoStatus } = useCity();
 	const categories = useMemo(() => {
 		const list = Array.isArray(promo.categories) ? promo.categories : [];
 		return list
@@ -93,7 +97,31 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 	};
 
 	const catalogUrl = header.catalog_cta_url || "/laboratory-brand-selection";
-	const viewAllUrl = header.view_all_url || catalogUrl;
+	const packagesUrl = selectedCity ? "/paquetes?ciudad=" + encodeURIComponent(selectedCity) : "/paquetes";
+	const viewAllUrl = packagesUrl;
+	const cityFilteredCards = useMemo(() => {
+	  if (!selectedCityObj || !Array.isArray(cityPackages) || cityPackages.length === 0) return null;
+	  if (q) return null;
+	  if (active && norm(active) !== norm(defaultCategory)) return null;
+	  const matched = cityPackages.filter((p) => (selectedCityObj.brands || []).includes(p.brand));
+	  if (matched.length === 0) return null;
+	  return matched.slice(0, 9).map((p) => ({
+	    id: "pkg-" + p.id,
+	    badge: p.discountPercent > 0 ? "Ahorra " + p.discountPercent + "%" : p.brandLabel,
+	    labBadge: p.brandLabel + " · " + selectedCityObj.shortName,
+		    brandLogoUrl: p.brandLogoUrl,
+		    brandLabel: p.brandFullName || p.brandLabel,
+		    brandColor: p.brandColor,
+	    title: p.name,
+	    description: (p.studies || []).slice(0, 3).join(", "),
+	    original_price: p.publicPrice > p.famedicPrice ? "$" + Number(p.publicPrice).toLocaleString("es-MX") + " MXN" : null,
+	    price: "$" + Number(p.famedicPrice).toLocaleString("es-MX") + " MXN",
+	    cta_label: "Comprar ahora",
+	    cta_url: p.detailUrl,
+	    cart_url: p.detailUrl,
+	  }));
+	}, [selectedCityObj, cityPackages, q, active, defaultCategory]);
+	const displayStudies = cityFilteredCards || visible;
 
 	const arrow = (dir) => (
 		<button
@@ -124,6 +152,24 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 					)}
 
 					<div className="fm-st-catalog">
+{showTop && cities.length > 0 && (
+  <div className="fm-inline-city-bar" data-testid="home-inline-city-bar">
+    <div className="fm-inline-city-left">
+      <span className="fm-inline-city-label"><PinIcon size={15} /> Tu ciudad:</span>
+      {cities.map((c) => (
+        <button key={c.slug} type="button" className={selectedCity === c.slug ? "fm-inline-city-chip is-active" : "fm-inline-city-chip"} onClick={() => selectCity(c.slug)}>{c.shortName}</button>
+      ))}
+      <button type="button" className="fm-inline-city-detect" disabled={geoStatus === "loading"} onClick={() => detectLocation()}><GpsIcon size={13} /><span>{geoStatus === "loading" ? "Detectando..." : "Detectar"}</span></button>
+    </div>
+    <div className="fm-inline-city-summary">
+      {selectedCityObj ? (
+        <><div>{selectedCityObj.brands.length} {selectedCityObj.brands.length === 1 ? "laboratorio activo" : "laboratorios activos"}: <span className="fm-inline-city-logos">{(selectedCityObj.brandDetails || []).map((b) => (<LabBrandLogo key={b.value} logoUrl={b.logoUrl} label={b.label} color={b.color} size="xs" />))}</span></div><div>{selectedCityObj.storeCount} sucursales en {selectedCityObj.shortName} · <button type="button" className="fm-city-status-change" onClick={clearCity}>Ver todo México</button></div></>
+      ) : (
+        <><div>Mostrando precios <strong>desde</strong> en todo México</div><div>Elige tu ciudad para ver laboratorios y sucursales exactas</div></>
+      )}
+    </div>
+  </div>
+)}
 						{showTop && categories.length > 0 && (
 							<div className="fm-st-tabs" role="tablist" aria-label="Categorías de estudios">
 								{categories.map((cat) => (
@@ -164,7 +210,7 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 							<>
 								{header.heading && (
 									<div className="fm-st-head">
-										<h3>{header.heading}</h3>
+										<h3>{header.heading}{selectedCityObj ? " en " + selectedCityObj.shortName : ""}</h3>
 										{header.view_all_label && (
 											<a href={viewAllUrl} className="fm-st-link">
 												{header.view_all_label}{" "}
@@ -177,22 +223,20 @@ export default function StudiesCatalog({ promo = {}, header = {}, studies = [], 
 								<div className="fm-st-carousel">
 									{arrow(-1)}
 									<div ref={trackRef} className="fm-st-track">
-										{visible.length === 0 && (
+										{displayStudies.length === 0 && (
 											<p className="fm-st-empty">
 												No encontramos ese estudio aquí.{" "}
 												<a href={catalogUrl}>Ver catálogo completo</a>
 											</p>
 										)}
-										{visible.map((study, idx) => {
+										{displayStudies.map((study, idx) => {
 											const buyUrl = study.cta_url || catalogUrl;
 											const cartUrl = study.cart_url || buyUrl;
 											const badge = String(study.badge || "").trim();
 											const plainBadge = badge !== "" && !/^ahorra/i.test(badge);
 											return (
 												<article key={study.id ?? `${study.title}-${idx}`} className="fm-st-card">
-													{badge && (
-														<span className={plainBadge ? "fm-st-badge fm-st-badge-plain" : "fm-st-badge"}>{badge}</span>
-													)}
+													<div className="fm-st-card-top"><div className="fm-st-card-brand">{study.brandLogoUrl ? (<><LabBrandLogo brand={study.brand} logoUrl={study.brandLogoUrl} label={study.brandLabel || study.labBadge} color={study.brandColor} size="home" />{(study.brandLabel || study.labBadge) && (<span className="fm-st-card-brand-label">{study.brandLabel || study.labBadge}</span>)}</>) : study.labBadge ? (<span style={{ fontSize: 11.5, fontWeight: 600, color: "#1F1B4D", background: "#EDF5FB", padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>{study.labBadge}</span>) : null}</div>{badge && (<span className={plainBadge ? "fm-st-badge fm-st-badge-plain" : "fm-st-badge"}>{badge}</span>)}</div>
 													<h3 className="fm-st-card-title">{study.title}</h3>
 													<p className="fm-st-card-sub">{study.description}</p>
 													<div className="fm-st-prices">

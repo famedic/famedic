@@ -1,7 +1,9 @@
-import { Link } from "@inertiajs/react";
-import { useEffect, useState } from "react";
+import "../../../css/member-home.css";
+import { Link, router, usePage } from "@inertiajs/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { SmartLink } from "@/Components/Home/FramerHomeSections";
+import CityHeaderPill from "@/Components/Home/CityHeaderPill";
 
 export function FramerArrowIcon({ className = "" }) {
 	return (
@@ -25,22 +27,71 @@ export function FramerArrowIcon({ className = "" }) {
 	);
 }
 
+function getInitials(user) {
+	if (!user) return "FM";
+	const parts = String(user.full_name || user.name || "U").trim().split(/\s+/);
+	const first = parts[0]?.[0] || "U";
+	const second = parts[1]?.[0] || "";
+	return (first + second).toUpperCase();
+}
+
+function getShortName(user) {
+	if (!user) return "Mi Cuenta";
+	const first = String(user.name || user.full_name || "Mi Cuenta").trim().split(/\s+/)[0];
+	return first.length > 12 ? first.slice(0, 12) + "…" : first;
+}
+
 export default function SiteHeader({
 	header = {},
 	user = null,
 	variant = "floating",
 	activeMatch = null,
+	onCityChanged = null,
 }) {
+	const pageProps = usePage().props || {};
+	const userNavigation = Array.isArray(pageProps.userNavigation) ? pageProps.userNavigation : [];
+	const laboratoryCarts = pageProps.laboratoryCarts || {};
+	const onlinePharmacyCart = Array.isArray(pageProps.onlinePharmacyCart) ? pageProps.onlinePharmacyCart : [];
+	const inAppNotificationFeed = pageProps.inAppNotificationFeed || null;
+	const pendingPurchasesSummary = pageProps.pendingPurchasesSummary || { total: 0, items: 0 };
+
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+	const accountRef = useRef(null);
 
 	useEffect(() => {
-		if (!mobileMenuOpen) return undefined;
 		const onKey = (e) => {
-			if (e.key === "Escape") setMobileMenuOpen(false);
+			if (e.key === "Escape") {
+				setMobileMenuOpen(false);
+				setAccountMenuOpen(false);
+			}
+		};
+		const onClickOutside = (e) => {
+			if (accountRef.current && !accountRef.current.contains(e.target)) {
+				setAccountMenuOpen(false);
+			}
 		};
 		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [mobileMenuOpen]);
+		document.addEventListener("mousedown", onClickOutside);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			document.removeEventListener("mousedown", onClickOutside);
+		};
+	}, []);
+
+	const cartCount = useMemo(() => {
+		const labCount = Object.values(laboratoryCarts).reduce(
+			(sum, items) => sum + (Array.isArray(items) ? items.length : 0),
+			0
+		);
+		return labCount + onlinePharmacyCart.length;
+	}, [laboratoryCarts, onlinePharmacyCart]);
+
+	const unreadNotifications = useMemo(() => {
+		if (typeof inAppNotificationFeed?.unread_count === "number") return inAppNotificationFeed.unread_count;
+		if (typeof inAppNotificationFeed?.unreadCount === "number") return inAppNotificationFeed.unreadCount;
+		return Number(user?.unread_lab_notifications_count || 0);
+	}, [inAppNotificationFeed, user]);
 
 	const navLinks = Array.isArray(header.nav_links) ? header.nav_links : [];
 	const accountHref = user ? header.account_url || "/home" : header.login_url || "/login";
@@ -55,6 +106,7 @@ export default function SiteHeader({
 	};
 
 	const isBar = variant === "bar";
+	const cartHref = pendingPurchasesSummary?.total > 0 ? "/user/purchases" : "/user/purchases";
 
 	const navContent = (
 		<>
@@ -64,7 +116,7 @@ export default function SiteHeader({
 				data-framer-name="Navegación"
 				aria-label="Navegación principal"
 			>
-				<Link href={header.logo_url || "/"} className="fm-nav-logo">
+				<Link href={user ? "/home" : header.logo_url || "/"} className="fm-nav-logo">
 					<img
 						src={header.logo_image || "/images/home-redesign/logo-famedic.svg"}
 						alt={header.brand_name || "Famedic"}
@@ -90,27 +142,120 @@ export default function SiteHeader({
 				</div>
 
 				<div className="fm-nav-actions">
-					<SmartLink
-						href={accountHref}
-						className="fm-nav-login"
-						aria-label={accountLabel}
-					>
-						<span className="fm-nav-login-label">{accountLabel}</span>
-						<span className="fm-nav-login-icon" aria-hidden="true">
-							<svg viewBox="119.8 93.9 852.5 852.5" preserveAspectRatio="none" width="100%" height="100%">
-								<circle fill="#221754" cx="546.05" cy="520.15" r="426.17" />
-								<path
-									fill="#fff"
-									d="M550.57,511.59c45.03,0,81.67-36.63,81.67-81.67s-36.64-81.67-81.67-81.67-81.67,36.63-81.67,81.67,36.64,81.67,81.67,81.67ZM550.57,368.67c33.78,0,61.25,27.48,61.25,61.25s-27.48,61.25-61.25,61.25-61.25-27.48-61.25-61.25,27.48-61.25,61.25-61.25Z"
-								/>
-								<path
-									fill="#fff"
-									d="M632.29,671.48l-214.07.34c5.14-68.89,63.27-122.84,132.33-122.84,54.74,0,104.57,34.43,123.98,85.68,2.01,5.28,7.89,7.88,13.17,5.94,5.27-1.99,7.93-7.9,5.93-13.16-22.41-59.14-79.91-98.88-143.08-98.88-79.7,0-146.76,62.27-152.69,141.79-.39,5.44,1.57,10.89,5.35,14.97,3.9,4.19,9.38,6.58,15.03,6.58h214.04c5.64,0,10.21-4.57,10.21-10.21s-4.57-10.21-10.21-10.21Z"
-								/>
-								<circle fill="#fff" cx="673.09" cy="671.62" r="20.42" />
-							</svg>
-						</span>
-					</SmartLink>
+					<CityHeaderPill onCityChanged={onCityChanged} />
+
+					{user ? (
+						<>
+							<Link
+								href={cartHref}
+								className="fm-nav-icon-btn"
+								aria-label={cartCount > 0 ? `Compras pendientes (${cartCount})` : "Compras pendientes"}
+								title="Compras pendientes y carrito"
+							>
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<circle cx="9" cy="21" r="1" />
+									<circle cx="20" cy="21" r="1" />
+									<path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
+								</svg>
+								{cartCount > 0 && <span className="fm-nav-icon-badge">{cartCount}</span>}
+							</Link>
+
+							<Link
+								href="/laboratory-purchases"
+								className="fm-nav-icon-btn"
+								aria-label={unreadNotifications > 0 ? `Notificaciones (${unreadNotifications} sin leer)` : "Notificaciones y resultados"}
+								title="Notificaciones y resultados"
+							>
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+									<path d="M13.73 21a2 2 0 0 1-3.46 0" />
+								</svg>
+								{unreadNotifications > 0 && (
+									<span className="fm-nav-icon-badge">{unreadNotifications}</span>
+								)}
+							</Link>
+
+							<div className="fm-account-wrap" ref={accountRef}>
+								<button
+									type="button"
+									className="fm-account-pill"
+									aria-expanded={accountMenuOpen}
+									aria-haspopup="menu"
+									onClick={() => setAccountMenuOpen((v) => !v)}
+								>
+									<span className="fm-account-avatar">{getInitials(user)}</span>
+									<span className="fm-account-name">{getShortName(user)}</span>
+									<span className="fm-account-chev" aria-hidden="true">▾</span>
+								</button>
+
+								{accountMenuOpen && (
+									<div className="fm-account-dropdown" role="menu">
+										<div className="fm-account-dd-head">
+											<div className="fm-account-dd-name">{user.full_name || user.name}</div>
+											<div className="fm-account-dd-email">{user.email}</div>
+										</div>
+										<div className="fm-account-dd-list">
+											<Link
+												href="/home"
+												className={clsx("fm-account-dd-item", activeMatch === "/home" && "is-current")}
+												role="menuitem"
+												onClick={() => setAccountMenuOpen(false)}
+											>
+												Mi Inicio
+											</Link>
+											{userNavigation.map((item) => (
+												<Link
+													key={item.label}
+													href={item.url}
+													className={clsx("fm-account-dd-item", item.current && "is-current")}
+													role="menuitem"
+													onClick={() => setAccountMenuOpen(false)}
+												>
+													{item.label}
+												</Link>
+											))}
+										</div>
+										<div className="fm-account-dd-foot">
+											<button
+												type="button"
+												className="fm-account-dd-logout"
+												role="menuitem"
+												onClick={() => {
+													setAccountMenuOpen(false);
+													router.post("/logout");
+												}}
+											>
+												Cerrar sesión
+											</button>
+										</div>
+									</div>
+								)}
+							</div>
+						</>
+					) : (
+						<SmartLink
+							href={accountHref}
+							className="fm-nav-login"
+							aria-label={accountLabel}
+						>
+							<span className="fm-nav-login-label">{accountLabel}</span>
+							<span className="fm-nav-login-icon" aria-hidden="true">
+								<svg viewBox="119.8 93.9 852.5 852.5" preserveAspectRatio="none" width="100%" height="100%">
+									<circle fill="#221754" cx="546.05" cy="520.15" r="426.17" />
+									<path
+										fill="#fff"
+										d="M550.57,511.59c45.03,0,81.67-36.63,81.67-81.67s-36.64-81.67-81.67-81.67-81.67,36.63-81.67,81.67,36.64,81.67,81.67,81.67ZM550.57,368.67c33.78,0,61.25,27.48,61.25,61.25s-27.48,61.25-61.25,61.25-61.25-27.48-61.25-61.25,27.48-61.25,61.25-61.25Z"
+									/>
+									<path
+										fill="#fff"
+										d="M632.29,671.48l-214.07.34c5.14-68.89,63.27-122.84,132.33-122.84,54.74,0,104.57,34.43,123.98,85.68,2.01,5.28,7.89,7.88,13.17,5.94,5.27-1.99,7.93-7.9,5.93-13.16-22.41-59.14-79.91-98.88-143.08-98.88-79.7,0-146.76,62.27-152.69,141.79-.39,5.44,1.57,10.89,5.35,14.97,3.9,4.19,9.38,6.58,15.03,6.58h214.04c5.64,0,10.21-4.57,10.21-10.21s-4.57-10.21-10.21-10.21Z"
+									/>
+									<circle fill="#fff" cx="673.09" cy="671.62" r="20.42" />
+								</svg>
+							</span>
+						</SmartLink>
+					)}
+
 					<button
 						type="button"
 						className="fm-nav-toggle"
@@ -153,6 +298,15 @@ export default function SiteHeader({
 						role="dialog"
 						aria-label="Menú de navegación"
 					>
+						{user && (
+							<Link
+								href="/home"
+								className={clsx("fm-mobile-link", activeMatch === "/home" && "is-active")}
+								onClick={() => setMobileMenuOpen(false)}
+							>
+								Mi Inicio
+							</Link>
+						)}
 						{navLinks.map((item, idx) => {
 							const active = isLinkActive(item, idx);
 							return (
@@ -167,14 +321,45 @@ export default function SiteHeader({
 								</SmartLink>
 							);
 						})}
+						<SmartLink href="/paquetes" className="fm-mobile-link" onClick={() => setMobileMenuOpen(false)}>
+							Paquetes y Comparador
+						</SmartLink>
+						{user && userNavigation.length > 0 && (
+							<div className="fm-mobile-account-section">
+								<div className="fm-mobile-account-title">Mi cuenta</div>
+								{userNavigation.map((item) => (
+									<Link
+										key={item.label}
+										href={item.url}
+										className="fm-mobile-link fm-mobile-link--sub"
+										onClick={() => setMobileMenuOpen(false)}
+									>
+										{item.label}
+									</Link>
+								))}
+							</div>
+						)}
 						<div className="fm-mobile-menu-footer">
-							<SmartLink
-								href={accountHref}
-								className="fm-mobile-login"
-								onClick={() => setMobileMenuOpen(false)}
-							>
-								{accountLabel}
-							</SmartLink>
+							{user ? (
+								<button
+									type="button"
+									className="fm-mobile-logout"
+									onClick={() => {
+										setMobileMenuOpen(false);
+										router.post("/logout");
+									}}
+								>
+									Cerrar sesión
+								</button>
+							) : (
+								<SmartLink
+									href={accountHref}
+									className="fm-mobile-login"
+									onClick={() => setMobileMenuOpen(false)}
+								>
+									{accountLabel}
+								</SmartLink>
+							)}
 						</div>
 					</div>
 				</>

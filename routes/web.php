@@ -15,12 +15,18 @@ use App\Http\Controllers\SharedLaboratoryOrderController;
 use App\Http\Controllers\TermsOfServiceController;
 use App\Http\Controllers\UserPurchasesController;
 use App\Http\Controllers\VendorPaymentController;
+use App\Http\Controllers\CityPreferenceController;
+use App\Http\Controllers\PackagesController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\EnsureLabResultsOtpVerified;
 // use App\Http\Controllers\WebHook\GDAWebHookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', WelcomeController::class)->name('welcome');
+
+Route::get('/paquetes', [PackagesController::class, 'index'])->name('packages.index');
+Route::post('/ubicacion/ciudad', [CityPreferenceController::class, 'update'])->name('city.select');
+Route::post('/ubicacion/lista-espera', [CityPreferenceController::class, 'waitlist'])->middleware('throttle:15,1')->name('city.waitlist');
 
 Route::get('/c/{slug}', MarketingCampaignLinkController::class)
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')

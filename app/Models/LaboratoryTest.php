@@ -27,6 +27,11 @@ class LaboratoryTest extends Model
     {
         return [
             'requires_appointment' => 'boolean',
+        'fasting_hours' => 'integer',
+        'results_delivery_hours' => 'integer',
+        'home_sampling_available' => 'boolean',
+        'home_sampling_price_cents' => 'integer',
+        'is_featured_package' => 'boolean',
             'needs_gda_review' => 'boolean',
             'brand' => LaboratoryBrand::class,
             'feature_list' => 'array',

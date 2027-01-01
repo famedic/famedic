@@ -1,4 +1,6 @@
 import { Link } from "@inertiajs/react";
+import { useCity } from "@/Contexts/CityContext";
+import { PinIcon } from "@/Components/Home/CityHeaderPill";
 import { useLayoutEffect, useRef } from "react";
 
 const ICON = "/images/home-redesign/icons/";
@@ -57,13 +59,22 @@ function splitPackageTitle(title) {
 }
 
 export function PackagesSection({ header = {}, packages = [] }) {
+	const { selectedCity, selectedCityObj, openMobileSheet } = useCity();
+	const packagesHref = selectedCity ? "/paquetes?ciudad=" + encodeURIComponent(selectedCity) : "/paquetes";
 	return (
 		<section id="paquetes" className="fm2-section fm2-packages">
 			<div className="fm2-container fm2-packages-inner">
 				<div className="fm2-head-row">
-					<h2 className="fm2-h2-28">{header.heading || "Conoce nuestros paquetes"}</h2>
-					{header.view_all_label && (
-						<SmartLink href={header.view_all_url || "/laboratory-brand-selection"} className="fm2-link-arrow">
+					<div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+  <h2 className="fm2-h2-28">{header.heading || "Conoce nuestros paquetes"}</h2>
+  <span className="fm-city-status-pill" data-testid="packages-city-status">
+    <PinIcon size={14} />
+    {selectedCityObj ? (<>Mostrando precios para <strong>{selectedCityObj.shortName}</strong> ({selectedCityObj.storeCount} suc.) ·</>) : (<>Mostrando precios <strong>desde</strong> en todo México ·</>)}
+    <button type="button" className="fm-city-status-change" onClick={openMobileSheet}>{selectedCityObj ? "Cambiar" : "Elegir ciudad"}</button>
+  </span>
+</div>
+{header.view_all_label && (
+  <SmartLink href={packagesHref} className="fm2-link-arrow">
 							<span>{header.view_all_label}</span>
 							<LongArrow />
 						</SmartLink>

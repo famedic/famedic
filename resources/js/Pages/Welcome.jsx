@@ -4,6 +4,10 @@ import clsx from "clsx";
 import useTrackingEvents from "@/Hooks/useTrackingEvents";
 import Notification from "@/Components/Notification";
 import "../../css/home-redesign.css";
+import "../../css/city-packages.css";
+import { CityProvider } from "@/Contexts/CityContext";
+import { CityMobileSheet } from "@/Components/Home/CityHeaderPill";
+import CityFirstVisitBanner from "@/Components/Home/CityFirstVisitBanner";
 import CoverageMap from "@/Components/Home/CoverageMap";
 import SiteHeader from "@/Components/Home/SiteHeader";
 import StudiesCatalog from "@/Components/Home/StudiesCatalog";
@@ -134,7 +138,7 @@ const defaultHeroSlides = [
 	},
 ];
 
-export default function Welcome({ homeContent }) {
+export default function Welcome({ homeContent, cityPackages = [] }) {
 	useTrackingEvents();
 
 	const { auth } = usePage().props;
@@ -288,6 +292,7 @@ export default function Welcome({ homeContent }) {
 	const sectionOn = (key) => sections[key]?.is_active !== false;
 
 	return (
+		<CityProvider>
 		<div className="fm-home-root min-h-screen overflow-x-hidden">
 			<Head title="Famedic — La salud de tu familia, en un solo lugar" />
 			<Notification />
@@ -395,6 +400,8 @@ export default function Welcome({ homeContent }) {
 				)}
 			</div>
 
+			<CityFirstVisitBanner />
+
 			{/* DESCUENTOS REALES / CATEGORÍAS / BUSCADOR / LOS MÁS BUSCADOS */}
 			{(sectionOn("promo_search") || (sectionOn("most_searched_header") && studies.length > 0)) && (
 				<StudiesCatalog
@@ -403,6 +410,7 @@ export default function Welcome({ homeContent }) {
 					studies={studies}
 					showTop={sectionOn("promo_search")}
 					showList={sectionOn("most_searched_header") && studies.length > 0}
+					cityPackages={cityPackages}
 				/>
 			)}
 
@@ -413,7 +421,7 @@ export default function Welcome({ homeContent }) {
 			<FramerScale className="fm2-lower">
 				{/* CONOCE NUESTROS PAQUETES */}
 				{sectionOn("packages_header") && packages.length > 0 && (
-					<PackagesSection header={packagesHeader} packages={packages} />
+					<PackagesSection header={packagesHeader} packages={packages} cityPackages={cityPackages} />
 				)}
 
 				{/* SALUD A TU ALCANCE */}
@@ -460,6 +468,8 @@ export default function Welcome({ homeContent }) {
 				)}
 			</FramerScale>
 
+		<CityMobileSheet />
 		</div>
+		</CityProvider>
 	);
 }

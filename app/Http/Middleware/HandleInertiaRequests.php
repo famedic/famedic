@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\LaboratoryBrand;
 use App\Models\BlogComment;
+use App\Services\CityCoverageService;
 use App\Services\NotificationService;
 use App\Services\Tracking\Tracking;
 use App\Services\UserPurchases\PendingPurchasesQuery;
@@ -52,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'appEnvLabel' => AppEnvironmentLabel::current(),
                 'showAppEnvBadge' => AppEnvironmentLabel::shouldShowBadge(),
                 'laboratoryBrands' => LaboratoryBrand::brandsData(),
+            'cityContext' => fn () => app(CityCoverageService::class)->getSharedPayload($request),
             ];
         }
 
@@ -159,6 +161,7 @@ class HandleInertiaRequests extends Middleware
             },
             ...($request->user() ? ['laboratoryCarts' => $this->getLaboratoryCarts()] : []),
             'laboratoryBrands' => LaboratoryBrand::brandsData(),
+            'cityContext' => fn () => app(CityCoverageService::class)->getSharedPayload($request),
             'taxRegimes' => fn () => config('taxregimes.regimes'),
             ...($request->user() ? ['onlinePharmacyCart' => $this->getOnlinePharmacyCart()] : []),
             'inAppNotificationFeed' => fn () => $this->getInAppNotificationFeed($request),

@@ -156,7 +156,7 @@ de México",
                 'content' => [
                     'heading' => 'Conoce nuestros paquetes',
                     'view_all_label' => 'Ver todos',
-                    'view_all_url' => '/laboratory-brand-selection',
+                    'view_all_url' => '/paquetes',
                 ],
             ],
             'health_reach' => [

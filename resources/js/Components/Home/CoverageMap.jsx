@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCity } from "@/Contexts/CityContext";
 import {
 	MEXICO_BASE_PATH,
 	MEXICO_MAP_VIEWBOX,
@@ -140,6 +141,7 @@ function normalizeCity(raw, idx) {
 }
 
 export default function CoverageMap({ coverage = {} }) {
+	const { selectedCity, selectedCityObj, selectCity, clearCity } = useCity();
 	const [selectedKey, setSelectedKey] = useState("ALL");
 	const mapRef = useRef(null);
 
@@ -152,6 +154,17 @@ export default function CoverageMap({ coverage = {} }) {
 			.sort((a, b) => a.sort_order - b.sort_order);
 	}, [coverage.cities]);
 
+	useEffect(() => {
+	  if (!selectedCity) { setSelectedKey("ALL"); return; }
+	  const targetKey = selectedCityObj?.mapKey || selectedCity;
+	  const match = cities.find((c) => c.key === targetKey || c.key === selectedCity || slugifyCity(c.name) === targetKey);
+	  if (match) setSelectedKey(match.key);
+	}, [selectedCity, selectedCityObj, cities]);
+	const handleMapCitySelect = (key) => {
+	  setSelectedKey(key);
+	  if (key === "ALL") { clearCity(); }
+	  else { const slugMap = { cdmx: "cdmx", monterrey: "monterrey", chihuahua: "chihuahua", queretaro: "queretaro", estado_de_mexico: "edomex", edomex: "edomex" }; selectCity(slugMap[key] || key); }
+	};
 	const activeCity = useMemo(() => {
 		if (selectedKey === "ALL") return null;
 		return cities.find((c) => c.key === selectedKey) || null;
@@ -352,7 +365,7 @@ export default function CoverageMap({ coverage = {} }) {
 						<button
 							type="button"
 							aria-pressed={isAll}
-							onClick={() => setSelectedKey("ALL")}
+							onClick={() => handleMapCitySelect("ALL")}
 							style={{
 								display: "inline-flex",
 								alignItems: "center",
@@ -381,7 +394,7 @@ export default function CoverageMap({ coverage = {} }) {
 									key={city.key}
 									type="button"
 									aria-pressed={selected}
-									onClick={() => setSelectedKey(city.key)}
+									onClick={() => handleMapCitySelect(city.key)}
 									style={{
 										display: "inline-flex",
 										alignItems: "center",
@@ -511,7 +524,7 @@ export default function CoverageMap({ coverage = {} }) {
 									type="button"
 									data-cov-card=""
 									aria-label={`Ver cobertura en ${city.name}`}
-									onClick={() => setSelectedKey(city.key)}
+									onClick={() => handleMapCitySelect(city.key)}
 									style={{
 										position: "absolute",
 										left: `${cardLeft}%`,
