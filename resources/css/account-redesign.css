@@ -1,0 +1,496 @@
+/* Mi cuenta — Centro de configuración (tema claro, Poppins) */
+.fm-account-page {
+  color-scheme: light;
+  background: #f2f7fb;
+  font-family: "Poppins", system-ui, sans-serif;
+  color: #1f1b4d;
+}
+
+.fm-acct-wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.fm-acct-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.fm-acct-side {
+  position: sticky;
+  top: 96px;
+  background: #ffffff;
+  border: 1px solid #e3eaf2;
+  border-radius: 24px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fm-acct-side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fm-acct-side-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b8aa0;
+  padding: 0 10px 6px;
+}
+
+.fm-acct-side-link {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+  text-decoration: none;
+}
+
+.fm-acct-side-link:hover {
+  background: #f2f7fb;
+  color: #1f1b4d;
+}
+
+.fm-acct-side-link.is-current {
+  background: #1f1b4d;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fm-acct-side-sub {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 2px 14px;
+  padding-left: 10px;
+  border-left: 2px solid #e3eaf2;
+}
+
+.fm-acct-side-sublink {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: #52627a;
+  cursor: pointer;
+}
+
+.fm-acct-side-sublink:hover,
+.fm-acct-side-sublink.is-current {
+  color: #1f1b4d;
+  background: #dceef9;
+}
+
+.fm-acct-side-logout {
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: 999px;
+  border: 1px solid #e3eaf2;
+  background: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f1b4d;
+  cursor: pointer;
+}
+
+.fm-acct-side-logout:hover {
+  background: #f2f7fb;
+}
+
+.fm-acct-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.fm-acct-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  background: #1f1b4d;
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 26px 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.fm-acct-profile::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -90px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: rgba(42, 155, 216, 0.25);
+  pointer-events: none;
+}
+
+.fm-acct-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #c4ec12;
+  color: #1f1b4d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.fm-acct-profile-info {
+  min-width: 0;
+}
+
+.fm-acct-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c4ec12;
+}
+
+.fm-acct-name {
+  margin: 2px 0 4px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.fm-acct-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.fm-acct-meta span {
+  overflow-wrap: anywhere;
+}
+
+.fm-acct-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fm-acct-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fm-acct-pill.is-ok {
+  background: #c4ec12;
+  color: #1f1b4d;
+}
+
+.fm-acct-pill.is-warn {
+  background: #fde68a;
+  color: #78350f;
+}
+
+.fm-acct-complete {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #ffffff;
+  color: #1f1b4d;
+  border-radius: 20px;
+  padding: 12px 16px 12px 12px;
+}
+
+.fm-acct-ring {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex: none;
+}
+
+.fm-acct-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fm-acct-complete-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: #52627a;
+}
+
+.fm-acct-complete-text strong {
+  font-size: 14px;
+  color: #1f1b4d;
+}
+
+.fm-acct-complete-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1d7fb5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fm-acct-section {
+  background: #ffffff;
+  border: 1px solid #e3eaf2;
+  border-radius: 24px;
+  padding: 24px;
+  scroll-margin-top: 96px;
+}
+
+.fm-acct-section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f1b4d;
+}
+
+.fm-acct-section-head p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: #52627a;
+}
+
+.fm-acct-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f2f7fb;
+  border: 1px solid #e3eaf2;
+}
+
+.fm-acct-tab {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.fm-acct-tab-label {
+  display: block;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #52627a;
+}
+
+.fm-acct-tab-label:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.fm-acct-tab-label.is-selected {
+  background: #1f1b4d;
+  color: #ffffff;
+}
+
+.fm-acct-panels {
+  margin-top: 8px;
+}
+
+.fm-acct-panel {
+  padding-top: 8px;
+}
+
+.fm-acct-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.fm-acct-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid #e3eaf2;
+  background: #f8fbfe;
+  text-decoration: none;
+  color: #1f1b4d;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.fm-acct-card:hover {
+  border-color: #2a9bd8;
+  background: #ffffff;
+}
+
+.fm-acct-card.is-attention {
+  border-color: #c4ec12;
+  background: #f7fde0;
+}
+
+.fm-acct-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fm-acct-card-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fm-acct-card-text span {
+  font-size: 12.5px;
+  color: #52627a;
+}
+
+.fm-acct-chev {
+  flex: none;
+  color: #7b8aa0;
+}
+
+/* Formularios existentes (Catalyst) siempre en claro dentro de Mi cuenta */
+.fm-account-page .fm-acct-panel input,
+.fm-account-page .fm-acct-panel select {
+  color-scheme: light;
+}
+
+@media (max-width: 1023px) {
+  .fm-acct-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fm-acct-side {
+    display: none;
+  }
+  .fm-acct-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .fm-acct-wrap {
+    padding: 16px 14px 96px;
+  }
+  .fm-acct-profile {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 20px 16px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+  .fm-acct-avatar {
+    width: 56px;
+    height: 56px;
+    font-size: 19px;
+  }
+  .fm-acct-name {
+    font-size: 20px;
+  }
+  .fm-acct-complete {
+    grid-column: 1 / -1;
+  }
+  .fm-acct-section {
+    padding: 18px 14px;
+    border-radius: 20px;
+  }
+  .fm-acct-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .fm-acct-tabs {
+    border-radius: 16px;
+    overflow-x: visible;
+  }
+  .fm-acct-tab {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .fm-acct-tab-label {
+    padding: 8px 4px;
+    font-size: 12px;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .fm-account-page .fm-acct-panel .\[--btn-bg\:theme\(colors\.famedic\.dark\)\] {
+    --btn-bg: #26214e !important;
+    --btn-hover-overlay: #ffffff !important;
+    color: #ffffff !important;
+  }
+  .fm-account-page .fm-acct-panel .dark\:text-white:not([class*="--btn-bg"]) {
+    color: #1f1b4d !important;
+  }
+  .fm-account-page .fm-acct-panel .dark\:border-white\/15 {
+    border-color: #d5dee8 !important;
+  }
+  .fm-account-page,
+  .fm-account-page .fm-acct-panel,
+  .fm-account-page .fm-acct-section {
+    color-scheme: light;
+    background-color: #ffffff;
+    color: #1f1b4d;
+  }
+  .fm-account-page {
+    background-color: #f2f7fb;
+  }
+  .fm-account-page .fm-acct-panel [class*="dark:text-white"],
+  .fm-account-page .fm-acct-panel [class*="dark:text-zinc"],
+  .fm-account-page .fm-acct-panel label,
+  .fm-account-page .fm-acct-panel h2,
+  .fm-account-page .fm-acct-panel h3 {
+    color: #1f1b4d !important;
+  }
+  .fm-account-page .fm-acct-panel p {
+    color: #52627a !important;
+  }
+  .fm-account-page .fm-acct-panel input,
+  .fm-account-page .fm-acct-panel select,
+  .fm-account-page .fm-acct-panel button[aria-haspopup="listbox"] {
+    background-color: #ffffff !important;
+    color: #1f1b4d !important;
+    border-color: #d5dee8 !important;
+  }
+}

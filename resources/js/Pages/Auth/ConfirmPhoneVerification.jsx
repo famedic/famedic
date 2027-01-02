@@ -9,7 +9,7 @@ import { useForm } from "@inertiajs/react";
 import { Heading } from "@/Components/Catalyst/heading";
 import { Text, TextLink } from "@/Components/Catalyst/text";
 import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/16/solid";
-import { Input } from "@/Components/Catalyst/input";
+import OtpCodeInput from "@/Components/Auth/OtpCodeInput";
 import { Label, ErrorMessage, Field } from "@/Components/Catalyst/fieldset";
 
 export default function ConfirmPhoneVerification({ auth }) {
@@ -27,10 +27,10 @@ export default function ConfirmPhoneVerification({ auth }) {
 
 	return (
 		<AuthLayout
-			title="Ingrese el código"
+			title="Ingresa el código"
 			header={
 				<>
-					<Heading>Ingrese el código</Heading>
+					<Heading>Ingresa el código</Heading>
 
 					<Text>Hemos enviado un código a tu teléfono.</Text>
 					<Badge color="sky">
@@ -50,13 +50,12 @@ export default function ConfirmPhoneVerification({ auth }) {
 		>
 			<form className="space-y-6" onSubmit={submit}>
 				<Field>
-					<Input
+					<OtpCodeInput
 						dusk="code"
-						required
 						value={data.code}
-						onChange={(e) => setData("code", e.target.value)}
-						type="text"
-						autoComplete="one-time-code"
+						onChange={(value) => setData("code", value)}
+						length={6}
+						invalid={Boolean(errors.code)}
 					/>
 					{errors.code && <ErrorMessage>{errors.code}</ErrorMessage>}
 				</Field>

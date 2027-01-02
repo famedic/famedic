@@ -6,6 +6,9 @@ import { Input } from "@/Components/Catalyst/input";
 import { Heading } from "@/Components/Catalyst/heading";
 import { Text } from "@/Components/Catalyst/text";
 import { ArrowPathIcon } from "@heroicons/react/16/solid";
+import { EyeIcon, EyeSlashIcon } from "@heroicons/react/20/solid";
+import { useState } from "react";
+import PasswordStrengthMeter from "@/Components/Auth/PasswordStrengthMeter";
 
 export default function ResetPassword({ token, email }) {
 	const { data, setData, post, processing, errors, reset } = useForm({
@@ -14,6 +17,9 @@ export default function ResetPassword({ token, email }) {
 		password: "",
 		password_confirmation: "",
 	});
+
+	const [showPassword, setShowPassword] = useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
 	const submit = (e) => {
 		e.preventDefault();
@@ -57,14 +63,26 @@ export default function ResetPassword({ token, email }) {
 
 				<Field>
 					<Label>Nueva contraseña</Label>
-					<Input
-						dusk="password"
-						required
-						type="password"
-						value={data.password}
-						autoComplete="new-password"
-						onChange={(e) => setData("password", e.target.value)}
-					/>
+					<div className="relative">
+						<Input
+							dusk="password"
+							required
+							type={showPassword ? "text" : "password"}
+							value={data.password}
+							autoComplete="new-password"
+							onChange={(e) => setData("password", e.target.value)}
+							className="pr-10"
+						/>
+						<button
+							type="button"
+							className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+							onClick={() => setShowPassword(!showPassword)}
+							aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+						>
+							{showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+						</button>
+					</div>
+					<PasswordStrengthMeter password={data.password} />
 					{errors.password && (
 						<ErrorMessage>{errors.password}</ErrorMessage>
 					)}
@@ -72,16 +90,27 @@ export default function ResetPassword({ token, email }) {
 
 				<Field>
 					<Label>Confirma la nueva contraseña</Label>
+					<div className="relative">
 					<Input
 						dusk="passwordConfirmation"
 						required
-						type="password"
+						type={showConfirmPassword ? "text" : "password"}
 						value={data.password_confirmation}
 						autoComplete="new-password"
 						onChange={(e) =>
 							setData("password_confirmation", e.target.value)
 						}
+						className="pr-10"
 					/>
+					<button
+						type="button"
+						className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+						onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+						aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+					>
+						{showConfirmPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+					</button>
+					</div>
 					{errors.password_confirmation && (
 						<ErrorMessage>
 							{errors.password_confirmation}

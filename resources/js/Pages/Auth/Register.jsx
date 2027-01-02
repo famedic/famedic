@@ -8,7 +8,8 @@ import { Heading } from "@/Components/Catalyst/heading";
 import { Text, TextLink } from "@/Components/Catalyst/text";
 import OdessaLinkingMessage from "@/Components/Auth/OdessaLinkingMessage";
 import { ArrowPathIcon } from "@heroicons/react/16/solid";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import PasswordStrengthMeter from "@/Components/Auth/PasswordStrengthMeter";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/20/solid";
 
 // Componentes personalizados
@@ -17,6 +18,36 @@ import StateSelect from "@/Components/StateSelect";
 import TermsAgreement from "@/Components/TermsAgreement";
 import InvitationBanner from "@/Components/InvitationBanner";
 import DebugInfo from "@/Components/DebugInfo";
+
+
+const REGISTER_STEPS = [
+    { id: 1, label: "Tus datos", fields: ["name", "paternal_lastname", "maternal_lastname", "birth_date", "gender", "state"] },
+    { id: 2, label: "Contacto", fields: ["email", "phone", "phone_country"] },
+    { id: 3, label: "Acceso", fields: ["password", "password_confirmation", "g_recaptcha_response"] },
+];
+
+function RegisterStepper({ step }) {
+    return (
+        <div className="fm-auth-steps" aria-label={"Paso " + step + " de 3"}>
+            {REGISTER_STEPS.map((item) => (
+                <div
+                    key={item.id}
+                    className={
+                        "fm-auth-step" +
+                        (item.id < step ? " is-done" : item.id === step ? " is-active" : "")
+                    }
+                    aria-current={item.id === step ? "step" : undefined}
+                >
+                    <div className="fm-auth-step-bar" />
+                    <div className="fm-auth-step-label">
+                        <span className="fm-auth-step-num">{item.id < step ? "✓" : item.id}</span>
+                        {item.label}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export default function Register({
     genders = [],
@@ -47,6 +78,48 @@ export default function Register({
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [step, setStep] = useState(1);
+    const formRef = useRef(null);
+    const paneRefs = useRef({});
+
+    // Si el servidor devuelve errores, ir al paso que contiene el primer campo con error
+    useEffect(() => {
+        const keys = Object.keys(errors || {});
+        if (keys.length === 0) return;
+        const target = REGISTER_STEPS.find((item) => item.fields.some((f) => keys.includes(f)));
+        if (target) setStep(target.id);
+    }, [errors]);
+
+    const validateStep = (stepId) => {
+        const pane = paneRefs.current[stepId];
+        if (!pane) return true;
+        const controls = pane.querySelectorAll("input, select, textarea");
+        for (const control of controls) {
+            if (typeof control.checkValidity === "function" && !control.checkValidity()) {
+                control.reportValidity();
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const goNext = () => {
+        if (!validateStep(step)) return;
+        setStep((current) => Math.min(3, current + 1));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const goBack = () => {
+        setStep((current) => Math.max(1, current - 1));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const handleFormKeyDown = (e) => {
+        if (e.key === "Enter" && step < 3 && e.target && e.target.tagName === "INPUT") {
+            e.preventDefault();
+            goNext();
+        }
+    };
 
     // Clave de reCAPTCHA
     const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY ||
@@ -86,6 +159,11 @@ export default function Register({
 
     const submit = (e) => {
         e.preventDefault();
+
+        if (step < 3) {
+            goNext();
+            return;
+        }
 
         // Verificar reCAPTCHA
         let currentToken = data.g_recaptcha_response;
@@ -133,6 +211,12 @@ export default function Register({
     return (
         <AuthLayout
             showOdessaLogo={!!odessaToken}
+            wide
+            brandTitle={
+                <>
+                    Únete a Famedic y <em>ahorra en tus estudios.</em>
+                </>
+            }
             title="Regístrate"
             header={
                 <>
@@ -156,7 +240,9 @@ export default function Register({
         >
             <InvitationBanner inviter={inviter} />
 
-            <form className="space-y-6" onSubmit={submit}>
+            <RegisterStepper step={step} />
+
+            <form ref={formRef} className="space-y-6" onSubmit={submit} onKeyDown={handleFormKeyDown} noValidate={false}>
                 {/* Debug info solo en desarrollo */}
                 <DebugInfo
                     recaptchaLoaded={recaptchaLoaded}
@@ -166,7 +252,16 @@ export default function Register({
                     onReloadRecaptcha={reloadRecaptcha}
                 />
 
-                {/* Campos del formulario */}
+                {/* Paso 1: Tus datos */}
+                <div
+                    className="fm-auth-step-pane space-y-6"
+                    hidden={step !== 1}
+                    ref={(el) => (paneRefs.current[1] = el)}
+                >
+                <div>
+                    <div className="fm-auth-step-title">Cuéntanos sobre ti</div>
+                    <p className="fm-auth-step-sub">Usamos estos datos en tus órdenes de laboratorio y resultados.</p>
+                </div>
                 <Field>
                     <Label>
                         Nombre completo <span className="text-red-500">*</span>
@@ -223,60 +318,6 @@ export default function Register({
                         )}
                     </Field>
                 </div>
-
-                <Field>
-                    <Label>
-                        Correo electrónico <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                        dusk="email"
-                        required
-                        type="email"
-                        value={data.email}
-                        autoComplete="email"
-                        onChange={(e) => setData("email", e.target.value)}
-                        placeholder="ejemplo@correo.com"
-                        className="w-full"
-                    />
-                    {errors.email && <ErrorMessage>{errors.email}</ErrorMessage>}
-                </Field>
-
-                <Field>
-                    <Label>
-                        Teléfono celular <span className="text-red-500">*</span>
-                    </Label>
-                    <div className="flex gap-3">
-                        <div className="w-40 flex-shrink-0">
-                            <select
-                                name="phone_country"
-                                value="MX"
-                                disabled
-                                className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                            >
-                                <option value="MX">+52 México</option>
-                            </select>
-                        </div>
-
-                        <div className="flex-1">
-                            <Input
-                                dusk="phone"
-                                name="phone"
-                                required
-                                type="tel"
-                                value={data.phone}
-                                onChange={handlePhoneChange}
-                                autoComplete="tel-national"
-                                placeholder="XXX XXX XXXX"
-                                className="w-full"
-                                maxLength="14"
-                            />
-                        </div>
-                    </div>
-                    <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        Solo números mexicanos (10 dígitos)
-                    </Text>
-                    {errors.phone && <ErrorMessage>{errors.phone}</ErrorMessage>}
-                </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
@@ -337,6 +378,97 @@ export default function Register({
                     backendStates={safeStates}
                 />
 
+                <div className="fm-auth-step-actions">
+                    <button type="button" className="fm-auth-pill fm-auth-pill-navy" onClick={goNext}>
+                        Continuar →
+                    </button>
+                </div>
+                </div>
+
+                {/* Paso 2: Contacto */}
+                <div
+                    className="fm-auth-step-pane space-y-6"
+                    hidden={step !== 2}
+                    ref={(el) => (paneRefs.current[2] = el)}
+                >
+                <div>
+                    <div className="fm-auth-step-title">¿Cómo te contactamos?</div>
+                    <p className="fm-auth-step-sub">Para enviarte resultados, avisos de tus pedidos y recuperar tu acceso.</p>
+                </div>
+                <Field>
+                    <Label>
+                        Correo electrónico <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                        dusk="email"
+                        required
+                        type="email"
+                        value={data.email}
+                        autoComplete="email"
+                        onChange={(e) => setData("email", e.target.value)}
+                        placeholder="ejemplo@correo.com"
+                        className="w-full"
+                    />
+                    {errors.email && <ErrorMessage>{errors.email}</ErrorMessage>}
+                </Field>
+
+                <Field>
+                    <Label>
+                        Teléfono celular <span className="text-red-500">*</span>
+                    </Label>
+                    <div className="flex gap-3">
+                        <div className="w-40 flex-shrink-0">
+                            <select
+                                name="phone_country"
+                                value="MX"
+                                disabled
+                                className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                            >
+                                <option value="MX">+52 México</option>
+                            </select>
+                        </div>
+
+                        <div className="flex-1">
+                            <Input
+                                dusk="phone"
+                                name="phone"
+                                required
+                                type="tel"
+                                value={data.phone}
+                                onChange={handlePhoneChange}
+                                autoComplete="tel-national"
+                                placeholder="XXX XXX XXXX"
+                                className="w-full"
+                                maxLength="14"
+                            />
+                        </div>
+                    </div>
+                    <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        Solo números mexicanos (10 dígitos)
+                    </Text>
+                    {errors.phone && <ErrorMessage>{errors.phone}</ErrorMessage>}
+                </Field>
+
+                <div className="fm-auth-step-actions">
+                    <button type="button" className="fm-auth-pill fm-auth-pill-outline fm-auth-back-btn" onClick={goBack}>
+                        ← Atrás
+                    </button>
+                    <button type="button" className="fm-auth-pill fm-auth-pill-navy" onClick={goNext}>
+                        Continuar →
+                    </button>
+                </div>
+                </div>
+
+                {/* Paso 3: Acceso */}
+                <div
+                    className="fm-auth-step-pane space-y-6"
+                    hidden={step !== 3}
+                    ref={(el) => (paneRefs.current[3] = el)}
+                >
+                <div>
+                    <div className="fm-auth-step-title">Protege tu cuenta</div>
+                    <p className="fm-auth-step-sub">Elige una contraseña segura que no uses en otros sitios.</p>
+                </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
                         <Label>
@@ -365,6 +497,7 @@ export default function Register({
                         <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                             Mínimo 8 caracteres
                         </Text>
+                        <PasswordStrengthMeter password={data.password} />
                         {errors.password && <ErrorMessage>{errors.password}</ErrorMessage>}
                     </Field>
 
@@ -437,6 +570,10 @@ export default function Register({
                 {/* Componente TermsAgreement */}
                 <TermsAgreement />
 
+                <div className="fm-auth-step-actions">
+                <button type="button" className="fm-auth-pill fm-auth-pill-outline fm-auth-back-btn" onClick={goBack}>
+                    ← Atrás
+                </button>
                 <Button
                     dusk="register"
                     className="w-full py-3 text-base font-semibold"
@@ -452,6 +589,8 @@ export default function Register({
                         "Crear mi cuenta"
                     )}
                 </Button>
+                </div>
+                </div>
 
                 <Text className="text-center">
                     ¿Ya tienes una cuenta?{" "}
