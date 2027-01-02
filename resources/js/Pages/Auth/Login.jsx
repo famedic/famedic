@@ -37,9 +37,9 @@ export default function Login() {
 					<Heading>Inicia sesión en tu cuenta</Heading>
 
 					<Text>
-						¿Aun no eres miembro?{" "}
+						¿Aún no eres miembro?{" "}
 						<TextLink href={route("register")}>
-							Registrate aquí
+							Regístrate aquí
 						</TextLink>
 					</Text>
 				</>

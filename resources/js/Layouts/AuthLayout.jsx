@@ -1,165 +1,231 @@
-import ApplicationLogo from "@/Components/ApplicationLogo";
-import { Head } from "@inertiajs/react";
-import { Heading } from "@/Components/Catalyst/heading";
+import { Head, Link } from "@inertiajs/react";
 import Notification from "@/Components/Notification";
 import OdessaLogo from "@/Components/OdessaLogo";
 import { LinkIcon } from "@heroicons/react/20/solid";
-import { Button } from "@/Components/Catalyst/button";
 import useTrackingEvents from "@/Hooks/useTrackingEvents";
 import AppLayout from "@/Layouts/AppLayout";
 import EnvironmentIndicator from "@/Components/EnvironmentBanner";
+import "../../css/auth-redesign.css";
+
+const BENEFITS = [
+	"Consultas médicas 24/7 para toda tu familia",
+	"Estudios de laboratorio e imagen con descuento de hasta 60%",
+	"Accede a tus resultados clínicos",
+	"Solicita la factura de tus servicios",
+	"Recibe asesoría psicológica, nutricional y legal",
+];
+
+const LAB_LOGOS = [
+	{ src: "/images/gda/trimmed/GDA-AZTECA.png", alt: "Laboratorio Azteca" },
+	{ src: "/images/gda/trimmed/GDA-JENNER.png", alt: "Jenner" },
+	{ src: "/images/gda/trimmed/GDA-LIACSA.png", alt: "Liacsa" },
+	{ src: "/images/gda/trimmed/GDA-OLAB.png", alt: "Olab" },
+	{ src: "/images/gda/trimmed/GDA-SWISSLAB.png", alt: "Swisslab" },
+];
+
+function CheckIcon() {
+	return (
+		<svg
+			width="13"
+			height="13"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="#D3F73C"
+			strokeWidth="3.2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden="true"
+		>
+			<path d="M20 6 9 17l-5-5" />
+		</svg>
+	);
+}
+
+function MexicoFlag() {
+	return (
+		<span className="fm-auth-flag" aria-hidden="true">
+			<i />
+			<i />
+			<i />
+		</span>
+	);
+}
+
+function BrandLogo({ showOdessaLogo }) {
+	return (
+		<Link href={route("welcome")} className="fm-auth-logo">
+			{showOdessaLogo && (
+				<>
+					<OdessaLogo className="h-9 w-auto" />
+					<LinkIcon className="h-5 w-5 text-white/70" />
+				</>
+			)}
+			<img
+				src="/images/home-redesign/logo-famedic.svg"
+				alt="Famedic"
+				width={146}
+				height={50}
+				className="fm-auth-logo-img"
+			/>
+			<EnvironmentIndicator />
+		</Link>
+	);
+}
+
+function SupportFooter() {
+	return (
+		<div className="fm-auth-support">
+			<p>
+				¿Problemas técnicos? Contacta a{" "}
+				<a href="mailto:contacto@famedic.com.mx">
+					contacto@famedic.com.mx
+				</a>
+			</p>
+			<p>© {new Date().getFullYear()} Famedic. Todos los derechos reservados.</p>
+		</div>
+	);
+}
+
+function AssistanceLine() {
+	return (
+		<div className="fm-auth-assist">
+			<span>
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+					<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+				</svg>
+				Asistencia al: <a href="tel:8128601893">81 2860 1893</a>
+			</span>
+			<span>
+				<MexicoFlag /> Cobertura en todo México
+			</span>
+		</div>
+	);
+}
 
 export default function AuthLayout({
 	title,
 	header,
 	children,
 	showOdessaLogo = false,
+	brandTitle = (
+		<>
+			La salud de tu familia, <em>en un solo lugar.</em>
+		</>
+	),
+	wide = false,
 }) {
 	useTrackingEvents();
 
 	return (
 		<AppLayout>
-			<Head title={title} />			
+			<Head title={title} />
 
-			<div className="min-h-screen bg-gradient-to-b from-white to-blue-50 dark:from-slate-950 dark:to-slate-900">
-				<div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-					{/* Header con logo */}
-					<div className="mb-8 sm:mb-10 text-center">
-						<div className="inline-flex items-center gap-2">
-							<Button
-								plain
-								href={route("welcome")}
-								className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity"
-							>
-								{showOdessaLogo && (
-									<>
-										<OdessaLogo className="h-10 w-auto sm:h-12" />
-										<LinkIcon className="h-6 w-6 sm:h-7 sm:w-7 text-blue-500" />
-									</>
-								)}
-								<ApplicationLogo className="h-10 w-auto sm:h-12" />
-								<Heading className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
-									Famedic
-								</Heading>
-							</Button>
-							<EnvironmentIndicator />
+			<div className="fm-auth-root">
+				<div className="fm-auth-split">
+					{/* Panel de marca (escritorio) */}
+					<aside className="fm-auth-brand">
+						<span className="fm-auth-blob fm-auth-blob-a" aria-hidden="true" />
+						<span className="fm-auth-blob fm-auth-blob-b" aria-hidden="true" />
+
+						<div className="fm-auth-brand-top">
+							<BrandLogo showOdessaLogo={showOdessaLogo} />
+							<span className="fm-auth-tagline">Salud y tecnología a bajo costo</span>
 						</div>
-						<p className="mt-2 sm:mt-3 text-sm text-gray-600 dark:text-gray-400 sm:text-lg">
-							Salud y tecnología a bajo costo • Cobertura nacional
+
+						<h2 className="fm-auth-brand-title">{brandTitle}</h2>
+						<p className="fm-auth-brand-sub">
+							Compra estudios con descuento, consulta resultados y gestiona la salud de tu familia desde una sola cuenta.
 						</p>
-					</div>
 
-					{/* Contenedor principal */}
-					<div className="mx-auto max-w-4xl">
-						<div className="overflow-hidden rounded-2xl shadow-2xl">
-							<div className="grid md:grid-cols-5">
-								{/* Panel informativo */}
-								<div className="bg-gradient-to-br from-blue-600 to-blue-800 p-6 text-white sm:p-8 md:col-span-2">
-									<div className="flex h-full flex-col justify-between">
-										<div>
-											<h3 className="mb-4 text-xl font-bold sm:mb-6 sm:text-2xl">
-												Beneficios de tu cuenta
-											</h3>
-											<ul className="space-y-3 sm:space-y-4">
-												<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Consultas médicas 24/7 para toda tu familia</span>
-												</li>
-												<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Estudios de laboratorio e imagen con descuento de hasta 60%</span>
-												</li>
-												{/*<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Solicita tus medicamentos directo a tu(s) domicilio(s)</span>
-												</li>*/}
-												<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Accede a tus resultados clínicos</span>
-												</li>
-												<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Solicita la factura de tus servicios</span>
-												</li>
-												<li className="flex items-start gap-3">
-													<svg className="mt-0.5 h-5 w-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-														<path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-													</svg>
-													<span className="text-sm sm:text-base">Recibe asesoría psicológica, nutricional y legal</span>
-												</li>												
-											</ul>
-										</div>
-										
-										<div className="mt-6 pt-6 border-t border-blue-400/30 sm:mt-8">
-											<p className="text-xs opacity-90 sm:text-sm">
-												<strong>Asistencia al:</strong>{" "}
-												<a 
-													href="tel:8128601893" 
-													className="hover:underline"
-												>
-													81 2860 1893
-												</a>
-											</p>
-											<div className="mt-2 flex items-center gap-2 text-xs sm:mt-3 sm:text-sm">
-												<svg 
-													className="h-4 w-4 sm:h-5 sm:w-5" 
-													viewBox="0 0 60 36" 
-													fill="none" 
-													xmlns="http://www.w3.org/2000/svg"
-												>
-													<rect width="20" height="36" fill="#006341"/>
-													<rect x="20" width="20" height="36" fill="white"/>
-													<rect x="40" width="20" height="36" fill="#C8102E"/>
-												</svg>
-												<span>Cobertura en todo México</span>
-											</div>
-										</div>
-									</div>
-								</div>
+						<div className="fm-auth-benefits-title">Beneficios de tu cuenta</div>
+						<ul className="fm-auth-benefits">
+							{BENEFITS.map((benefit) => (
+								<li key={benefit}>
+									<span className="fm-auth-check">
+										<CheckIcon />
+									</span>
+									<span>{benefit}</span>
+								</li>
+							))}
+						</ul>
 
-								{/* Panel del formulario */}
-								<div className="bg-white p-6 dark:bg-slate-800 sm:p-8 md:col-span-3">
-									<div className="mx-auto max-w-md">
-										{header && (
-											<div className="space-y-3 mb-6 sm:mb-8">
-												{header}
-											</div>
-										)}
+						<div className="fm-auth-photo">
+							<img
+								src="/images/home-redesign/hero-slide-3.webp"
+								alt="Familia disfrutando en casa"
+								loading="lazy"
+							/>
+							<span className="fm-auth-photo-cap">
+								<span className="fm-auth-photo-pill">Hasta 60% menos</span> en estudios clínicos
+							</span>
+						</div>
 
-										<div className="space-y-6">
-											{children}
-										</div>
-									</div>
-								</div>
+						<div className="fm-auth-labs">
+							<div className="fm-auth-labs-title">Laboratorios aliados</div>
+							<div className="fm-auth-labs-row">
+								{LAB_LOGOS.map((logo) => (
+									<span key={logo.src}>
+										<img src={logo.src} alt={logo.alt} loading="lazy" />
+									</span>
+								))}
 							</div>
 						</div>
 
-						{/* Pie de página */}
-						<div className="mt-6 text-center text-xs text-gray-600 dark:text-gray-400 sm:mt-8 sm:text-sm">
-							<p>
-								¿Problemas técnicos? Contacta a{" "}
-								<a 
-									href="mailto:contacto@famedic.com.mx" 
-									className="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline"
-								>
-									contacto@famedic.com.mx
-								</a>
-							</p>
-							<p className="mt-1">
-								© {new Date().getFullYear()} Famedic. Todos los derechos reservados.
-							</p>
+						<div className="fm-auth-brand-foot">
+							<AssistanceLine />
 						</div>
+					</aside>
+
+					{/* Encabezado de marca (móvil) */}
+					<div className="fm-auth-mobile-brand">
+						<div className="fm-auth-brand-top">
+							<BrandLogo showOdessaLogo={showOdessaLogo} />
+							<Link href={route("welcome")} className="fm-auth-back fm-auth-back-mobile">
+								Volver al inicio
+							</Link>
+						</div>
+						<p className="fm-auth-mobile-title">{brandTitle}</p>
+						<p className="fm-auth-mobile-sub">Salud y tecnología a bajo costo</p>
 					</div>
+
+					{/* Formulario */}
+					<section className="fm-auth-formside">
+						<div className="fm-auth-topbar">
+							<Link href={route("welcome")} className="fm-auth-back">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M19 12H5M11 18l-6-6 6-6" />
+								</svg>
+								Volver al inicio
+							</Link>
+						</div>
+
+						<div className={"fm-auth-card" + (wide ? " fm-auth-card-wide" : "")}>
+							{header && <div className="fm-auth-card-head">{header}</div>}
+							<div className="fm-auth-card-body">{children}</div>
+						</div>
+
+						<div className="fm-auth-mobile-extra">
+							<details className="fm-auth-mobile-benefits">
+								<summary>
+									Beneficios de tu cuenta
+									<span aria-hidden="true">▾</span>
+								</summary>
+								<ul className="fm-auth-benefits fm-auth-benefits-light">
+									{BENEFITS.map((benefit) => (
+										<li key={benefit}>
+											<span className="fm-auth-check fm-auth-check-navy">
+												<CheckIcon />
+											</span>
+											<span>{benefit}</span>
+										</li>
+									))}
+								</ul>
+							</details>
+							<AssistanceLine />
+						</div>
+
+						<SupportFooter />
+					</section>
 				</div>
 			</div>
 
