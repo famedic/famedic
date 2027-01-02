@@ -6,6 +6,7 @@ use App\Models\CityCoverageWaitlist;
 use App\Services\CityCoverageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Schema;
 
 class CityPreferenceController extends Controller
 {
@@ -19,12 +20,13 @@ class CityPreferenceController extends Controller
         $matchedCity = $cityInput ? $cityService->findCity($cityInput) : null;
         $cookieValue = $matchedCity ? $matchedCity['slug'] : 'none';
 
-        // Persist in user profile state column when logged in & matched
+        // Usuario con sesión: se guarda como preferencia (users.preferred_city).
+        // users.state es el estado de residencia y ya no se sobrescribe.
         $user = $request->user();
-        if ($user && $matchedCity) {
-            $stateCode = $cityService->stateCodeForCity($matchedCity['slug']);
-            if ($stateCode && $user->state !== $stateCode) {
-                $user->forceFill(['state' => $stateCode])->save();
+        if ($user && Schema::hasColumn('users', 'preferred_city')) {
+            $nextPreference = $matchedCity['slug'] ?? null;
+            if ($user->preferred_city !== $nextPreference) {
+                $user->forceFill(['preferred_city' => $nextPreference])->save();
             }
         }
 

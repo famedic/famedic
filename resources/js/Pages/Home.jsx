@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import clsx from "clsx";
 import PublicSiteShell from "@/Components/Home/PublicSiteShell";
+import CityFirstVisitBanner from "@/Components/Home/CityFirstVisitBanner";
 import LabBrandLogo from "@/Components/Home/LabBrandLogo";
 import "../../css/member-home.css";
 
@@ -133,6 +134,7 @@ export default function Home() {
 			onHeaderCityChanged={handleCityChanged}
 		>
 			<div className="fm-portal-wrap">
+				<CityFirstVisitBanner variant="inline" />
 				{isNewUser ? (
 					<>
 						{/* ESTADO VACÍO PARA USUARIOS NUEVOS (0 PEDIDOS) */}

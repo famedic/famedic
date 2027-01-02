@@ -184,6 +184,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(Verified::class, LinkPendingCouponBeneficiaries::class);
+        Event::listen(\Illuminate\Auth\Events\Login::class, \App\Listeners\SyncPreferredCityOnLogin::class);
         Event::listen(MessageSending::class, ApplyMailSafetyPolicy::class);
 
         Gate::define('assign-autorizador-role', function ($user): bool {

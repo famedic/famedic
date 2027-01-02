@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
 import clsx from "clsx";
 import PublicSiteShell from "@/Components/Home/PublicSiteShell";
+import CityFirstVisitBanner from "@/Components/Home/CityFirstVisitBanner";
 import { useCity } from "@/Contexts/CityContext";
 import { PinIcon } from "@/Components/Home/CityHeaderPill";
 import LabBrandLogo from "@/Components/Home/LabBrandLogo";
@@ -1106,6 +1107,9 @@ export default function PackagesIndex(props) {
 				}
 			}}
 		>
+			<div className="fm-city-ask-inline-wrap">
+				<CityFirstVisitBanner variant="inline" />
+			</div>
 			<PackagesWorkspace {...props} />
 		</PublicSiteShell>
 	);

@@ -7,7 +7,6 @@ import "../../css/home-redesign.css";
 import "../../css/city-packages.css";
 import { CityProvider } from "@/Contexts/CityContext";
 import { CityMobileSheet } from "@/Components/Home/CityHeaderPill";
-import CityFirstVisitBanner from "@/Components/Home/CityFirstVisitBanner";
 import CoverageMap from "@/Components/Home/CoverageMap";
 import SiteHeader from "@/Components/Home/SiteHeader";
 import StudiesCatalog from "@/Components/Home/StudiesCatalog";
@@ -400,7 +399,6 @@ export default function Welcome({ homeContent, cityPackages = [] }) {
 				)}
 			</div>
 
-			<CityFirstVisitBanner />
 
 			{/* DESCUENTOS REALES / CATEGORÍAS / BUSCADOR / LOS MÁS BUSCADOS */}
 			{(sectionOn("promo_search") || (sectionOn("most_searched_header") && studies.length > 0)) && (

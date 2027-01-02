@@ -5,6 +5,27 @@ const CityContext = createContext(null);
 
 const STORAGE_CITY_KEY = "famedic_city";
 const STORAGE_BANNER_DISMISSED_KEY = "famedic_city_banner_dismissed";
+const PROMPT_DISMISS_COOKIE = "famedic_city_prompt_dismissed_at";
+const PROMPT_DISMISS_DAYS = 7;
+
+function readCookie(name) {
+	if (typeof document === "undefined") return null;
+	const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+	return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** El aviso se vuelve a mostrar 7 días después de cerrarlo. */
+function isPromptDismissedRecently() {
+	if (typeof window === "undefined") return false;
+	let raw = null;
+	try {
+		raw = window.localStorage.getItem(PROMPT_DISMISS_COOKIE);
+	} catch {}
+	if (!raw) raw = readCookie(PROMPT_DISMISS_COOKIE);
+	const ts = Number(raw);
+	if (!ts || Number.isNaN(ts)) return false;
+	return Date.now() - ts < PROMPT_DISMISS_DAYS * 24 * 60 * 60 * 1000;
+}
 const STORAGE_COORDS_KEY = "famedic_coords";
 
 function readCsrfToken() {
@@ -44,10 +65,8 @@ export function CityProvider({ children, initialCityOverride = undefined }) {
 	};
 
 	const [selectedCity, setSelectedCity] = useState(resolveInitialCity);
-	const [bannerDismissed, setBannerDismissed] = useState(() => {
-		if (typeof window === "undefined") return false;
-		return window.localStorage.getItem(STORAGE_BANNER_DISMISSED_KEY) === "1";
-	});
+	const [bannerDismissed, setBannerDismissed] = useState(isPromptDismissedRecently);
+	const [promptOpen, setPromptOpen] = useState(false);
 	const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 	const [geoStatus, setGeoStatus] = useState("idle");
 	const [geoMessage, setGeoMessage] = useState("");
@@ -94,6 +113,7 @@ export function CityProvider({ children, initialCityOverride = undefined }) {
 		(slugOrNull) => {
 			const normalized = slugOrNull && cities.some((c) => c.slug === slugOrNull) ? slugOrNull : null;
 			setSelectedCity(normalized);
+			setPromptOpen(false);
 			persistCity(normalized);
 			setGeoMessage("");
 		},
@@ -107,8 +127,14 @@ export function CityProvider({ children, initialCityOverride = undefined }) {
 
 	const dismissBanner = useCallback(() => {
 		setBannerDismissed(true);
+		setPromptOpen(false);
 		if (typeof window !== "undefined") {
-			window.localStorage.setItem(STORAGE_BANNER_DISMISSED_KEY, "1");
+			const now = String(Date.now());
+			try {
+				window.localStorage.setItem(PROMPT_DISMISS_COOKIE, now);
+				window.localStorage.removeItem(STORAGE_BANNER_DISMISSED_KEY);
+			} catch {}
+			document.cookie = PROMPT_DISMISS_COOKIE + "=" + now + "; path=/; max-age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax";
 		}
 	}, []);
 
@@ -204,6 +230,9 @@ export function CityProvider({ children, initialCityOverride = undefined }) {
 			getNearestBranch,
 			bannerDismissed,
 			dismissBanner,
+			promptOpen,
+			openPrompt: () => setPromptOpen(true),
+			closePrompt: () => setPromptOpen(false),
 			mobileSheetOpen,
 			openMobileSheet: () => setMobileSheetOpen(true),
 			closeMobileSheet: () => setMobileSheetOpen(false),
@@ -222,6 +251,7 @@ export function CityProvider({ children, initialCityOverride = undefined }) {
 			getNearestBranch,
 			bannerDismissed,
 			dismissBanner,
+			promptOpen,
 			mobileSheetOpen,
 		]
 	);
@@ -246,6 +276,9 @@ export function useCity() {
 			getNearestBranch: () => null,
 			bannerDismissed: true,
 			dismissBanner: () => {},
+			promptOpen: false,
+			openPrompt: () => {},
+			closePrompt: () => {},
 			mobileSheetOpen: false,
 			openMobileSheet: () => {},
 			closeMobileSheet: () => {},

@@ -3,6 +3,7 @@ import { Link, usePage } from "@inertiajs/react";
 import BasicInfoForm from "@/Pages/Account/BasicInfoForm";
 import ContactInfoForm from "@/Pages/Account/ContactInfoForm";
 import UpdatePasswordForm from "@/Pages/Account/UpdatePasswordForm";
+import PreferredCitySetting from "@/Pages/Account/PreferredCitySetting";
 import PublicSiteShell from "@/Components/Home/PublicSiteShell";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@/Components/Catalyst/tabs";
 import clsx from "clsx";
@@ -415,6 +416,8 @@ export default function Account() {
 								</TabPanels>
 							</TabGroup>
 						</section>
+
+						<PreferredCitySetting />
 
 						{sections.map((section) => (
 							<section key={section.title} className="fm-acct-section" aria-label={section.title}>

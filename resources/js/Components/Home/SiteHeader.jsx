@@ -3,7 +3,9 @@ import { Link, router, usePage } from "@inertiajs/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { SmartLink } from "@/Components/Home/FramerHomeSections";
-import CityHeaderPill from "@/Components/Home/CityHeaderPill";
+import CityHeaderPill, { PinIcon, GpsIcon } from "@/Components/Home/CityHeaderPill";
+import CityFirstVisitBanner from "@/Components/Home/CityFirstVisitBanner";
+import { useCity } from "@/Contexts/CityContext";
 
 export function FramerArrowIcon({ className = "" }) {
 	return (
@@ -57,6 +59,23 @@ export default function SiteHeader({
 
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+	const [mobileCityOpen, setMobileCityOpen] = useState(false);
+	const {
+		selectedCity,
+		selectedCityObj,
+		cities: cityOptions,
+		selectCity,
+		clearCity,
+		detectLocation,
+		geoStatus,
+	} = useCity();
+
+	const handleMobileCityPick = (slug) => {
+		selectCity(slug);
+		setMobileCityOpen(false);
+		setMobileMenuOpen(false);
+		if (typeof onCityChanged === "function") onCityChanged(slug);
+	};
 	const accountRef = useRef(null);
 
 	useEffect(() => {
@@ -143,6 +162,7 @@ export default function SiteHeader({
 
 				<div className="fm-nav-actions">
 					<CityHeaderPill onCityChanged={onCityChanged} />
+					<CityFirstVisitBanner variant="floating" />
 
 					{user ? (
 						<>
@@ -298,6 +318,77 @@ export default function SiteHeader({
 						role="dialog"
 						aria-label="Menú de navegación"
 					>
+						{cityOptions.length > 0 && (
+							<div className={clsx("fm-mobile-city", !selectedCityObj && "is-empty")} data-testid="mobile-menu-city">
+								<button
+									type="button"
+									className="fm-mobile-city-toggle"
+									aria-expanded={mobileCityOpen}
+									onClick={() => setMobileCityOpen((v) => !v)}
+								>
+									<span className="fm-mobile-city-icon" aria-hidden="true">
+										<PinIcon size={17} />
+									</span>
+									<span className="fm-mobile-city-text">
+										<span className="fm-mobile-city-label">Tu ciudad</span>
+										<strong className="fm-mobile-city-value">
+											{selectedCityObj ? selectedCityObj.shortName : "Elige tu ciudad"}
+										</strong>
+									</span>
+									<span className="fm-mobile-city-action">{selectedCityObj ? "Cambiar" : "Elegir"}</span>
+									<span className={clsx("fm-mobile-city-caret", mobileCityOpen && "is-open")} aria-hidden="true">▾</span>
+								</button>
+								{mobileCityOpen && (
+									<div className="fm-mobile-city-panel">
+										<div className="fm-mobile-city-zones">
+											{cityOptions.map((city) => (
+												<button
+													key={city.slug}
+													type="button"
+													className={clsx("fm-mobile-city-zone", city.slug === selectedCity && "is-active")}
+													aria-pressed={city.slug === selectedCity}
+													onClick={() => handleMobileCityPick(city.slug)}
+												>
+													{city.shortName}
+													{city.slug === selectedCity ? " ✓" : ""}
+												</button>
+											))}
+										</div>
+										<div className="fm-mobile-city-links">
+											<button
+												type="button"
+												className="fm-mobile-city-gps"
+												disabled={geoStatus === "loading"}
+												onClick={() =>
+													detectLocation((found) => {
+														setMobileCityOpen(false);
+														setMobileMenuOpen(false);
+														if (typeof onCityChanged === "function") onCityChanged(found.slug);
+													})
+												}
+											>
+												<GpsIcon size={14} />
+												<span>{geoStatus === "loading" ? "Detectando..." : "Usar mi ubicación"}</span>
+											</button>
+											{selectedCityObj && (
+												<button
+													type="button"
+													className="fm-mobile-city-all"
+													onClick={() => {
+														clearCity();
+														setMobileCityOpen(false);
+														setMobileMenuOpen(false);
+														if (typeof onCityChanged === "function") onCityChanged(null);
+													}}
+												>
+													Ver todo México
+												</button>
+											)}
+										</div>
+									</div>
+								)}
+							</div>
+						)}
 						{user && (
 							<Link
 								href="/home"

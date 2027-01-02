@@ -373,6 +373,15 @@ class CityCoverageService
             }
         }
 
+        // Usuario con sesión: su ciudad preferida (users.preferred_city) manda sobre la cookie.
+        $user = $request->user();
+        if ($user && ! empty($user->preferred_city)) {
+            $preferred = $this->findCity($user->preferred_city);
+            if ($preferred) {
+                return $preferred['slug'];
+            }
+        }
+
         $cookieVal = $request->cookie(self::COOKIE_NAME);
         if (is_string($cookieVal) && $cookieVal !== '') {
             if ($cookieVal === 'none') {
@@ -382,11 +391,6 @@ class CityCoverageService
             if ($matched) {
                 return $matched['slug'];
             }
-        }
-
-        $user = $request->user();
-        if ($user && ! empty($user->state)) {
-            return $this->citySlugFromStateCode($user->state);
         }
 
         return null;

@@ -54,7 +54,7 @@ export default function CityHeaderPill({ onCityChanged = null }) {
 		detectLocation,
 		geoStatus,
 		geoMessage,
-		openMobileSheet,
+		closePrompt,
 	} = useCity();
 
 	const [open, setOpen] = useState(false);
@@ -112,37 +112,30 @@ export default function CityHeaderPill({ onCityChanged = null }) {
 		<div className="fm-city-pill-wrap" ref={containerRef}>
 			<button
 				type="button"
-				className={clsx("fm-city-pill fm-city-pill--desktop", selectedCityObj && "is-selected")}
-				onClick={() => setOpen((v) => !v)}
+				className={clsx("fm-city-chip", selectedCityObj ? "is-selected" : "is-empty", open && "is-open")}
+				onClick={() => {
+					if (!open) closePrompt();
+					setOpen((v) => !v);
+				}}
 				aria-expanded={open}
 				aria-haspopup="listbox"
+				aria-label={selectedCityObj ? "Tu ciudad: " + selectedCityObj.shortName + ". Cambiar ciudad" : "Elige tu ciudad"}
+				title={selectedCityObj ? "Tu ciudad: " + selectedCityObj.shortName : "Elige tu ciudad"}
 				data-testid="city-header-pill"
 			>
-				<PinIcon size={15} className="fm-city-pill-pin" />
-				<span className="fm-city-pill-name">
-					{selectedCityObj ? selectedCityObj.shortName : "Elige tu ciudad"}
+				<span className="fm-city-chip-pin" aria-hidden="true">
+					<PinIcon size={16} />
+					{!selectedCityObj && <span className="fm-city-chip-dot" />}
 				</span>
-				{pillMeta && <span className="fm-city-pill-meta">· {pillMeta}</span>}
-				<span className="fm-city-pill-caret" aria-hidden="true">▾</span>
-			</button>
-
-			<button
-				type="button"
-				className={clsx("fm-city-pill fm-city-pill--mobile", selectedCityObj && "is-selected")}
-				onClick={openMobileSheet}
-				aria-label="Seleccionar ciudad"
-				data-testid="city-header-pill-mobile"
-			>
-				<PinIcon size={14} className="fm-city-pill-pin" />
-				<span className="fm-city-pill-name">
-					{selectedCityObj ? selectedCityObj.shortName : "Ciudad"}
-				</span>
-				<span className="fm-city-pill-caret" aria-hidden="true">▾</span>
+				{selectedCityObj && <span className="fm-city-chip-name">{selectedCityObj.shortName}</span>}
+				<span className="fm-city-chip-caret" aria-hidden="true">▾</span>
 			</button>
 
 			{open && (
 				<div className="fm-city-dropdown" role="dialog" aria-label="Selector de ciudad">
-					<div className="fm-city-dd-title">Selecciona tu ciudad para ver precios y sucursales</div>
+					<div className="fm-city-dd-title">
+						{selectedCityObj ? "Tu ciudad: " + selectedCityObj.shortName : "¿En qué ciudad te atendemos?"}
+					</div>
 					<div className="fm-city-dd-search">
 						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
 							<circle cx="11" cy="11" r="7" />
@@ -172,7 +165,7 @@ export default function CityHeaderPill({ onCityChanged = null }) {
 							<GpsIcon size={14} />
 						</span>
 						<span>
-							{geoStatus === "loading" ? "Detectando ubicación..." : "Usar mi ubicación actual (GPS)"}
+							{geoStatus === "loading" ? "Detectando ubicación..." : "Usar mi ubicación"}
 						</span>
 					</button>
 					{geoMessage && geoStatus === "error" && (

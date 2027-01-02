@@ -19,8 +19,8 @@ test('home page shares city context and featured packages', function () {
         );
 });
 
-test('city preference endpoint sets cookie and persists user state when logged in', function () {
-    $user = User::factory()->create(['state' => null]);
+test('city preference endpoint sets cookie and persists preferred city when logged in', function () {
+    $user = User::factory()->create(['state' => null, 'preferred_city' => null]);
 
     $response = $this->actingAs($user)
         ->postJson('/ubicacion/ciudad', ['city' => 'monterrey']);
@@ -29,7 +29,8 @@ test('city preference endpoint sets cookie and persists user state when logged i
         ->assertJsonPath('selectedCity', 'monterrey')
         ->assertCookie('famedic_city', 'monterrey');
 
-    expect($user->fresh()->state)->toBe('NL');
+    expect($user->fresh()->preferred_city)->toBe('monterrey')
+        ->and($user->fresh()->state)->toBeNull();
 
     $clearResponse = $this->actingAs($user)
         ->postJson('/ubicacion/ciudad', ['city' => null]);
